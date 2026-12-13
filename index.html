@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>My Money</title>
+<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category and savings deposits, see monthly spent and saved totals, a spending breakdown, and progress toward a savings goal. Clean green mobile layout with a floating add button; similar to a basic budgeting or expense tracker app.">
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --accent: #0f766e;
+    --spend: #dc2626;
+    --save: #059669;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: env(safe-area-inset-top) 0 calc(80px + env(safe-area-inset-bottom));
+  }
+  header {
+    background: var(--accent);
+    color: #fff;
+    padding: 18px 16px 56px;
+  }
+  header h1 { margin: 0; font-size: 20px; }
+  header .month { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; opacity: .9; }
+  header .month button { background: rgba(255,255,255,.2); border: 0; color: #fff; border-radius: 8px; width: 32px; height: 28px; font-size: 16px; }
+  main { max-width: 520px; margin: -40px auto 0; padding: 0 12px; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stats .card { margin: 0; }
+  .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .big { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .spend { color: var(--spend); }
+  .save { color: var(--save); }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  .progress { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 10px 0 6px; }
+  .progress > div { height: 100%; background: var(--save); width: 0; transition: width .3s; }
+  .small { font-size: 13px; color: var(--muted); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .bar-row { margin-bottom: 10px; font-size: 14px; }
+  .bar { height: 6px; background: var(--line); border-radius: 99px; margin-top: 4px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--spend); }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li.tx { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  li.tx:last-child { border-bottom: 0; }
+  .tx .icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; flex-shrink: 0; }
+  .tx .icon.e { background: #fee2e2; }
+  .tx .icon.s { background: #d1fae5; }
+  .tx .info { flex: 1; min-width: 0; }
+  .tx .info div:first-child { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx .amt { font-weight: 700; white-space: nowrap; }
+  .tx .del { background: none; border: 0; color: var(--muted); font-size: 18px; padding: 4px 6px; }
+  .empty { text-align: center; color: var(--muted); padding: 16px 0; font-size: 14px; }
+
+  .fab {
+    position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom));
+    width: 60px; height: 60px; border-radius: 50%; border: 0;
+    background: var(--accent); color: #fff; font-size: 32px; line-height: 1;
+    box-shadow: 0 4px 12px rgba(0,0,0,.25);
+  }
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
+  .sheet-bg.open { display: flex; }
+  .sheet { background: var(--card); width: 100%; max-width: 520px; border-radius: 20px 20px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .toggle { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 10px; padding: 4px; margin-bottom: 14px; }
+  .toggle button { border: 0; background: none; padding: 10px; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--muted); }
+  .toggle button.on[data-type="expense"] { background: var(--spend); color: #fff; }
+  .toggle button.on[data-type="saving"] { background: var(--save); color: #fff; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input, select {
+    width: 100%; font-size: 16px; padding: 12px; border: 1px solid var(--line);
+    border-radius: 10px; background: #fff; color: var(--text);
+  }
+  input.amount { font-size: 28px; font-weight: 700; }
+  .btn { width: 100%; border: 0; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 600; margin-top: 16px; background: var(--accent); color: #fff; }
+  .btn.ghost { background: none; color: var(--muted); margin-top: 6px; }
+  .link { background: none; border: 0; color: var(--accent); font-size: 14px; font-weight: 600; padding: 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💰 My Money</h1>
+  <div class="month">
+    <button id="prevMonth" aria-label="Previous month">‹</button>
+    <span id="monthLabel"></span>
+    <button id="nextMonth" aria-label="Next month">›</button>
+  </div>
+</header>
+
+<main>
+  <div class="stats">
+    <div class="card">
+      <div class="label">Spent this month</div>
+      <div class="big spend" id="spentMonth">0</div>
+    </div>
+    <div class="card">
+      <div class="label">Saved this month</div>
+      <div class="big save" id="savedMonth">0</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="row">
+      <h2 style="margin:0">Savings goal</h2>
+      <button class="link" id="editGoal">Edit</button>
+    </div>
+    <div class="progress"><div id="goalBar"></div></div>
+    <div class="row small">
+      <span>Total saved: <b id="savedTotal">0</b></span>
+      <span>Goal: <b id="goalAmt">—</b></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Where the money went</h2>
+    <div id="breakdown"></div>
+  </div>
+
+  <div class="card">
+    <h2>Transactions</h2>
+    <ul id="txList"></ul>
+  </div>
+</main>
+
+<button class="fab" id="openAdd" aria-label="Add">+</button>
+
+<div class="sheet-bg" id="addSheet">
+  <form class="sheet" id="addForm">
+    <div class="toggle">
+      <button type="button" data-type="expense" class="on">Expense</button>
+      <button type="button" data-type="saving">Saving</button>
+    </div>
+    <label for="fAmount">Amount</label>
+    <input class="amount" id="fAmount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+    <div id="catWrap">
+      <label for="fCat">Category</label>
+      <select id="fCat"></select>
+    </div>
+    <label for="fNote">Note (optional)</label>
+    <input id="fNote" type="text" maxlength="60" placeholder="e.g. Lunch with friends">
+    <label for="fDate">Date</label>
+    <input id="fDate" type="date" required>
+    <button class="btn" type="submit">Save</button>
+    <button class="btn ghost" type="button" id="cancelAdd">Cancel</button>
+  </form>
+</div>
+
+<div class="sheet-bg" id="goalSheet">
+  <form class="sheet" id="goalForm">
+    <label for="gAmount">Savings goal amount</label>
+    <input class="amount" id="gAmount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+    <button class="btn" type="submit">Save goal</button>
+    <button class="btn ghost" type="button" id="cancelGoal">Cancel</button>
+  </form>
+</div>
+
+<div class="sheet-bg" id="delSheet">
+  <div class="sheet">
+    <h2>Delete this entry?</h2>
+    <button class="btn" id="confirmDel" style="background:var(--spend)">Delete</button>
+    <button class="btn ghost" id="cancelDel">Cancel</button>
+  </div>
+</div>
+
+<script>
+  const CATEGORIES = [
+    { name: "Food", icon: "🍔" },
+    { name: "Transport", icon: "🚌" },
+    { name: "Shopping", icon: "🛍️" },
+    { name: "Bills", icon: "🧾" },
+    { name: "Entertainment", icon: "🎬" },
+    { name: "Health", icon: "💊" },
+    { name: "Other", icon: "📦" },
+  ];
+  const STORE_KEY = "myMoney.v1";
+
+  // ---- Data ----
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (d && Array.isArray(d.tx)) return d;
+    } catch (e) {}
+    return { tx: [], goal: 0 };
+  }
+  function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) {} }
+  let data = load();
+
+  // ---- Helpers ----
+  const $ = (id) => document.getElementById(id);
+  const money = (n) => "$" + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const todayStr = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  const iconFor = (cat) => (CATEGORIES.find(c => c.name === cat) || CATEGORIES.at(-1)).icon;
+  const esc = (s) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  let viewYear = new Date().getFullYear();
+  let viewMonth = new Date().getMonth(); // 0-11
+  const monthKey = () => `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
+
+  // ---- Render ----
+  function render() {
+    $("monthLabel").textContent = new Date(viewYear, viewMonth, 1)
+      .toLocaleDateString(undefined, { month: "long", year: "numeric" });
+
+    const inMonth = data.tx.filter(t => t.date.startsWith(monthKey()));
+    const spent = inMonth.filter(t => t.type === "expense").reduce((a, t) => a + t.amount, 0);
+    const savedM = inMonth.filter(t => t.type === "saving").reduce((a, t) => a + t.amount, 0);
+    const savedAll = data.tx.filter(t => t.type === "saving").reduce((a, t) => a + t.amount, 0);
+
+    $("spentMonth").textContent = money(spent);
+    $("savedMonth").textContent = money(savedM);
+    $("savedTotal").textContent = money(savedAll);
+    $("goalAmt").textContent = data.goal ? money(data.goal) : "not set";
+    $("goalBar").style.width = data.goal ? Math.min(100, savedAll / data.goal * 100) + "%" : "0";
+
+    // Category breakdown
+    const byCat = {};
+    inMonth.filter(t => t.type === "expense").forEach(t => byCat[t.category] = (byCat[t.category] || 0) + t.amount);
+    const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+    $("breakdown").innerHTML = cats.length
+      ? cats.map(([cat, amt]) => `
+          <div class="bar-row">
+            <div class="row"><span>${iconFor(cat)} ${esc(cat)}</span><b>${money(amt)}</b></div>
+            <div class="bar"><div style="width:${amt / spent * 100}%"></div></div>
+          </div>`).join("")
+      : `<div class="empty">No spending this month</div>`;
+
+    // Transaction list (newest first)
+    const list = [...inMonth].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+    $("txList").innerHTML = list.length
+      ? list.map(t => {
+          const isE = t.type === "expense";
+          const title = isE ? t.category : "Savings";
+          const sub = [new Date(t.date + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }), t.note].filter(Boolean).join(" · ");
+          return `
+            <li class="tx">
+              <div class="icon ${isE ? "e" : "s"}">${isE ? iconFor(t.category) : "🐷"}</div>
+              <div class="info"><div>${esc(title)}</div><div class="small">${esc(sub)}</div></div>
+              <div class="amt ${isE ? "spend" : "save"}">${isE ? "−" : "+"}${money(t.amount)}</div>
+              <button class="del" data-id="${t.id}" aria-label="Delete">✕</button>
+            </li>`;
+        }).join("")
+      : `<div class="empty">Nothing yet — tap + to add one</div>`;
+  }
+
+  // ---- Add form ----
+  let formType = "expense";
+  $("fCat").innerHTML = CATEGORIES.map(c => `<option>${c.name}</option>`).join("");
+
+  function setType(type) {
+    formType = type;
+    document.querySelectorAll(".toggle button").forEach(b => b.classList.toggle("on", b.dataset.type === type));
+    $("catWrap").style.display = type === "expense" ? "" : "none";
+  }
+  document.querySelectorAll(".toggle button").forEach(b => b.addEventListener("click", () => setType(b.dataset.type)));
+
+  function openSheet() {
+    $("addForm").reset();
+    setType("expense");
+    $("fDate").value = todayStr();
+    $("addSheet").classList.add("open");
+    setTimeout(() => $("fAmount").focus(), 50);
+  }
+  function closeSheet() { $("addSheet").classList.remove("open"); }
+
+  $("openAdd").addEventListener("click", openSheet);
+  $("cancelAdd").addEventListener("click", closeSheet);
+  $("addSheet").addEventListener("click", e => { if (e.target.id === "addSheet") closeSheet(); });
+
+  $("addForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const amount = Math.round(parseFloat($("fAmount").value) * 100) / 100;
+    if (!(amount > 0)) return;
+    data.tx.push({
+      id: Date.now(),
+      type: formType,
+      amount,
+      category: formType === "expense" ? $("fCat").value : null,
+      note: $("fNote").value.trim(),
+      date: $("fDate").value,
+    });
+    save();
+    // Jump to the month of the entry so the user sees it
+    const [y, m] = $("fDate").value.split("-").map(Number);
+    viewYear = y; viewMonth = m - 1;
+    closeSheet();
+    render();
+  });
+
+  // ---- Delete ----
+  $("txList").addEventListener("click", e => {
+    const btn = e.target.closest(".del");
+    if (!btn) return;
+    pendingDel = Number(btn.dataset.id);
+    $("delSheet").classList.add("open");
+  });
+  let pendingDel = null;
+  $("cancelDel").addEventListener("click", () => $("delSheet").classList.remove("open"));
+  $("delSheet").addEventListener("click", e => { if (e.target.id === "delSheet") $("delSheet").classList.remove("open"); });
+  $("confirmDel").addEventListener("click", () => {
+    data.tx = data.tx.filter(t => t.id !== pendingDel);
+    pendingDel = null;
+    save();
+    $("delSheet").classList.remove("open");
+    render();
+  });
+
+  // ---- Goal ----
+  $("editGoal").addEventListener("click", () => {
+    $("gAmount").value = data.goal || "";
+    $("goalSheet").classList.add("open");
+    setTimeout(() => $("gAmount").focus(), 50);
+  });
+  $("cancelGoal").addEventListener("click", () => $("goalSheet").classList.remove("open"));
+  $("goalSheet").addEventListener("click", e => { if (e.target.id === "goalSheet") $("goalSheet").classList.remove("open"); });
+  $("goalForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const n = parseFloat($("gAmount").value);
+    data.goal = n > 0 ? n : 0;
+    save();
+    $("goalSheet").classList.remove("open");
+    render();
+  });
+
+  // ---- Month navigation ----
+  $("prevMonth").addEventListener("click", () => { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } render(); });
+  $("nextMonth").addEventListener("click", () => { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } render(); });
+
+  render();
+</script>
+</body>
+</html>
