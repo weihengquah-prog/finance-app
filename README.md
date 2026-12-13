@@ -4,7 +4,8 @@ A simple phone-friendly finance tracker (draft). Log expenses by category and sa
 
 Single file, no build step: open `index.html` in a browser. Data is stored in the browser's localStorage (on that device only).
 
+Use the Backup card to download or copy your data as JSON, and to restore it here or on another device. Restoring replaces what is there.
+
 ## Ideas for next
 - Income tracking and monthly budgets per category
-- Export / import backup
 - Sync across devices

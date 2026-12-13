@@ -71,17 +71,20 @@
   }
   .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
   .sheet-bg.open { display: flex; }
-  .sheet { background: var(--card); width: 100%; max-width: 520px; border-radius: 20px 20px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .sheet { background: var(--card); width: 100%; max-width: 520px; border-radius: 20px 20px 0 0; max-height: 90vh; overflow-y: auto; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
   .toggle { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 10px; padding: 4px; margin-bottom: 14px; }
   .toggle button { border: 0; background: none; padding: 10px; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--muted); }
   .toggle button.on[data-type="expense"] { background: var(--spend); color: #fff; }
   .toggle button.on[data-type="saving"] { background: var(--save); color: #fff; }
   label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
-  input, select {
+  input, select, textarea {
     width: 100%; font-size: 16px; padding: 12px; border: 1px solid var(--line);
     border-radius: 10px; background: #fff; color: var(--text);
   }
   input.amount { font-size: 28px; font-weight: 700; }
+  textarea { height: 110px; font-family: ui-monospace, Menlo, Consolas, monospace; resize: none; }
+  .btn.outline { background: none; border: 1px solid var(--accent); color: var(--accent); margin-top: 8px; }
+  [hidden] { display: none !important; }
   .btn { width: 100%; border: 0; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 600; margin-top: 16px; background: var(--accent); color: #fff; }
   .btn.ghost { background: none; color: var(--muted); margin-top: 6px; }
   .link { background: none; border: 0; color: var(--accent); font-size: 14px; font-weight: 600; padding: 0; }
@@ -131,6 +134,16 @@
     <h2>Transactions</h2>
     <ul id="txList"></ul>
   </div>
+
+  <div class="card">
+    <h2>Backup</h2>
+    <div class="small">Your data is stored only in this browser. Save a backup now and then so you don't lose it.</div>
+    <button class="btn" type="button" id="exportFile">Download backup file</button>
+    <button class="btn outline" type="button" id="exportText">Copy backup as text</button>
+    <button class="btn outline" type="button" id="openRestore">Restore from backup</button>
+    <div class="small" id="backupMsg" role="status" style="margin-top:8px"></div>
+    <textarea id="backupText" aria-label="Backup text" readonly hidden></textarea>
+  </div>
 </main>
 
 <button class="fab" id="openAdd" aria-label="Add">+</button>
@@ -162,6 +175,19 @@
     <input class="amount" id="gAmount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
     <button class="btn" type="submit">Save goal</button>
     <button class="btn ghost" type="button" id="cancelGoal">Cancel</button>
+  </form>
+</div>
+
+<div class="sheet-bg" id="restoreSheet">
+  <form class="sheet" id="restoreForm">
+    <h2>Restore from backup</h2>
+    <label for="rFile">Choose a backup file</label>
+    <input id="rFile" type="file" accept=".json,application/json">
+    <label for="rText">Or paste backup text</label>
+    <textarea id="rText"></textarea>
+    <div class="small" id="restoreMsg" role="status" style="margin-top:8px"></div>
+    <button class="btn" type="submit" id="restoreBtn">Check backup</button>
+    <button class="btn ghost" type="button" id="cancelRestore">Cancel</button>
   </form>
 </div>
 
@@ -329,6 +355,135 @@
     data.goal = n > 0 ? n : 0;
     save();
     $("goalSheet").classList.remove("open");
+    render();
+  });
+
+  // ---- Backup ----
+  // Inside the Claude artifact viewer, files can only be saved through its downloads API.
+  const inViewer = !!(window.claude && window.claude.use);
+  let viewerDownloads = null;
+  if (inViewer) {
+    $("exportFile").hidden = true;
+    window.claude.use("downloads").then(d => { viewerDownloads = d; $("exportFile").hidden = !d; }, () => {});
+  }
+
+  const backupJson = () => JSON.stringify({ app: "myMoney", version: 1, exportedAt: new Date().toISOString(), data }, null, 2);
+  const entries = (n) => n + (n === 1 ? " entry" : " entries");
+  const say = (msg) => { $("backupMsg").textContent = msg; };
+
+  $("exportFile").addEventListener("click", async () => {
+    const filename = `my-money-backup-${todayStr()}.json`;
+    $("backupText").hidden = true;
+    try {
+      if (inViewer) {
+        await viewerDownloads.save({ filename, data: backupJson() });
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([backupJson()], { type: "application/json" }));
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      }
+      say(`Backup of ${entries(data.tx.length)} created: ${filename}`);
+    } catch (e) {
+      say("The file wasn't saved. You can copy the backup as text instead.");
+    }
+  });
+
+  $("exportText").addEventListener("click", async () => {
+    const box = $("backupText");
+    box.value = backupJson();
+    box.hidden = false;
+    try {
+      await navigator.clipboard.writeText(box.value);
+      say("Copied. Paste it somewhere safe, such as a note or an email to yourself.");
+    } catch (e) {
+      box.focus();
+      box.select();
+      say("Select all the text below, copy it, and keep it somewhere safe.");
+    }
+  });
+
+  // Returns clean data, or null if the text isn't a valid backup.
+  function parseBackup(text) {
+    try {
+      const raw = JSON.parse(text);
+      const d = raw && raw.data ? raw.data : raw;
+      if (!d || !Array.isArray(d.tx)) return null;
+      const ids = new Set();
+      let nextId = Date.now();
+      const tx = d.tx.map(t => {
+        const ok = t && (t.type === "expense" || t.type === "saving")
+          && Number.isFinite(t.amount) && t.amount > 0
+          && typeof t.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(t.date);
+        if (!ok) throw new Error("bad entry");
+        let id = Number.isSafeInteger(t.id) ? t.id : nextId++;
+        while (ids.has(id)) id = nextId++;
+        ids.add(id);
+        return {
+          id,
+          type: t.type,
+          amount: t.amount,
+          category: t.type === "expense" ? String(t.category || "Other") : null,
+          note: typeof t.note === "string" ? t.note : "",
+          date: t.date,
+        };
+      });
+      return { tx, goal: Number.isFinite(d.goal) && d.goal > 0 ? d.goal : 0 };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Restoring takes two taps: the first checks the backup, the second replaces the data.
+  let pendingRestore = null;
+  function resetRestore() {
+    pendingRestore = null;
+    $("restoreMsg").textContent = "";
+    $("restoreBtn").textContent = "Check backup";
+    $("restoreBtn").style.background = "";
+  }
+  function closeRestore() { $("restoreSheet").classList.remove("open"); }
+
+  $("openRestore").addEventListener("click", () => {
+    $("restoreForm").reset();
+    resetRestore();
+    $("restoreSheet").classList.add("open");
+  });
+  $("cancelRestore").addEventListener("click", closeRestore);
+  $("restoreSheet").addEventListener("click", e => { if (e.target.id === "restoreSheet") closeRestore(); });
+  $("rText").addEventListener("input", resetRestore);
+  $("rFile").addEventListener("change", async () => {
+    const file = $("rFile").files[0];
+    resetRestore();
+    if (!file) return;
+    try {
+      $("rText").value = await file.text();
+    } catch (e) {
+      $("restoreMsg").textContent = "Couldn't read that file.";
+    }
+  });
+
+  $("restoreForm").addEventListener("submit", e => {
+    e.preventDefault();
+    if (!pendingRestore) {
+      pendingRestore = parseBackup($("rText").value);
+      if (!pendingRestore) {
+        $("restoreMsg").textContent = "That isn't a valid My Money backup. Nothing was changed.";
+        return;
+      }
+      $("restoreMsg").textContent = `Backup has ${entries(pendingRestore.tx.length)}. Restoring replaces the ${entries(data.tx.length)} and the goal on this device.`;
+      $("restoreBtn").textContent = "Replace my data";
+      $("restoreBtn").style.background = "var(--spend)";
+      return;
+    }
+    data = pendingRestore;
+    save();
+    say(`Restored ${entries(data.tx.length)}.`);
+    $("backupText").hidden = true;
+    closeRestore();
     render();
   });
 
