@@ -9,3 +9,6 @@ Use the Backup card to download or copy your data as JSON, and to restore it her
 ## Ideas for next
 - Income tracking and monthly budgets per category
 - Sync across devices
+
+## Versions
+See [CHANGELOG.md](CHANGELOG.md). Each version is tagged in git. To look at an old one, run `git checkout v1.1.0`, then `git checkout main` to come back.
