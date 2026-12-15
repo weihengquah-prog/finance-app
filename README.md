@@ -1,14 +1,23 @@
 # My Money
 
-A simple phone-friendly finance tracker (draft). Log expenses by category and savings, see monthly totals, a spending breakdown, and progress toward a savings goal.
+A simple phone-friendly finance tracker. Log expenses by category and savings toward several goals, track investment holdings (with live prices for US stocks and ETFs), and see monthly totals and a spending breakdown.
 
-Single file, no build step: open `index.html` in a browser. Data is stored in the browser's localStorage (on that device only).
+No build step: `index.html` is the whole app. `manifest.webmanifest`, `sw.js` and the icons make it installable and let it work offline. Data is stored in the browser's localStorage, on that device only.
 
-Use the Backup card to download or copy your data as JSON, and to restore it here or on another device. Restoring replaces what is there.
+Use the Backup card in Settings to download or copy your data as JSON, and to restore it here or on another device. Restoring replaces what is there.
 
-## Ideas for next
-- Income tracking and monthly budgets per category
-- Sync across devices
+## Run it on GitHub Pages
+
+1. On GitHub, open the repo's **Settings → General**, scroll to **Danger Zone** and choose **Change visibility → Public**. (Pages on a free account needs a public repo. Your entries and your Finnhub key are not in the repo.)
+2. Open **Settings → Pages**. Under **Build and deployment**, set Source to **Deploy from a branch**, Branch to **main** and folder **/ (root)**, then **Save**.
+3. After a minute or two the app is at `https://weihengquah-prog.github.io/finance-app/`.
+4. On your phone, open that address and use **Add to Home Screen** (Safari Share menu, or Chrome's menu → Install app).
+5. Move your entries over: in the old copy, Settings → Copy backup as text; in the new one, Settings → Restore from backup.
+6. For live prices, paste your Finnhub key in Settings → Live prices. Each device needs the key once.
+
+## Releasing a new version
+
+Raise `APP_VERSION` in `index.html` **and** `CACHE` in `sw.js` to the same number, add an entry to CHANGELOG.md, commit, tag `vX.Y.Z` and push. Installed copies pick up the new version the next time they open online.
 
 ## Versions
 See [CHANGELOG.md](CHANGELOG.md). Each version is tagged in git. To look at an old one, run `git checkout v1.1.0`, then `git checkout main` to come back.

@@ -1,6 +1,12 @@
 # Changelog
 
-Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen.
+Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
+
+## 1.7.0
+- Ready for GitHub Pages: an app manifest and icon, so it can be added to the home screen and opens in its own window
+- Works offline: the app's files are saved on the device, and new versions load the next time it opens online
+- Asks the browser to keep your saved entries when space runs low
+- README explains how to turn on GitHub Pages and move your entries over
 
 ## 1.6.2
 - Inside the Claude artifact page, live prices are blocked (the page may not call other websites). The app now says so, hides the key box there and asks you to type the worth yourself, instead of failing
