@@ -2,6 +2,10 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen.
 
+## 1.6.2
+- Inside the Claude artifact page, live prices are blocked (the page may not call other websites). The app now says so, hides the key box there and asks you to type the worth yourself, instead of failing
+- A holding with a ticker but no price and no typed value shows "no value yet" and is left out of the totals, instead of showing $0.00 and a -100% loss
+
 ## 1.6.1
 - After you save a Finnhub key, the app tells you to add a ticker and units to a holding if none has one yet
 
