@@ -2,6 +2,9 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen.
 
+## 1.6.1
+- After you save a Finnhub key, the app tells you to add a ticker and units to a holding if none has one yet
+
 ## 1.6.0
 - Live prices for US stocks and ETFs: give a holding a ticker and the number of units, and its worth is price x units
 - Uses Finnhub with your own free key, pasted in Settings. The key stays on the device and is not in backups

@@ -390,7 +390,7 @@
 </div>
 
 <script>
-  const APP_VERSION = "1.6.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.6.1"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = [
@@ -914,7 +914,7 @@
     $("unitsWrap").hidden = !t;
     $("hUnits").required = !!t;
     $("hValue").required = !t || !apiKey;
-    $("hHint").textContent = !t ? "" : apiKey
+    $("hHint").textContent = !t ? (apiKey ? "Add a US ticker, like VOO, to get its live price." : "") : apiKey
       ? "Worth now is filled in from the live price. Leave it blank if you like."
       : "No key saved, so type the worth now yourself. Add a Finnhub key in Settings for live prices.";
   }
@@ -927,6 +927,9 @@
     $("removeKey").hidden = !apiKey;
     if (!has) setPriceMsg("");
     else if (!apiKey) setPriceMsg("Add a free Finnhub key in Settings to get live prices.");
+    if (apiKey && !has) setPriceMsg(data.holdings.length
+      ? "Your key is saved. To get live prices, tap the pencil on a holding and add its ticker and units."
+      : "Your key is saved. Add a holding with a ticker, like VOO, to get live prices.");
   }
 
   async function refreshPrices() {
@@ -974,7 +977,9 @@
     const k = $("apiKey").value.trim();
     if (!/^[A-Za-z0-9_-]{8,80}$/.test(k)) { $("keyMsg").textContent = "That doesn't look like a Finnhub key."; return; }
     apiKey = k;
-    try { localStorage.setItem(KEY_KEY, k); $("keyMsg").textContent = "Key saved on this device."; }
+    try { localStorage.setItem(KEY_KEY, k); $("keyMsg").textContent = data.holdings.some(h => h.ticker)
+      ? "Key saved on this device. Prices are updating in Investments."
+      : "Key saved on this device. Next, give a holding a ticker (like VOO) and units in Investments."; }
     catch (e) { $("keyMsg").textContent = "Key is used until you close this page, but couldn't be saved."; }
     $("apiKey").value = "";
     priceUi();
