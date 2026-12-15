@@ -240,6 +240,8 @@
 
   <section data-section="investments" hidden>
     <div id="holdSummary"></div>
+    <div class="small" id="priceMsg" role="status" style="margin:0 0 12px"></div>
+    <button class="btn outline mt0" type="button" id="refreshPrices" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Refresh prices</button>
     <button class="btn outline mt0" type="button" id="newHold"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add holding</button>
     <div class="card" id="allocCard" hidden>
       <h2>By type</h2>
@@ -278,6 +280,15 @@
       </form>
       <div class="small" id="catMsg" role="status" style="margin-top:8px"></div>
     </div>
+  <div class="card">
+    <h2>Live prices</h2>
+    <div class="small">Optional. Prices for US stocks and ETFs come from Finnhub, using your own free key from finnhub.io. The key stays on this device and is never part of a backup.</div>
+    <label for="apiKey">Finnhub key</label>
+    <input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your key">
+    <button class="btn outline" type="button" id="saveKey">Save key</button>
+    <button class="btn ghost" type="button" id="removeKey" hidden>Remove key</button>
+    <div class="small" id="keyMsg" role="status" style="margin-top:8px"></div>
+  </div>
   <div class="card">
     <h2>Backup</h2>
     <div class="small">Your data is stored only in this browser. Save a backup now and then so you don't lose it.</div>
@@ -340,6 +351,13 @@
     <input id="hName" type="text" maxlength="30" placeholder="e.g. Index fund" required>
     <label for="hType">Type</label>
     <select id="hType"></select>
+    <label for="hTicker">Ticker (optional, for live prices)</label>
+    <input id="hTicker" type="text" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="e.g. VOO">
+    <div id="unitsWrap" hidden>
+      <label for="hUnits">Units you own</label>
+      <input id="hUnits" type="number" inputmode="decimal" step="any" min="0" placeholder="0">
+    </div>
+    <div class="small" id="hHint" style="margin-top:4px"></div>
     <label for="hInvested">Amount you put in</label>
     <input id="hInvested" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required>
     <label for="hValue">Worth now</label>
@@ -372,7 +390,7 @@
 </div>
 
 <script>
-  const APP_VERSION = "1.5.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.6.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = [
@@ -401,6 +419,8 @@
   const uid = () => (lastId = Math.max(Date.now(), lastId + 1));
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const HOLD_TYPES = ["Cash", "Funds", "Shares", "Property", "Other"];
+  const TICKER_RE = /^[A-Z0-9][A-Z0-9.-]{0,11}$/;
+  const KEY_KEY = "myMoney.finnhubKey"; // this device only, never in backups
 
   function cleanGoals(list) {
     const ids = new Set();
@@ -413,6 +433,16 @@
         return { id, name: g.name.trim().slice(0, 30), target: g.target, deadline: typeof g.deadline === "string" && DATE_RE.test(g.deadline) ? g.deadline : "" };
       });
   }
+  // Optional live-price fields: a ticker needs a unit count to mean anything
+  function liveFields(h) {
+    const ticker = typeof h.ticker === "string" ? h.ticker.trim().toUpperCase() : "";
+    if (!TICKER_RE.test(ticker) || !Number.isFinite(h.units) || !(h.units > 0)) return {};
+    return {
+      ticker, units: h.units,
+      ...(Number.isFinite(h.price) && h.price > 0 && { price: h.price }),
+      ...(Number.isSafeInteger(h.priceAt) && h.priceAt > 0 && { priceAt: h.priceAt }),
+    };
+  }
   function cleanHoldings(list) {
     const ids = new Set();
     return (Array.isArray(list) ? list : [])
@@ -421,7 +451,7 @@
         let id = Number.isSafeInteger(h.id) ? h.id : uid();
         while (ids.has(id)) id = uid();
         ids.add(id);
-        return { id, name: h.name.trim().slice(0, 30), type: HOLD_TYPES.includes(h.type) ? h.type : "Other", invested: h.invested, value: h.value, updated: typeof h.updated === "string" && DATE_RE.test(h.updated) ? h.updated : "" };
+        return { id, name: h.name.trim().slice(0, 30), type: HOLD_TYPES.includes(h.type) ? h.type : "Other", invested: h.invested, value: h.value, updated: typeof h.updated === "string" && DATE_RE.test(h.updated) ? h.updated : "", ...liveFields(h) };
       });
   }
   // Builds the clean data object. Older data had one number, "goal": it becomes the first goal.
@@ -596,11 +626,14 @@
         <div class="info">
           <div class="line"><span class="title">${esc(h.name)}</span><span class="leader"></span><span class="amt">${money(h.value)}</span></div>
           <div class="small sub wrap">${esc(h.type)} · put in ${money(h.invested)} · <span class="${g < 0 ? "loss" : "save"}">${signed(g)}${pct(g, h.invested)}</span></div>
-          <div class="small sub wrap">Value updated ${daysAgo(h.updated)}${stale ? ", check it" : ""}</div>
+          <div class="small sub wrap">${h.ticker
+            ? `${esc(h.ticker)} × ${h.units} · ${h.price ? "price " + money(h.price) + " at " + atText(h.priceAt) : "no price yet"}${priceErr[h.id] ? ", " + priceErr[h.id] : ""}`
+            : `Value updated ${daysAgo(h.updated)}${stale ? ", check it" : ""}`}</div>
         </div>
         <button type="button" class="icon-btn" data-hold="${h.id}" aria-label="Edit ${esc(h.name)}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
       </li>`;
     }).join("");
+    priceUi();
   }
 
   const newest = (list) => [...list].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
@@ -641,6 +674,7 @@
     document.querySelector(".addbar").hidden = view === "investments" || view === "settings";
     setMenu(false);
     scrollTo(0, 0);
+    if (view === "investments" && Date.now() - lastRefresh > 300000) refreshPrices();
   }
   document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
   $("menuBtn").addEventListener("click", () => setMenu(true));
@@ -818,6 +852,9 @@
     $("hType").value = h ? h.type : "Funds";
     $("hInvested").value = h ? h.invested : "";
     $("hValue").value = h ? h.value : "";
+    $("hTicker").value = h && h.ticker ? h.ticker : "";
+    $("hUnits").value = h && h.units ? h.units : "";
+    syncTicker();
     $("delHold").hidden = !h;
     disarm($("delHold"), "Delete holding");
     $("holdSheet").classList.add("open");
@@ -829,24 +866,125 @@
     e.preventDefault();
     const name = $("hName").value.trim().slice(0, 30);
     const invested = Math.round(parseFloat($("hInvested").value) * 100) / 100;
-    const value = Math.round(parseFloat($("hValue").value) * 100) / 100;
+    const ticker = $("hTicker").value.trim().toUpperCase();
+    if (ticker && !TICKER_RE.test(ticker)) { $("hHint").textContent = "A ticker uses letters, numbers, dots and dashes, like VOO or BRK.B."; return; }
+    const units = ticker ? parseFloat($("hUnits").value) : 0;
+    if (ticker && !(units > 0)) return;
+    const raw = parseFloat($("hValue").value);
+    const value = Number.isFinite(raw) ? Math.round(raw * 100) / 100 : 0;
     if (!name || !(invested >= 0) || !(value >= 0)) return;
     const h = data.holdings.find(x => x.id === editingHold);
     if (h) {
       if (h.value !== value) h.updated = todayStr();
+      if (h.ticker !== ticker) { delete h.price; delete h.priceAt; delete priceErr[h.id]; }
       Object.assign(h, { name, type: $("hType").value, invested, value });
+      if (ticker) Object.assign(h, { ticker, units }); else { delete h.ticker; delete h.units; }
     } else {
-      data.holdings.push({ id: uid(), name, type: $("hType").value, invested, value, updated: todayStr() });
+      data.holdings.push({ id: uid(), name, type: $("hType").value, invested, value, updated: todayStr(), ...(ticker && { ticker, units }) });
     }
     save();
     closeBg("holdSheet");
     render();
+    if (ticker) refreshPrices();
   });
   twoTap($("delHold"), "Delete holding", () => {
     data.holdings = data.holdings.filter(h => h.id !== editingHold);
     save();
     closeBg("holdSheet");
     render();
+  });
+
+  // ---- Live prices (Finnhub, your own key) ----
+  let apiKey = "";
+  try { apiKey = localStorage.getItem(KEY_KEY) || ""; } catch (e) {}
+  let lastRefresh = 0;
+  let priceBusy = false;
+  const priceErr = Object.create(null);
+  const setPriceMsg = (t) => { $("priceMsg").textContent = t; };
+  const atText = (ms) => {
+    if (!ms) return "an unknown time";
+    const d = new Date(ms);
+    return d.toDateString() === new Date().toDateString()
+      ? d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
+      : d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  };
+
+  function syncTicker() {
+    const t = $("hTicker").value.trim();
+    $("unitsWrap").hidden = !t;
+    $("hUnits").required = !!t;
+    $("hValue").required = !t || !apiKey;
+    $("hHint").textContent = !t ? "" : apiKey
+      ? "Worth now is filled in from the live price. Leave it blank if you like."
+      : "No key saved, so type the worth now yourself. Add a Finnhub key in Settings for live prices.";
+  }
+  $("hTicker").addEventListener("input", syncTicker);
+
+  function priceUi() {
+    const has = data.holdings.some(h => h.ticker);
+    $("refreshPrices").hidden = !(apiKey && has);
+    $("apiKey").placeholder = apiKey ? "Key saved on this device" : "Paste your key";
+    $("removeKey").hidden = !apiKey;
+    if (!has) setPriceMsg("");
+    else if (!apiKey) setPriceMsg("Add a free Finnhub key in Settings to get live prices.");
+  }
+
+  async function refreshPrices() {
+    const list = data.holdings.filter(h => h.ticker && h.units > 0);
+    if (!apiKey || !list.length || priceBusy) return;
+    priceBusy = true;
+    setPriceMsg("Updating prices…");
+    const res = {};
+    await Promise.all([...new Set(list.map(h => h.ticker))].map(async t => {
+      try {
+        const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(t)}&token=${encodeURIComponent(apiKey)}`);
+        if (r.status === 401 || r.status === 403) res[t] = "key";
+        else if (r.status === 429) res[t] = "limit";
+        else if (!r.ok) res[t] = "fail";
+        else { const q = await r.json(); res[t] = q && q.c > 0 ? q : "none"; }
+      } catch (e) { res[t] = "fail"; }
+    }));
+    data.holdings.forEach(h => {
+      const r = h.ticker && res[h.ticker];
+      if (!r) return;
+      if (typeof r === "object") {
+        delete priceErr[h.id];
+        h.price = r.c;
+        h.priceAt = r.t > 0 ? r.t * 1000 : Date.now();
+        h.value = Math.round(r.c * h.units * 100) / 100;
+        h.updated = todayStr();
+      } else {
+        priceErr[h.id] = r === "none" ? "ticker not found" : "update failed";
+      }
+    });
+    const kinds = Object.values(res).filter(v => typeof v === "string");
+    priceBusy = false;
+    lastRefresh = Date.now();
+    save();
+    render();
+    setPriceMsg(kinds.includes("key") ? "Finnhub rejected the key. Check it in Settings."
+      : kinds.includes("limit") ? "Too many requests. Try again in a minute."
+      : kinds.includes("fail") ? "Couldn't reach the price service. Showing the last values."
+      : kinds.includes("none") ? "Updated, but some tickers weren't found."
+      : "Prices updated at " + atText(Date.now()));
+  }
+  $("refreshPrices").addEventListener("click", refreshPrices);
+
+  $("saveKey").addEventListener("click", () => {
+    const k = $("apiKey").value.trim();
+    if (!/^[A-Za-z0-9_-]{8,80}$/.test(k)) { $("keyMsg").textContent = "That doesn't look like a Finnhub key."; return; }
+    apiKey = k;
+    try { localStorage.setItem(KEY_KEY, k); $("keyMsg").textContent = "Key saved on this device."; }
+    catch (e) { $("keyMsg").textContent = "Key is used until you close this page, but couldn't be saved."; }
+    $("apiKey").value = "";
+    priceUi();
+    refreshPrices();
+  });
+  $("removeKey").addEventListener("click", () => {
+    apiKey = "";
+    try { localStorage.removeItem(KEY_KEY); } catch (e) {}
+    $("keyMsg").textContent = "Key removed. Holdings keep their last values.";
+    priceUi();
   });
 
   document.querySelector("main").addEventListener("click", e => {
@@ -996,6 +1134,7 @@
   applyTheme();
   show("overview");
   render();
+  refreshPrices();
 </script>
 </body>
 </html>

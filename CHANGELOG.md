@@ -2,6 +2,13 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen.
 
+## 1.6.0
+- Live prices for US stocks and ETFs: give a holding a ticker and the number of units, and its worth is price x units
+- Uses Finnhub with your own free key, pasted in Settings. The key stays on the device and is not in backups
+- Prices refresh when the app opens, when you open Investments (at most every 5 minutes) and with the Refresh prices button
+- Each holding shows its price and when it was taken; if a lookup fails, the last value stays
+- Holdings without a ticker (cash, funds without a US ticker) still work by hand
+
 ## 1.5.0
 - Several savings goals, each with a target and an optional finish-by date, and a "save X a month" figure
 - Each deposit can be tied to a goal; the old single goal becomes your first goal automatically
