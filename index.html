@@ -25,6 +25,7 @@
     --bar: #b9b9b2;
     --bar-lead: #0f5f56;
     --ring: #0f5f56;
+    --loss: #b42318;
     color-scheme: light;
   }
   :root[data-mode="dark"] {
@@ -40,6 +41,7 @@
     --bar: #5a5a60;
     --bar-lead: #3fae9d;
     --ring: #3fae9d;
+    --loss: #f08a8a;
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
@@ -156,6 +158,17 @@
   .chip-row .icon-btn { margin-right: -8px; }
   .add-cat { display: flex; gap: 8px; margin-top: 12px; }
   .add-cat .btn { width: auto; margin: 0; }
+  .meter { height: 6px; background: var(--raised); border-radius: 4px; margin: 8px 0; overflow: hidden; }
+  .meter > div { height: 100%; background: var(--bar-lead); }
+  .bar.flush { margin-left: 0; }
+  .tx .sub.wrap { white-space: normal; }
+  .loss { color: var(--loss); }
+  .goal-card .row h2 { margin: 0; }
+  .goal-card .icon-btn { margin-right: -8px; }
+  .goal .line + .line { margin-top: 4px; }
+  .goal .total.long { font-size: 28px; }
+  .btn.mt0 { margin-top: 0; margin-bottom: 12px; }
+  .btn.quiet { background: none; color: var(--danger); margin-top: 4px; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -165,7 +178,7 @@
   <div class="brand">My Money</div>
   <button type="button" class="nav" data-view="overview"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Overview</span></button>
   <button type="button" class="nav" data-view="transactions"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg><span>Transactions</span></button>
-  <button type="button" class="nav" data-view="savings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Savings target</span></button>
+  <button type="button" class="nav" data-view="savings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Savings goals</span></button>
   <button type="button" class="nav" data-view="investments"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg><span>Investments</span></button>
   <button type="button" class="nav" data-view="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10"/><path d="M18 6h2"/><circle cx="16" cy="6" r="2"/><path d="M4 12h2"/><path d="M10 12h10"/><circle cx="8" cy="12" r="2"/><path d="M4 18h12"/><path d="M20 18h0"/><circle cx="18" cy="18" r="2"/></svg><span>Settings</span></button>
 </nav>
@@ -194,19 +207,7 @@
     </div>
   </div>
 
-<div id="goalSlot">
-  <div class="card goal">
-    <div class="row">
-      <h2>Savings goal</h2>
-      <button class="link" id="editGoal">Edit</button>
-    </div>
-    <div class="total" id="savedTotal">0</div>
-    <div class="caption">Total saved</div>
-    <div class="progress"><div id="goalBar"></div></div>
-    <div class="line"><span>Goal</span><span class="leader"></span><span id="goalAmt">not set</span></div>
-  </div>
-
-</div>
+<div id="goalSlot"></div>
   <div class="card">
     <h2>Where the money went</h2>
     <div id="breakdown"></div>
@@ -229,6 +230,8 @@
 
   <section data-section="savings" hidden>
     <div id="savingsSlot"></div>
+    <div id="goalList"></div>
+    <button class="btn outline mt0" type="button" id="newGoal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New goal</button>
     <div class="card">
       <h2>All deposits</h2>
       <ul id="savingsList"></ul>
@@ -236,10 +239,17 @@
   </section>
 
   <section data-section="investments" hidden>
-    <div class="card">
-      <h2>Not built yet</h2>
-      <div class="small">Investment tracking is coming in a later version.</div>
+    <div id="holdSummary"></div>
+    <button class="btn outline mt0" type="button" id="newHold"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add holding</button>
+    <div class="card" id="allocCard" hidden>
+      <h2>By type</h2>
+      <div id="holdAlloc"></div>
     </div>
+    <div class="card" id="holdCard" hidden>
+      <h2>Holdings</h2>
+      <ul id="holdList"></ul>
+    </div>
+    <p class="small">You type in the values, so this page only shows your own numbers. It is not financial advice.</p>
   </section>
 
   <section data-section="settings" hidden>
@@ -295,6 +305,10 @@
       <label for="fCat">Category</label>
       <select id="fCat"></select>
     </div>
+    <div id="goalWrap">
+      <label for="fGoal">Goal</label>
+      <select id="fGoal"></select>
+    </div>
     <label for="fNote">Note (optional)</label>
     <input id="fNote" type="text" maxlength="60" placeholder="e.g. Lunch with friends">
     <label for="fDate">Date</label>
@@ -306,10 +320,33 @@
 
 <div class="sheet-bg" id="goalSheet">
   <form class="sheet" id="goalForm">
-    <label for="gAmount">Savings goal amount</label>
-    <input class="amount" id="gAmount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+    <h2 id="goalTitle">New goal</h2>
+    <label for="gName">Name</label>
+    <input id="gName" type="text" maxlength="30" placeholder="e.g. Holiday" required>
+    <label for="gAmount">Target amount</label>
+    <input class="amount" id="gAmount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+    <label for="gDeadline">Finish by (optional)</label>
+    <input id="gDeadline" type="date">
     <button class="btn" type="submit">Save goal</button>
+    <button class="btn quiet" type="button" id="delGoal" hidden>Delete goal</button>
     <button class="btn ghost" type="button" id="cancelGoal">Cancel</button>
+  </form>
+</div>
+
+<div class="sheet-bg" id="holdSheet">
+  <form class="sheet" id="holdForm">
+    <h2 id="holdTitle">Add holding</h2>
+    <label for="hName">Name</label>
+    <input id="hName" type="text" maxlength="30" placeholder="e.g. Index fund" required>
+    <label for="hType">Type</label>
+    <select id="hType"></select>
+    <label for="hInvested">Amount you put in</label>
+    <input id="hInvested" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required>
+    <label for="hValue">Worth now</label>
+    <input id="hValue" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required>
+    <button class="btn" type="submit">Save</button>
+    <button class="btn quiet" type="button" id="delHold" hidden>Delete holding</button>
+    <button class="btn ghost" type="button" id="cancelHold">Cancel</button>
   </form>
 </div>
 
@@ -335,7 +372,7 @@
 </div>
 
 <script>
-  const APP_VERSION = "1.3.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.5.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = [
@@ -359,13 +396,54 @@
   }
   const cleanCurrency = (c) => Object.prototype.hasOwnProperty.call(CURRENCIES, c) ? c : "USD";
 
+  // ---- Goals and holdings ----
+  let lastId = 0;
+  const uid = () => (lastId = Math.max(Date.now(), lastId + 1));
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const HOLD_TYPES = ["Cash", "Funds", "Shares", "Property", "Other"];
+
+  function cleanGoals(list) {
+    const ids = new Set();
+    return (Array.isArray(list) ? list : [])
+      .filter(g => g && typeof g.name === "string" && g.name.trim() && Number.isFinite(g.target) && g.target > 0)
+      .map(g => {
+        let id = Number.isSafeInteger(g.id) ? g.id : uid();
+        while (ids.has(id)) id = uid();
+        ids.add(id);
+        return { id, name: g.name.trim().slice(0, 30), target: g.target, deadline: typeof g.deadline === "string" && DATE_RE.test(g.deadline) ? g.deadline : "" };
+      });
+  }
+  function cleanHoldings(list) {
+    const ids = new Set();
+    return (Array.isArray(list) ? list : [])
+      .filter(h => h && typeof h.name === "string" && h.name.trim() && Number.isFinite(h.invested) && h.invested >= 0 && Number.isFinite(h.value) && h.value >= 0)
+      .map(h => {
+        let id = Number.isSafeInteger(h.id) ? h.id : uid();
+        while (ids.has(id)) id = uid();
+        ids.add(id);
+        return { id, name: h.name.trim().slice(0, 30), type: HOLD_TYPES.includes(h.type) ? h.type : "Other", invested: h.invested, value: h.value, updated: typeof h.updated === "string" && DATE_RE.test(h.updated) ? h.updated : "" };
+      });
+  }
+  // Builds the clean data object. Older data had one number, "goal": it becomes the first goal.
+  function finish(d, tx) {
+    let goals = cleanGoals(d.goals);
+    if (!Array.isArray(d.goals) && Number.isFinite(d.goal) && d.goal > 0) {
+      const g = { id: uid(), name: "Savings goal", target: d.goal, deadline: "" };
+      goals = [g];
+      tx = tx.map(t => t.type === "saving" ? { ...t, goalId: g.id } : t);
+    }
+    const known = new Set(goals.map(g => g.id));
+    tx = tx.map(t => { if (t.goalId !== undefined && !known.has(t.goalId)) { const { goalId, ...rest } = t; return rest; } return t; });
+    return { tx, goals, holdings: cleanHoldings(d.holdings), categories: cleanCategories(d.categories), currency: cleanCurrency(d.currency) };
+  }
+
   // ---- Data ----
   function load() {
     try {
       const d = JSON.parse(localStorage.getItem(STORE_KEY));
-      if (d && Array.isArray(d.tx)) return { ...d, categories: cleanCategories(d.categories), currency: cleanCurrency(d.currency) };
+      if (d && Array.isArray(d.tx)) return finish(d, d.tx);
     } catch (e) {}
-    return { tx: [], goal: 0, categories: [], currency: "USD" };
+    return { tx: [], goals: [], holdings: [], categories: [], currency: "USD" };
   }
   function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) {} }
   let data = load();
@@ -393,10 +471,9 @@
 
     $("spentMonth").textContent = money(spent);
     $("savedMonth").textContent = money(savedM);
-    $("savedTotal").textContent = money(savedAll);
     ["spentMonth", "savedMonth"].forEach(id => $(id).classList.toggle("long", $(id).textContent.length > 9));
-    $("goalAmt").textContent = data.goal ? money(data.goal) : "not set";
-    $("goalBar").style.transform = `scaleX(${data.goal ? Math.min(1, savedAll / data.goal) : 0})`;
+    renderSavings(savedAll);
+    renderInvest();
 
     // Category breakdown (no prototype, so any category name is safe as a key)
     const byCat = Object.create(null);
@@ -414,7 +491,7 @@
     fillList("recentList", newest(inMonth).slice(0, 5), "Nothing yet, tap Add entry");
     const q = $("search").value.trim().toLowerCase();
     if (q) {
-      const hits = newest(data.tx.filter(t => [t.type === "expense" ? t.category : "Savings", t.note, t.date, dateText(t, true), t.amount.toFixed(2)]
+      const hits = newest(data.tx.filter(t => [titleOf(t), t.note, t.date, dateText(t, true), t.amount.toFixed(2)]
         .join(" ").toLowerCase().includes(q)));
       $("txHeading").textContent = `${hits.length} ${hits.length === 1 ? "result" : "results"} in all months`;
       fillList("txList", hits, "No entries match", true);
@@ -433,12 +510,105 @@
       : `<div class="small">Add your own on top of the built-in ones.</div>`;
   }
 
+  const goalName = (t) => (data.goals.find(g => g.id === t.goalId) || {}).name;
+  const titleOf = (t) => t.type === "expense" ? t.category : (goalName(t) || "Savings");
+  const savedOf = (g) => data.tx.reduce((a, t) => a + (t.type === "saving" && t.goalId === g.id ? t.amount : 0), 0);
+  const pctOf = (g) => Math.round(Math.min(1, savedOf(g) / g.target) * 100);
+  const signed = (n) => (n < 0 ? "−" : "+") + money(Math.abs(n));
+  const daysAgo = (d) => {
+    if (!d) return "not dated";
+    const n = Math.round((new Date(todayStr() + "T00:00") - new Date(d + "T00:00")) / 864e5);
+    return n <= 0 ? "today" : n === 1 ? "yesterday" : n + " days ago";
+  };
+
+  function plan(g, saved) {
+    const left = g.target - saved;
+    if (left <= 0) return "Goal reached";
+    if (!g.deadline) return money(left) + " to go, no deadline";
+    const end = new Date(g.deadline + "T00:00");
+    const by = end.toLocaleDateString(undefined, { month: "short", year: "numeric" });
+    const days = Math.round((end - new Date(todayStr() + "T00:00")) / 864e5);
+    if (days <= 0) return `Deadline ${by} has passed, ${money(left)} to go`;
+    return `Save ${money(left / Math.max(1, Math.round(days / 30.4375)))} a month to finish by ${by}`;
+  }
+
+  function renderSavings(savedAll) {
+    const gs = data.goals;
+    const target = gs.reduce((a, g) => a + g.target, 0);
+    const done = gs.reduce((a, g) => a + Math.min(savedOf(g), g.target), 0);
+    const total = money(savedAll);
+    const card = (full) => `
+      <div class="card goal">
+        <div class="row"><h2>Savings</h2>${full ? "" : '<button type="button" class="link" data-goto="savings">Goals</button>'}</div>
+        <div class="total ${total.length > 11 ? "long" : ""}">${total}</div>
+        <div class="caption">Total saved</div>
+        <div class="progress"><div style="transform:scaleX(${target ? done / target : 0})"></div></div>
+        <div class="line"><span>Toward goals</span><span class="leader"></span><span>${gs.length ? money(done) + " of " + money(target) : "none set"}</span></div>
+        ${full ? "" : gs.slice(0, 3).map(g => `<div class="line"><span>${esc(g.name)}</span><span class="leader"></span><span>${pctOf(g)}%</span></div>`).join("")}
+      </div>`;
+    $("goalSlot").innerHTML = card(false);
+    $("savingsSlot").innerHTML = card(true);
+    $("goalList").innerHTML = gs.map(g => {
+      const saved = savedOf(g);
+      return `
+      <div class="card goal-card">
+        <div class="row"><h2>${esc(g.name)}</h2><button type="button" class="icon-btn" data-goal="${g.id}" aria-label="Edit ${esc(g.name)}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button></div>
+        <div class="line"><span>${money(saved)}</span><span class="leader"></span><span>of ${money(g.target)}</span></div>
+        <div class="meter"><div style="width:${pctOf(g)}%"></div></div>
+        <div class="small">${esc(plan(g, saved))}</div>
+      </div>`;
+    }).join("");
+  }
+
+  function renderInvest() {
+    const hs = data.holdings;
+    const value = hs.reduce((a, h) => a + h.value, 0);
+    const put = hs.reduce((a, h) => a + h.invested, 0);
+    const gain = value - put;
+    const pct = (g, base) => base > 0 ? ` (${g < 0 ? "−" : "+"}${(Math.abs(g) / base * 100).toFixed(1)}%)` : "";
+    const val = money(value);
+    $("holdSummary").innerHTML = hs.length ? `
+      <div class="card goal">
+        <h2>Investments</h2>
+        <div class="total ${val.length > 11 ? "long" : ""}">${val}</div>
+        <div class="caption">Worth now</div>
+        <div class="progress" style="visibility:hidden"></div>
+        <div class="line"><span>You put in</span><span class="leader"></span><span>${money(put)}</span></div>
+        <div class="line"><span>Gain or loss</span><span class="leader"></span><span>${signed(gain)}${pct(gain, put)}</span></div>
+      </div>` : `
+      <div class="card">
+        <h2>No holdings yet</h2>
+        <div class="small">Add what you own, with what you put in and what it is worth now. You update the value yourself.</div>
+      </div>`;
+    $("allocCard").hidden = $("holdCard").hidden = !hs.length;
+    const byType = Object.create(null);
+    hs.forEach(h => byType[h.type] = (byType[h.type] || 0) + h.value);
+    $("holdAlloc").innerHTML = Object.entries(byType).sort((a, b) => b[1] - a[1]).map(([type, v]) => `
+      <div class="bar-row">
+        <div class="line"><span>${esc(type)}</span><span class="leader"></span><span>${value ? Math.round(v / value * 100) : 0}% · ${money(v)}</span></div>
+        <div class="bar flush"><div style="width:${value ? v / value * 100 : 0}%"></div></div>
+      </div>`).join("");
+    $("holdList").innerHTML = [...hs].sort((a, b) => b.value - a.value).map(h => {
+      const g = h.value - h.invested;
+      const stale = h.updated && Math.round((new Date(todayStr() + "T00:00") - new Date(h.updated + "T00:00")) / 864e5) > 30;
+      return `
+      <li class="tx">
+        <div class="info">
+          <div class="line"><span class="title">${esc(h.name)}</span><span class="leader"></span><span class="amt">${money(h.value)}</span></div>
+          <div class="small sub wrap">${esc(h.type)} · put in ${money(h.invested)} · <span class="${g < 0 ? "loss" : "save"}">${signed(g)}${pct(g, h.invested)}</span></div>
+          <div class="small sub wrap">Value updated ${daysAgo(h.updated)}${stale ? ", check it" : ""}</div>
+        </div>
+        <button type="button" class="icon-btn" data-hold="${h.id}" aria-label="Edit ${esc(h.name)}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
+      </li>`;
+    }).join("");
+  }
+
   const newest = (list) => [...list].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
   const dateText = (t, withYear) => new Date(t.date + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", ...(withYear && { year: "numeric" }) });
 
   function txItem(t, withYear) {
     const isE = t.type === "expense";
-    const title = isE ? t.category : "Savings";
+    const title = titleOf(t);
     const sub = [dateText(t, withYear), t.note].filter(Boolean).join(" · ");
     return `
             <li class="tx">
@@ -455,7 +625,7 @@
   }
 
   // ---- Sections and sidebar ----
-  const TITLES = { overview: "My Money", transactions: "Transactions", savings: "Savings target", investments: "Investments", settings: "Settings" };
+  const TITLES = { overview: "My Money", transactions: "Transactions", savings: "Savings goals", investments: "Investments", settings: "Settings" };
   let view = "overview";
   function setMenu(open) {
     $("sidebar").classList.toggle("open", open);
@@ -469,9 +639,6 @@
     $("viewTitle").textContent = TITLES[view];
     document.querySelector(".month").hidden = !(view === "overview" || view === "transactions");
     document.querySelector(".addbar").hidden = view === "investments" || view === "settings";
-    // One savings goal card, shown on whichever of these two sections is open
-    if (view === "savings") $("savingsSlot").append(document.querySelector(".goal"));
-    if (view === "overview") $("goalSlot").append(document.querySelector(".goal"));
     setMenu(false);
     scrollTo(0, 0);
   }
@@ -530,13 +697,16 @@
     formType = type;
     document.querySelectorAll(".toggle button").forEach(b => b.classList.toggle("on", b.dataset.type === type));
     $("catWrap").style.display = type === "expense" ? "" : "none";
+    $("goalWrap").style.display = type === "saving" ? "" : "none";
   }
   document.querySelectorAll(".toggle button").forEach(b => b.addEventListener("click", () => setType(b.dataset.type)));
 
   function openSheet() {
     $("fCat").innerHTML = [...CATEGORIES.map(c => c.name).filter(n => n !== "Other"), ...data.categories, "Other"]
       .map(n => `<option>${esc(n)}</option>`).join("");
+    $("fGoal").innerHTML = '<option value="">No specific goal</option>' + data.goals.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join("");
     $("addForm").reset();
+    if (data.goals.length) $("fGoal").value = String(data.goals[0].id);
     setType(view === "savings" ? "saving" : "expense");
     $("fDate").value = todayStr();
     $("addSheet").classList.add("open");
@@ -552,14 +722,16 @@
     e.preventDefault();
     const amount = Math.round(parseFloat($("fAmount").value) * 100) / 100;
     if (!(amount > 0)) return;
-    data.tx.push({
-      id: Date.now(),
+    const entry = {
+      id: uid(),
       type: formType,
       amount,
       category: formType === "expense" ? $("fCat").value : null,
       note: $("fNote").value.trim(),
       date: $("fDate").value,
-    });
+    };
+    if (formType === "saving" && $("fGoal").value) entry.goalId = Number($("fGoal").value);
+    data.tx.push(entry);
     save();
     // Jump to the month of the entry so the user sees it
     const [y, m] = $("fDate").value.split("-").map(Number);
@@ -586,21 +758,104 @@
     render();
   });
 
-  // ---- Goal ----
-  $("editGoal").addEventListener("click", () => {
-    $("gAmount").value = data.goal || "";
+  // ---- Goals ----
+  // A delete button that asks for a second tap, because dialogs are blocked in the viewer
+  function disarm(btn, text) { btn.dataset.armed = "0"; btn.textContent = text; }
+  function twoTap(btn, text, run) {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.armed !== "1") { btn.dataset.armed = "1"; btn.textContent = "Tap again to delete"; return; }
+      disarm(btn, text);
+      run();
+    });
+  }
+  const closeBg = (id) => $(id).classList.remove("open");
+  ["goalSheet", "holdSheet"].forEach(id => $(id).addEventListener("click", e => { if (e.target.id === id) closeBg(id); }));
+
+  let editingGoal = null;
+  function openGoal(id) {
+    editingGoal = id;
+    const g = data.goals.find(x => x.id === id);
+    $("goalTitle").textContent = g ? "Edit goal" : "New goal";
+    $("gName").value = g ? g.name : "";
+    $("gAmount").value = g ? g.target : "";
+    $("gDeadline").value = g ? g.deadline : "";
+    $("delGoal").hidden = !g;
+    disarm($("delGoal"), "Delete goal");
     $("goalSheet").classList.add("open");
-    setTimeout(() => $("gAmount").focus(), 50);
-  });
-  $("cancelGoal").addEventListener("click", () => $("goalSheet").classList.remove("open"));
-  $("goalSheet").addEventListener("click", e => { if (e.target.id === "goalSheet") $("goalSheet").classList.remove("open"); });
+    setTimeout(() => $("gName").focus(), 50);
+  }
+  $("newGoal").addEventListener("click", () => openGoal(null));
+  $("cancelGoal").addEventListener("click", () => closeBg("goalSheet"));
   $("goalForm").addEventListener("submit", e => {
     e.preventDefault();
-    const n = parseFloat($("gAmount").value);
-    data.goal = n > 0 ? n : 0;
+    const name = $("gName").value.trim().slice(0, 30);
+    const target = Math.round(parseFloat($("gAmount").value) * 100) / 100;
+    if (!name || !(target > 0)) return;
+    const deadline = $("gDeadline").value || "";
+    const g = data.goals.find(x => x.id === editingGoal);
+    if (g) Object.assign(g, { name, target, deadline });
+    else data.goals.push({ id: uid(), name, target, deadline });
     save();
-    $("goalSheet").classList.remove("open");
+    closeBg("goalSheet");
     render();
+  });
+  twoTap($("delGoal"), "Delete goal", () => {
+    data.goals = data.goals.filter(g => g.id !== editingGoal);
+    data.tx = data.tx.map(t => { if (t.goalId === editingGoal) { const { goalId, ...rest } = t; return rest; } return t; });
+    save();
+    closeBg("goalSheet");
+    render();
+  });
+
+  // ---- Holdings ----
+  $("hType").innerHTML = HOLD_TYPES.map(t => `<option>${t}</option>`).join("");
+  let editingHold = null;
+  function openHold(id) {
+    editingHold = id;
+    const h = data.holdings.find(x => x.id === id);
+    $("holdTitle").textContent = h ? "Edit holding" : "Add holding";
+    $("hName").value = h ? h.name : "";
+    $("hType").value = h ? h.type : "Funds";
+    $("hInvested").value = h ? h.invested : "";
+    $("hValue").value = h ? h.value : "";
+    $("delHold").hidden = !h;
+    disarm($("delHold"), "Delete holding");
+    $("holdSheet").classList.add("open");
+    setTimeout(() => $("hName").focus(), 50);
+  }
+  $("newHold").addEventListener("click", () => openHold(null));
+  $("cancelHold").addEventListener("click", () => closeBg("holdSheet"));
+  $("holdForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const name = $("hName").value.trim().slice(0, 30);
+    const invested = Math.round(parseFloat($("hInvested").value) * 100) / 100;
+    const value = Math.round(parseFloat($("hValue").value) * 100) / 100;
+    if (!name || !(invested >= 0) || !(value >= 0)) return;
+    const h = data.holdings.find(x => x.id === editingHold);
+    if (h) {
+      if (h.value !== value) h.updated = todayStr();
+      Object.assign(h, { name, type: $("hType").value, invested, value });
+    } else {
+      data.holdings.push({ id: uid(), name, type: $("hType").value, invested, value, updated: todayStr() });
+    }
+    save();
+    closeBg("holdSheet");
+    render();
+  });
+  twoTap($("delHold"), "Delete holding", () => {
+    data.holdings = data.holdings.filter(h => h.id !== editingHold);
+    save();
+    closeBg("holdSheet");
+    render();
+  });
+
+  document.querySelector("main").addEventListener("click", e => {
+    const go = e.target.closest("[data-goto]");
+    if (go) return show(go.dataset.goto);
+    const g = e.target.closest("[data-goal]");
+    if (g) return openGoal(Number(g.dataset.goal));
+    const h = e.target.closest("[data-hold]");
+    if (h) openHold(Number(h.dataset.hold));
   });
 
   // ---- Backup ----
@@ -612,7 +867,7 @@
     window.claude.use("downloads").then(d => { viewerDownloads = d; $("exportFile").hidden = !d; }, () => {});
   }
 
-  const backupJson = () => JSON.stringify({ app: "myMoney", version: 1, exportedAt: new Date().toISOString(), data }, null, 2);
+  const backupJson = () => JSON.stringify({ app: "myMoney", version: 2, exportedAt: new Date().toISOString(), data }, null, 2);
   const entries = (n) => n + (n === 1 ? " entry" : " entries");
   const say = (msg) => { $("backupMsg").textContent = msg; };
 
@@ -674,9 +929,10 @@
           category: t.type === "expense" ? String(t.category || "Other") : null,
           note: typeof t.note === "string" ? t.note : "",
           date: t.date,
+          ...(Number.isSafeInteger(t.goalId) && { goalId: t.goalId }),
         };
       });
-      return { tx, goal: Number.isFinite(d.goal) && d.goal > 0 ? d.goal : 0, categories: cleanCategories(d.categories), currency: cleanCurrency(d.currency) };
+      return finish(d, tx);
     } catch (e) {
       return null;
     }
@@ -719,7 +975,7 @@
         $("restoreMsg").textContent = "That isn't a valid My Money backup. Nothing was changed.";
         return;
       }
-      $("restoreMsg").textContent = `Backup has ${entries(pendingRestore.tx.length)}. Restoring replaces the ${entries(data.tx.length)} and the goal on this device.`;
+      $("restoreMsg").textContent = `Backup has ${entries(pendingRestore.tx.length)}. Restoring replaces the ${entries(data.tx.length)}, goals and holdings on this device.`;
       $("restoreBtn").textContent = "Replace my data";
       $("restoreBtn").classList.add("danger");
       return;
