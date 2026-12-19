@@ -19,5 +19,9 @@ Use the Backup card in Settings to download or copy your data as JSON, and to re
 
 Raise `APP_VERSION` in `index.html` **and** `CACHE` in `sw.js` to the same number, add an entry to CHANGELOG.md, commit, tag `vX.Y.Z` and push. Installed copies pick up the new version the next time they open online.
 
+## Font
+
+`nunito.woff2` is Nunito, under the SIL Open Font License ([nunito-OFL.txt](nunito-OFL.txt)). It is loaded from this repo, not from Google.
+
 ## Versions
 See [CHANGELOG.md](CHANGELOG.md). Each version is tagged in git. To look at an old one, run `git checkout v1.1.0`, then `git checkout main` to come back.

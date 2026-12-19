@@ -1,7 +1,7 @@
 // Offline support for My Money.
 // Raise CACHE with every app version (it matches APP_VERSION in index.html), so phones drop the old copy.
-const CACHE = "my-money-1.8.0";
-const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+const CACHE = "my-money-1.8.1";
+const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./nunito.woff2"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -32,6 +32,6 @@ self.addEventListener("fetch", (e) => {
     );
     return;
   }
-  // Icons and the manifest: saved copy first
+  // Icons, the font and the manifest: saved copy first
   e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req)));
 });

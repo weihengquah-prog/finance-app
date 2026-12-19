@@ -2,6 +2,9 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.8.1
+- Uses the Nunito font from the design, stored with the app (39 KB) so it also works offline and nothing is loaded from Google
+
 ## 1.8.0
 - New look: warm cream and deep green, one big number per screen, rounded cards, and a matching dark mode
 - Tabs along the bottom (Home, Activity, +, Goals, Invest) replace the hidden menu; on a computer they sit down the side
