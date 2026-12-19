@@ -307,6 +307,7 @@
       <h2>By type</h2>
       <ul id="holdAlloc"></ul>
     </div>
+    <div class="small note" id="rateMsg" role="status"></div>
     <p class="small note">This page only shows your own numbers. It is not financial advice.</p>
   </section>
 
@@ -323,7 +324,7 @@
     <div class="card" id="setDisplay">
       <h2>Display</h2>
       <div class="field"><label for="currency">Currency</label><select id="currency"></select></div>
-      <div class="small hint">Changes the symbol only. Amounts aren't converted.</div>
+      <div class="small hint">Changes the symbol only: entries, goals and holdings in this currency keep their numbers. Holdings in another currency are converted to it.</div>
       <div class="field"><label for="theme">Theme</label>
         <select id="theme">
           <option value="system">Match my device</option>
@@ -343,7 +344,7 @@
     </div>
     <div class="card" id="setLive">
       <h2>Live prices</h2>
-      <div class="small">Optional. Search and prices for US stocks and ETFs come from Finnhub, using your own free key from finnhub.io. The key stays on this device and is never part of a backup. What you type in the Investments search is sent to Finnhub; your amounts are not. Prices are in US dollars and are not converted.</div>
+      <div class="small">Optional. Search and prices for US stocks and ETFs come from Finnhub, using your own free key from finnhub.io. The key stays on this device and is never part of a backup. What you type in the Investments search is sent to Finnhub; your amounts are not. Prices are in US dollars, converted to your currency with the European Central Bank's daily rates from frankfurter.dev.</div>
       <div class="small" id="liveBlocked" style="margin-top:8px" hidden>Live prices can't work on this page. The Claude artifact page blocks calls to other websites, including Finnhub. They work when the app runs from its own website, such as GitHub Pages. Here, type each holding's worth yourself.</div>
       <div id="keyFields" style="margin-top:12px">
         <input class="plain" id="apiKey" type="password" aria-label="Finnhub key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your key">
@@ -430,7 +431,8 @@
     <div class="field" data-for="market"><label for="hTicker">Ticker</label><input id="hTicker" type="text" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="e.g. VOO" required></div>
     <div class="field" data-for="market"><label for="hUnits">Units you own</label><input id="hUnits" type="number" inputmode="decimal" step="any" min="0" placeholder="0" required></div>
     <div class="small hint" data-for="market" id="hHint" role="status"></div>
-    <div class="field"><label for="hInvested">Amount you put in</label><input id="hInvested" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required></div>
+    <div class="field" data-for="bank other"><label for="hCur">Currency</label><select id="hCur"></select></div>
+    <div class="field"><label for="hInvested" id="hInvestedLabel">Amount you put in</label><input id="hInvested" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required></div>
     <div class="field" data-for="market other cash"><label for="hValue" id="hValueLabel">Worth now</label><input id="hValue" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required></div>
     <div class="field" data-for="fd"><label for="hRate">Interest, % a year</label><input id="hRate" type="number" inputmode="decimal" step="any" min="0" max="100" placeholder="0.00" required></div>
     <div class="field" data-for="fd"><label for="hStart">Start date</label><input id="hStart" type="date" required></div>
@@ -463,7 +465,7 @@
 </div>
 
 <script>
-  const APP_VERSION = "1.9.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.10.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
@@ -528,7 +530,7 @@
         let id = Number.isSafeInteger(h.id) ? h.id : uid();
         while (ids.has(id)) id = uid();
         ids.add(id);
-        return { id, name: h.name.trim().slice(0, 30), type: HOLD_TYPES.includes(h.type) ? h.type : "Other", invested: h.invested, value: h.value, updated: typeof h.updated === "string" && DATE_RE.test(h.updated) ? h.updated : "", ...(h.type === FD ? depositFields(h) : liveFields(h)) };
+        return { id, name: h.name.trim().slice(0, 30), type: HOLD_TYPES.includes(h.type) ? h.type : "Other", invested: h.invested, value: h.value, updated: typeof h.updated === "string" && DATE_RE.test(h.updated) ? h.updated : "", ...(!liveFields(h).ticker && typeof h.cur === "string" && cleanCurrency(h.cur) === h.cur && { cur: h.cur }), ...(h.type === FD ? depositFields(h) : liveFields(h)) };
       });
   }
   // Builds the clean data object. Older data had one number, "goal": it becomes the first goal.
@@ -557,7 +559,9 @@
 
   // ---- Helpers ----
   const $ = (id) => document.getElementById(id);
-  const money = (n) => CURRENCIES[data.currency] + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // "$" alone always means the app's own currency, so US dollars get "US$" when that is something else
+  const symbolOf = (cur) => cur === "USD" && data.currency !== "USD" ? "US$" : CURRENCIES[cur];
+  const money = (n, cur = data.currency) => symbolOf(cur) + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const todayStr = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   const esc = (s) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -624,16 +628,16 @@
     const all = fields.filter(Boolean).join(" ").toLowerCase();
     return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => all.includes(w));
   };
-  const nums = (n) => [money(n), n.toFixed(2)];
+  const nums = (n, cur) => [money(n, cur), n.toFixed(2)];
   const findTx = (q) => newest(data.tx.filter(t => matches(q, [titleOf(t), t.type, t.note, t.date, dateText(t, true),
     new Date(t.date + "T00:00").toLocaleDateString(undefined, { month: "long" }), ...nums(t.amount)])));
-  const findHold = (q) => data.holdings.filter(h => matches(q, [h.name, h.type, h.ticker, ...nums(h.value), ...(h.type === FD ? ["bank", h.rate + "%", h.end, dateText({ date: h.end }, true)] : h.type === "Cash" ? ["bank savings"] : [])]));
+  const findHold = (q) => data.holdings.filter(h => matches(q, [h.name, h.type, h.ticker, curOf(h), ...nums(h.value, curOf(h)), ...(hasRate(h) ? nums(inMain(h, h.value)) : []), ...(h.type === FD ? ["bank", h.rate + "%", h.end, dateText({ date: h.end }, true)] : h.type === "Cash" ? ["bank savings"] : [])]));
   const PAGES = [
     { title: "Home", sub: "Month, categories, recent entries", words: "overview spent", goto: "home" },
     { title: "Activity", sub: "Every entry, by day", words: "transactions history", goto: "activity" },
     { title: "Goals", sub: "Savings goals and deposits", words: "target", goto: "goals" },
     { title: "Investments", sub: "Holdings and gain or loss", words: "stocks shares funds etf fixed deposit bank savings", goto: "invest" },
-    { title: "Currency and theme", sub: "Settings", words: "display dark light mode symbol", goto: "settings", at: "setDisplay" },
+    { title: "Currency and theme", sub: "Settings", words: "display dark light mode symbol exchange rate conversion", goto: "settings", at: "setDisplay" },
     { title: "Your categories", sub: "Settings", words: "custom", goto: "settings", at: "setCats" },
     { title: "Live prices", sub: "Settings", words: "finnhub key ticker", goto: "settings", at: "setLive" },
     { title: "Backup and restore", sub: "Settings", words: "export import download copy file", goto: "settings", at: "setBackup" },
@@ -678,7 +682,7 @@
   const titleOf = (t) => t.type === "expense" ? t.category : (goalName(t) || "Savings");
   const savedOf = (g) => data.tx.reduce((a, t) => a + (t.type === "saving" && t.goalId === g.id ? t.amount : 0), 0);
   const pctOf = (g) => Math.round(Math.min(1, savedOf(g) / g.target) * 100);
-  const signed = (n) => (n < 0 ? "−" : "+") + money(Math.abs(n));
+  const signed = (n, cur) => (n < 0 ? "−" : "+") + money(Math.abs(n), cur);
   const daysAgo = (d) => {
     if (!d) return "not dated";
     const n = Math.round((new Date(todayStr() + "T00:00") - new Date(d + "T00:00")) / 864e5);
@@ -712,20 +716,30 @@
   // A holding with a ticker but no price and no typed value has no worth yet: leave it out of totals
   const unvalued = (h) => !!h.ticker && !h.price && !(h.value > 0);
 
+  // Stocks and ETFs are priced in US dollars. Anything else is in its own currency, or the app's if none is set.
+  const curOf = (h) => h.ticker ? "USD" : h.cur || data.currency;
+  const isForeign = (h) => curOf(h) !== data.currency;
+  const rateFor = (from, to) => from === to ? 1 : rates && rates.per[from] > 0 && rates.per[to] > 0 ? rates.per[to] / rates.per[from] : 0;
+  const hasRate = (h) => rateFor(curOf(h), data.currency) > 0;
+  const inMain = (h, n) => n * rateFor(curOf(h), data.currency);
+
   const pctText = (g, base) => base > 0 ? `${g < 0 ? "−" : "+"}${(Math.abs(g) / base * 100).toFixed(1)}%` : "";
   function holdRow(h) {
+    const cur = curOf(h);
     const g = h.value - h.invested;
     const none = unvalued(h);
+    const converted = isForeign(h) && hasRate(h);
+    const own = converted && !none ? money(h.value, cur) + " · " : "";
     const stale = h.updated && Math.round((new Date(todayStr() + "T00:00") - new Date(h.updated + "T00:00")) / 864e5) > 30;
     return row({
       title: h.name,
       sub: h.type === FD
-        ? `${h.rate}% · ${h.end <= todayStr() ? "matured" : "matures"} ${dateText({ date: h.end }, true)}`
+        ? `${own}${h.rate}% · ${h.end <= todayStr() ? "matured" : "matures"} ${dateText({ date: h.end }, true)}`
         : h.ticker
-        ? `${h.ticker} × ${h.units} · ${h.price ? money(h.price) + " at " + atText(h.priceAt) : "no price yet"}${priceErr[h.id] ? ", " + priceErr[h.id] : ""}`
-        : `${h.type} · updated ${daysAgo(h.updated)}${stale ? ", check it" : ""}`,
-      val: none ? "—" : money(h.value),
-      valSub: none ? "no value yet" : pctText(g, h.invested) || signed(g),
+        ? `${h.ticker} × ${h.units} · ${h.price ? money(h.price, "USD") + " at " + atText(h.priceAt) : "no price yet"}${priceErr[h.id] ? ", " + priceErr[h.id] : ""}`
+        : `${own}${h.type} · updated ${daysAgo(h.updated)}${stale ? ", check it" : ""}`,
+      val: none ? "—" : converted ? money(inMain(h, h.value)) : money(h.value, cur),
+      valSub: none ? "no value yet" : !hasRate(h) ? "no rate yet" : pctText(g, h.invested) || signed(inMain(h, g)),
       subCls: !none && g < 0 ? "loss" : "",
       attr: `data-hold="${h.id}"`,
     });
@@ -733,22 +747,25 @@
 
   function renderInvest() {
     const hs = data.holdings;
-    const counted = hs.filter(h => !unvalued(h));
-    const waiting = hs.length - counted.length;
-    const value = counted.reduce((a, h) => a + h.value, 0);
-    const put = counted.reduce((a, h) => a + h.invested, 0);
+    const valued = hs.filter(h => !unvalued(h));
+    const counted = valued.filter(hasRate);
+    const noRate = valued.length - counted.length;
+    const waiting = hs.length - valued.length;
+    const value = counted.reduce((a, h) => a + inMain(h, h.value), 0);
+    const put = counted.reduce((a, h) => a + inMain(h, h.invested), 0);
     const gain = value - put;
     $("holdHero").innerHTML = hs.length ? `
       <div class="num ${sizeOf(money(value))}">${money(value)}</div>
       <div class="small">Total worth · ${money(put)} put in</div>
       ${counted.length ? `<div class="tag ${gain < 0 ? "down" : "up"}">${signed(gain)}${put > 0 ? ` (${pctText(gain, put)})` : ""}</div>` : ""}
-      ${waiting ? `<div class="small" style="margin-top:8px">${waiting} ${waiting === 1 ? "holding" : "holdings"} not counted, no value yet</div>` : ""}` : `
+      ${waiting ? `<div class="small" style="margin-top:8px">${waiting} ${waiting === 1 ? "holding" : "holdings"} not counted, no value yet</div>` : ""}
+      ${noRate ? `<div class="small" style="margin-top:8px">${noRate} ${noRate === 1 ? "holding" : "holdings"} not counted, no exchange rate yet</div>` : ""}` : `
       <div class="num">${money(0)}</div>
       <div class="small">Add what you own, with what you put in and what it is worth now</div>`;
     // While searching, results come first: they would sit under the phone keyboard otherwise
     const q = $("holdSearch").value.trim();
-    const shown = (q ? findHold(q) : [...hs]).sort((a, b) => b.value - a.value);
-    $("holdHero").hidden = $("priceMsg").hidden = !!q;
+    const shown = (q ? findHold(q) : [...hs]).sort((a, b) => inMain(b, b.value) - inMain(a, a.value));
+    $("holdHero").hidden = $("priceMsg").hidden = $("rateMsg").hidden = !!q;
     $("holdCard").hidden = !hs.length || (live() && !shown.length);
     $("holdSearchBar").hidden = !hs.length && !live();
     $("holdSearch").placeholder = live() ? "Search holdings, stocks and ETFs" : "Search holdings";
@@ -757,10 +774,11 @@
     $("holdList").innerHTML = shown.length ? shown.map(holdRow).join("") : `<li class="empty">No holdings match</li>`;
     $("allocCard").hidden = !counted.length || !!q;
     const byType = Object.create(null);
-    counted.forEach(h => byType[h.type] = (byType[h.type] || 0) + h.value);
+    counted.forEach(h => byType[h.type] = (byType[h.type] || 0) + inMain(h, h.value));
     $("holdAlloc").innerHTML = Object.entries(byType).sort((a, b) => b[1] - a[1])
       .map(([type, v]) => row({ title: type, share: (value ? Math.round(v / value * 100) : 0) + "%", val: money(v) })).join("");
     priceUi();
+    rateUi();
   }
 
   const newest = (list) => [...list].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
@@ -796,6 +814,7 @@
     $("viewTitle").textContent = TITLES[view];
     scrollTo(0, 0);
     if (view === "invest" && Date.now() - lastRefresh > 300000) refreshPrices();
+    if (view === "invest") refreshRates();
   }
   document.querySelectorAll("button[data-view]").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
   $("openSearch").addEventListener("click", () => { $("findAll").value = ""; renderSearch(); show("search"); $("findAll").focus(); });
@@ -831,7 +850,7 @@
 
   // ---- Settings ----
   $("currency").innerHTML = Object.entries(CURRENCIES).map(([code, sym]) => `<option value="${code}">${code} (${sym})</option>`).join("");
-  $("currency").addEventListener("change", () => { data.currency = $("currency").value; save(); render(); });
+  $("currency").addEventListener("change", () => { data.currency = $("currency").value; save(); render(); refreshRates(); });
 
   const darkQuery = matchMedia("(prefers-color-scheme: dark)");
   let theme = "system";
@@ -1020,6 +1039,8 @@
     });
     $("hName").placeholder = kind === "market" ? "e.g. Index fund" : isFd() ? "e.g. Bank, 12 months" : kind === "bank" ? "e.g. Savings account" : "e.g. Gold";
     $("hValueLabel").textContent = kind === "bank" ? "Balance now" : "Worth now";
+    $("hInvestedLabel").textContent = "Amount you put in" + (kind === "market" && data.currency !== "USD" ? " (US$)" : "");
+    if (kind === "market" && data.currency !== "USD") $("hValueLabel").textContent = "Worth now (US$)";
     syncTicker();
     syncDeposit();
   }
@@ -1033,9 +1054,9 @@
     const full = depositOk(d) && d.invested > 0;
     $("fdHint").textContent = d.start && d.end && !(dayNum(d.end) > dayNum(d.start)) ? "The maturity date has to be after the start date."
       : !full ? "Fill in the amount and rate to see the interest."
-      : `${money(depositWorth(d, d.end))} on ${dateText({ date: d.end }, true)}, with ${money(interestBy(d, d.end))} interest. This is simple interest, so your bank's figure may differ a little.`;
+      : `${money(depositWorth(d, d.end), $("hCur").value)} on ${dateText({ date: d.end }, true)}, with ${money(interestBy(d, d.end), $("hCur").value)} interest. This is simple interest, so your bank's figure may differ a little.`;
   }
-  ["hInvested", "hRate", "hEnd"].forEach(id => $(id).addEventListener("input", syncDeposit));
+  ["hInvested", "hRate", "hEnd", "hCur"].forEach(id => $(id).addEventListener("input", syncDeposit));
   // Moving the start date keeps the chosen length
   $("hStart").addEventListener("input", () => {
     const term = $("hTerm").querySelector("input:checked");
@@ -1058,6 +1079,8 @@
     $("hType").innerHTML = types.map(t => `<option>${t}</option>`).join("");
     $("hType").value = h && types.includes(h.type) ? h.type : "Funds";
     $("hBank").querySelector(`[value="${h && h.type === "Cash" ? "cash" : "fd"}"]`).checked = true;
+    $("hCur").innerHTML = Object.keys(CURRENCIES).map(c => `<option value="${c}">${c} (${symbolOf(c)})</option>`).join("");
+    $("hCur").value = h && !h.ticker ? curOf(h) : data.currency;
     $("hName").value = h ? h.name : "";
     $("hInvested").value = h ? h.invested : "";
     $("hValue").value = h ? h.value : "";
@@ -1094,6 +1117,7 @@
       if (!(next.value >= 0)) return;
       if (h && h.value === next.value) next.updated = h.updated;
     }
+    if (kind !== "market" && ($("hCur").value !== data.currency || (h && h.cur))) next.cur = $("hCur").value;
     if (kind === "market") {
       const ticker = $("hTicker").value.trim().toUpperCase();
       const units = parseFloat($("hUnits").value);
@@ -1115,6 +1139,7 @@
     closeBg("holdSheet");
     render();
     if (next.ticker) refreshPrices();
+    refreshRates();
   });
   twoTap($("delHold"), "Delete holding", () => {
     data.holdings = data.holdings.filter(h => h.id !== editingHold);
@@ -1122,6 +1147,54 @@
     closeBg("holdSheet");
     render();
   });
+
+  // ---- Exchange rates (European Central Bank, through frankfurter.dev, no key) ----
+  // Kept on this device so totals still work offline. Not in backups: they are fetched again when needed.
+  const RATES_KEY = "myMoney.rates";
+  const RATES_MAX_AGE = 12 * 36e5;
+  let rates = null; // { per: units of each currency for one US dollar, date, at }
+  try { rates = cleanRates(JSON.parse(localStorage.getItem(RATES_KEY))); } catch (e) {}
+  let rateState = "";
+  function cleanRates(r) {
+    if (!r || !r.per || !DATE_RE.test(r.date)) return null;
+    const per = { USD: 1 };
+    Object.keys(CURRENCIES).forEach(c => { if (Number.isFinite(r.per[c]) && r.per[c] > 0) per[c] = r.per[c]; });
+    per.USD = 1;
+    return { per, date: r.date, at: Number.isFinite(r.at) ? r.at : 0 };
+  }
+  async function refreshRates() {
+    const foreign = data.holdings.filter(isForeign);
+    if (blocked() || rateState === "busy" || !foreign.length) return;
+    if (foreign.every(hasRate) && Math.abs(Date.now() - rates.at) < RATES_MAX_AGE) return;
+    rateState = "busy";
+    rateUi();
+    try {
+      const r = await fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=" + Object.keys(CURRENCIES).filter(c => c !== "USD").join(","));
+      if (!r.ok) throw new Error("rates");
+      const d = await r.json();
+      const next = cleanRates({ per: d.rates, date: d.date, at: Date.now() });
+      if (!next) throw new Error("rates");
+      rates = next;
+      rateState = "";
+      try { localStorage.setItem(RATES_KEY, JSON.stringify(rates)); } catch (e) {}
+    } catch (e) { rateState = "fail"; }
+    render();
+  }
+  function rateUi() {
+    const used = [...new Set(data.holdings.filter(isForeign).map(curOf))];
+    const main = data.currency;
+    // Written so the figure is never tiny: 1 SGD = 14,150 IDR rather than 1 IDR = 0.00007 SGD
+    const pair = (c) => {
+      const r = rateFor(c, main), up = r >= 1, n = up ? r : 1 / r;
+      return `1 ${up ? c : main} = ${n.toLocaleString(undefined, { maximumSignificantDigits: 5 })} ${up ? main : c}`;
+    };
+    const known = used.filter(c => rateFor(c, main) > 0);
+    $("rateMsg").textContent = !used.length ? ""
+      : blocked() ? "Exchange rates don't work on this Claude page."
+      : rateState === "busy" && !known.length ? "Getting exchange rates…"
+      : !known.length ? "Couldn't get exchange rates. Check your connection."
+      : `${known.map(pair).join(", ")}. Rate from ${dateText({ date: rates.date }, true)}${rateState === "fail" ? ", couldn't update it" : ""}`;
+  }
 
   // ---- Live prices (Finnhub, your own key) ----
   let apiKey = "";
@@ -1147,10 +1220,10 @@
     const t = $("hTicker").value.trim().toUpperCase();
     const units = parseFloat($("hUnits").value);
     const price = priceSeen[t];
-    const usd = data.currency === "USD" ? "" : " Prices are in US dollars and are not converted.";
+    const usd = data.currency === "USD" ? "" : " Type amounts in US dollars here. Your total converts them.";
     $("hHint").textContent = blocked() ? "Search and live prices don't work on this Claude page, so type the worth now yourself."
       : !apiKey ? "Add a free Finnhub key in Settings to search stocks and get live prices. Without it, type the worth now yourself."
-      : price ? `Latest price $${price}${units > 0 ? `, so ${units} ${units === 1 ? "unit is" : "units are"} worth $${(price * units).toFixed(2)}` : ""}. You can leave Worth now blank.${usd}`
+      : price ? `Latest price ${money(price, "USD")}${units > 0 ? `, so ${units} ${units === 1 ? "unit is" : "units are"} worth ${money(price * units, "USD")}` : ""}. You can leave Worth now blank.${usd}`
       : `You can leave Worth now blank, it comes from the live price.${usd}`;
   }
   ["hTicker", "hUnits"].forEach(id => $(id).addEventListener("input", syncTicker));
@@ -1460,6 +1533,7 @@
   show("home");
   render();
   refreshPrices();
+  refreshRates();
 
   // ---- Install and offline (only when the app runs from its own website, e.g. GitHub Pages) ----
   if (!blocked() && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {

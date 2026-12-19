@@ -2,6 +2,13 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.10.0
+- Investments converts holdings in other currencies to your main one, so the total, gain and By type add up properly
+- Fixed deposits, bank savings and other holdings can each have their own currency. Stocks and ETFs are always in US dollars, including what you put in
+- Uses the European Central Bank's daily rates from frankfurter.dev (no key). They are fetched only when you own something in another currency, at most every 12 hours, and kept on the device for offline use. No amounts are sent
+- The rate used and its date show at the bottom of the page. A holding with no rate yet is left out of the total, and the page says so
+- Gain uses today's rate for both what you put in and what it is worth, so gains or losses from the currency itself are not shown
+
 ## 1.9.0
 - Search on the Investments page now also finds real US stocks and ETFs by name or ticker, using your own Finnhub key. Tap one to add it with its name, ticker and latest price filled in
 - The same search is in the Add holding box, which now starts with three choices: Stock or ETF, Bank, Other
