@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="nunito.woff2" as="font" type="font/woff2" crossorigin>
 <title>My Money</title>
-<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category and savings deposits, see the month's spending as one big number, top categories, progress toward several savings goals, and investments with gain or loss: stocks and ETFs, fixed deposits with interest and maturity date, and bank savings. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
+<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category and savings deposits, see the month's spending as one big number and as a pie chart by category, top categories, progress toward several savings goals, and investments with gain or loss: stocks and ETFs, fixed deposits with interest and maturity date, and bank savings. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
 <style>
   /* Nunito (SIL Open Font License, see nunito-OFL.txt), stored with the app so it works offline */
   @font-face {
@@ -38,6 +38,7 @@
     --save: #1f6b4f;
     --loss: #a8321f;
     --scrim: rgba(60,45,25,.28);
+    --c1: #5b8def; --c2: #ee8a3a; --c3: #2fa585; --c4: #e3ab2e; --c5: #e56fa5; --c6: #6f9f3c; --c7: #9a80e8; --c8: #e5645a; --c0: #a39a8c;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
     --tabs: 68px;
     color-scheme: light;
@@ -60,6 +61,7 @@
     --save: #86c9b0;
     --loss: #f0a091;
     --scrim: rgba(0,0,0,.6);
+    --c2: #de7a2c; --c4: #c98f14;
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
@@ -205,6 +207,22 @@
   .terms { margin: 12px 0; }
   .sheet .searchbar { margin: 0; }
   .found { margin: 4px 16px 0; }
+  .card .toggle { background: var(--bg); margin: 4px 0 8px; }
+  .card .toggle button.on { background: var(--surface); }
+  .pie { display: block; width: 100%; max-width: 280px; margin: 8px auto; overflow: visible; }
+  .pie path, .pie circle { stroke: var(--surface); stroke-width: 2; stroke-linejoin: round; cursor: pointer; }
+  .pie g { transition: opacity .15s var(--ease); }
+  .pie g.dim { opacity: .35; }
+  .pie text { fill: #1f1b16; font-size: 12px; text-anchor: middle; pointer-events: none; }
+  .pie .pct { font-weight: 600; }
+  .pie-msg { text-align: center; min-height: 40px; margin-bottom: 12px; }
+  .pie-msg button { padding: 12px 4px; margin: -12px 0; font-weight: 600; color: var(--save); }
+  .pie-msg b { display: block; font-weight: 600; color: var(--text); font-size: 15px; overflow-wrap: anywhere; }
+  .key { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 4px; }
+  .key button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 20px; background: var(--bg); font-size: 14px; max-width: 100%; overflow-wrap: anywhere; }
+  .key button:hover { background: var(--press); }
+  .key button[aria-pressed="true"] { background: var(--chip); color: var(--on-chip); }
+  .key i { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; }
   .detail { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
   .detail span:first-child { color: var(--muted); }
   .detail span:last-child { text-align: right; overflow-wrap: anywhere; min-width: 0; }
@@ -276,6 +294,15 @@
       <button type="button" class="round" data-step="1" aria-label="Next month"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 17 5-5-5-5"/></svg></button>
     </div>
     <p class="small note" id="txCount" role="status" hidden></p>
+    <div class="card" id="pieCard" hidden>
+      <div class="toggle" id="pieKind">
+        <button type="button" data-pie="expense">Spending</button>
+        <button type="button" data-pie="saving">Saving</button>
+      </div>
+      <div id="pie"></div>
+      <div class="small pie-msg" id="pieMsg" role="status"></div>
+      <div class="key" id="pieKey" role="group" aria-label="Show one part"></div>
+    </div>
     <div id="txList"></div>
   </section>
 
@@ -465,7 +492,7 @@
 </div>
 
 <script>
-  const APP_VERSION = "1.10.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.11.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
@@ -634,7 +661,7 @@
   const findHold = (q) => data.holdings.filter(h => matches(q, [h.name, h.type, h.ticker, curOf(h), ...nums(h.value, curOf(h)), ...(hasRate(h) ? nums(inMain(h, h.value)) : []), ...(h.type === FD ? ["bank", h.rate + "%", h.end, dateText({ date: h.end }, true)] : h.type === "Cash" ? ["bank savings"] : [])]));
   const PAGES = [
     { title: "Home", sub: "Month, categories, recent entries", words: "overview spent", goto: "home" },
-    { title: "Activity", sub: "Every entry, by day", words: "transactions history", goto: "activity" },
+    { title: "Activity", sub: "Every entry, by day", words: "transactions history pie chart breakdown", goto: "activity" },
     { title: "Goals", sub: "Savings goals and deposits", words: "target", goto: "goals" },
     { title: "Investments", sub: "Holdings and gain or loss", words: "stocks shares funds etf fixed deposit bank savings", goto: "invest" },
     { title: "Currency and theme", sub: "Settings", words: "display dark light mode symbol exchange rate conversion", goto: "settings", at: "setDisplay" },
@@ -667,7 +694,8 @@
   // Activity: entries grouped by day
   function renderActivity(inMonth) {
     const q = $("search").value.trim();
-    const list = q ? findTx(q) : newest(inMonth);
+    const part = renderPie(q ? [] : inMonth);
+    const list = q ? findTx(q) : newest(part ? inMonth.filter(part) : inMonth);
     $("txMonth").hidden = !!q;
     $("txCount").hidden = !q;
     $("txCount").textContent = q ? `${list.length} ${list.length === 1 ? "result" : "results"} in all months` : "";
@@ -677,6 +705,101 @@
       ? [...days].map(([d, txs]) => `<div class="card"><h2>${esc(dayText(d))}</h2><ul>${txs.map(t => txRow(t)).join("")}</ul></div>`).join("")
       : `<div class="card empty">${q ? "No entries match" : "Nothing this month. Tap + to add an entry"}</div>`;
   }
+
+  // ---- Pie chart: where the month's money went ----
+  let pieType = "expense";
+  let piePick = ""; // the part tapped, which also filters the list below
+  let pieParts = [];
+  const MAX_PARTS = 7;
+  const partKey = (t) => t.type === "expense" ? t.category : data.goals.some(g => g.id === t.goalId) ? String(t.goalId) : "";
+
+  // Biggest first. Each category or goal keeps its own colour from month to month; small ones past the limit are joined.
+  function partsOf(list, isE) {
+    const sums = new Map();
+    list.forEach(t => sums.set(partKey(t), (sums.get(partKey(t)) || 0) + t.amount));
+    const plain = isE ? "Other" : "";
+    const named = [...sums].filter(([k]) => k !== plain).sort((a, b) => b[1] - a[1]);
+    const shown = named.slice(0, MAX_PARTS), rest = named.slice(MAX_PARTS);
+    const order = isE ? [...CATEGORIES.filter(n => n !== "Other"), ...data.categories] : data.goals.map(g => String(g.id));
+    const place = (k) => order.indexOf(k) < 0 ? order.length : order.indexOf(k);
+    const color = new Map(), taken = new Set();
+    [...shown].sort((a, b) => place(a[0]) - place(b[0])).forEach(([k]) => {
+      let c = place(k);
+      if (c > 7 || taken.has(c)) c = [6, 7, 0, 1, 2, 3, 4, 5].find(n => !taken.has(n));
+      taken.add(c);
+      color.set(k, c + 1);
+    });
+    const parts = shown.map(([k, sum]) => ({ id: "k" + k, keys: [k], sum, color: color.get(k), name: isE ? k : data.goals.find(g => String(g.id) === k).name }));
+    if (sums.has(plain)) rest.push([plain, sums.get(plain)]);
+    if (rest.length) parts.push({
+      id: "rest", keys: rest.map(([k]) => k), sum: rest.reduce((a, [, n]) => a + n, 0), color: 0,
+      name: rest.length > 1 ? `${rest.length} others` : isE ? rest[0][0] : "No specific goal",
+    });
+    return parts;
+  }
+
+  const pctOfAll = (f) => f > 0 && f < .01 ? "<1%" : f > .99 && f < .9999 ? ">99%" : Math.round(f * 100) + "%";
+  function pieSvg(parts, total) {
+    const R = 112, at = (a, r) => [120 + r * Math.sin(a), 120 - r * Math.cos(a)].map(n => n.toFixed(2)).join(" ");
+    let from = 0;
+    return `<svg class="pie" viewBox="0 0 240 240" role="img" aria-label="${esc(parts.map(p => `${p.name} ${pctOfAll(p.sum / total)}`).join(", "))}">` + parts.map((p, i) => {
+      const f = p.sum / total, to = from + f * 2 * Math.PI, mid = (from + to) / 2;
+      const shape = f > .9999 ? `<circle cx="120" cy="120" r="${R}"` : `<path d="M120 120L${at(from, R)}A${R} ${R} 0 ${f > .5 ? 1 : 0} 1 ${at(to, R)}Z"`;
+      const whole = f > .9999, start = from;
+      from = to;
+      // Finds a spot where a box this size sits fully inside the slice, or nothing if there is no room
+      const spot = (w, h) => {
+        if (whole) return w < 200 ? [120, 120] : null;
+        for (let r = f < .2 ? 88 : 72; r >= 44; r -= 4) {
+          const [x, y] = at(mid, r).split(" ").map(Number);
+          const inside = [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([a, b]) => {
+            const dx = x + a * w / 2 - 120, dy = y + b * h / 2 - 120;
+            const turn = (Math.atan2(dx, -dy) - start + 4 * Math.PI) % (2 * Math.PI);
+            return Math.hypot(dx, dy) < R - 4 && turn > .02 && turn < to - start - .02;
+          });
+          if (inside) return [x, y];
+        }
+        return null;
+      };
+      // Names go on slices with room for them. The buttons below the chart name every one.
+      const big = spot(Math.max(26, p.name.length * 7), 30), small = big || spot(26, 14);
+      const label = big ? `<text x="${big[0]}" y="${big[1] - 3}">${esc(p.name)}</text><text class="pct" x="${big[0]}" y="${big[1] + 12}">${pctOfAll(f)}</text>`
+        : small ? `<text class="pct" x="${small[0]}" y="${small[1] + 4}">${pctOfAll(f)}</text>` : "";
+      const out = p.id === piePick && !whole ? ` transform="translate(${(6 * Math.sin(mid)).toFixed(1)} ${(-6 * Math.cos(mid)).toFixed(1)})"` : "";
+      return `<g data-part="${i}"${piePick && p.id !== piePick ? ' class="dim"' : ""}${out}>${shape} style="fill:var(--c${p.color})"/>${label}</g>`;
+    }).join("") + "</svg>";
+  }
+
+  // Draws the chart and gives back the filter for the list, if a part is picked
+  function renderPie(inMonth) {
+    const has = (type) => inMonth.some(t => t.type === type);
+    $("pieCard").hidden = !inMonth.length;
+    if (!inMonth.length) { piePick = ""; return null; }
+    const both = has("expense") && has("saving");
+    const type = both ? pieType : has("expense") ? "expense" : "saving";
+    $("pieKind").hidden = !both;
+    $("pieKind").querySelectorAll("button").forEach(b => {
+      b.classList.toggle("on", b.dataset.pie === type);
+      b.setAttribute("aria-pressed", String(b.dataset.pie === type));
+    });
+    const list = inMonth.filter(t => t.type === type);
+    const total = sum(list, type);
+    pieParts = partsOf(list, type === "expense");
+    if (!pieParts.some(p => p.id === piePick)) piePick = "";
+    $("pie").innerHTML = pieSvg(pieParts, total);
+    $("pieKey").innerHTML = pieParts.map((p, i) =>
+      `<button type="button" data-part="${i}" aria-pressed="${p.id === piePick}"><i style="background:var(--c${p.color})"></i><span>${esc(p.name)} ${money(p.sum)}</span></button>`).join("");
+    const inPart = (p) => list.filter(t => p.keys.includes(partKey(t)));
+    pieParts.forEach(p => {
+      const n = inPart(p).length;
+      p.text = `<b>${esc(p.name)} ${money(p.sum)}</b>${pctOfAll(p.sum / total)} of ${type === "expense" ? "spending" : "saving"}, ${n} ${n === 1 ? "entry" : "entries"}`;
+    });
+    const picked = pieParts.find(p => p.id === piePick);
+    pieRest = picked ? picked.text.replace(/, (\d+ entr\w+)$/, ' · <button type="button" id="pieGo">See $1</button>') : `<b>${money(total)} ${type === "expense" ? "spent" : "saved"}</b>Tap a part to see its entries`;
+    $("pieMsg").innerHTML = pieRest;
+    return picked ? (t) => t.type === type && picked.keys.includes(partKey(t)) : null;
+  }
+  let pieRest = "";
 
   const goalName = (t) => (data.goals.find(g => g.id === t.goalId) || {}).name;
   const titleOf = (t) => t.type === "expense" ? t.category : (goalName(t) || "Savings");
@@ -828,6 +951,27 @@
   });
   $("search").addEventListener("input", render);
   $("holdSearch").addEventListener("input", () => { renderInvest(); findOnPage(); });
+  $("pieKind").addEventListener("click", e => {
+    const b = e.target.closest("[data-pie]");
+    if (b) { pieType = b.dataset.pie; piePick = ""; render(); }
+  });
+  // Tap a slice or its name to see only those entries, tap again to see all
+  $("pieCard").addEventListener("click", e => {
+    if (e.target.id === "pieGo") return $("txList").scrollIntoView({ block: "start" });
+    const el = e.target.closest("[data-part]");
+    if (!el) return;
+    const id = pieParts[el.dataset.part].id, byKey = el.tagName === "BUTTON";
+    piePick = piePick === id ? "" : id;
+    render();
+    if (byKey) $("pieKey").children[el.dataset.part].focus({ preventScroll: true });
+  });
+  // With a mouse, pointing at a part shows its figures
+  $("pieCard").addEventListener("mouseover", e => {
+    const el = e.target.closest("[data-part]");
+    const text = el ? pieParts[el.dataset.part].text : pieRest;
+    if ($("pieMsg").innerHTML !== text) $("pieMsg").innerHTML = text;
+  });
+  $("pieCard").addEventListener("mouseleave", () => { $("pieMsg").innerHTML = pieRest; });
   $("allCats").addEventListener("click", () => { showAllCats = !showAllCats; render(); });
 
   // ---- Sheets ----
@@ -939,6 +1083,7 @@
     const [y, m] = $("fDate").value.split("-").map(Number);
     viewYear = y; viewMonth = m - 1;
     $("search").value = "";
+    piePick = "";
     closeBg("addSheet");
     render();
     if (!(view === "activity" || (view === "goals" && formType === "saving"))) show("home");
@@ -1525,6 +1670,7 @@
     const d = new Date(viewYear, viewMonth + Number(b.dataset.step), 1);
     viewYear = d.getFullYear(); viewMonth = d.getMonth();
     showAllCats = false;
+    piePick = "";
     render();
   }));
 

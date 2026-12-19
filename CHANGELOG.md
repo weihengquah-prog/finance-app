@@ -2,6 +2,12 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.11.0
+- Activity starts with a pie chart of the month: spending by category, or saving by goal, with a switch when the month has both
+- Tap a slice, or its name below the chart, to see its amount and share and only its entries in the list. Tap again to see everything
+- Each category keeps its own colour from month to month. Past seven, the smallest are joined into one grey slice
+- Colours are checked for colour-blind readers in light and dark mode, and every amount is also written below the chart
+
 ## 1.10.0
 - Investments converts holdings in other currencies to your main one, so the total, gain and By type add up properly
 - Fixed deposits, bank savings and other holdings can each have their own currency. Stocks and ETFs are always in US dollars, including what you put in
