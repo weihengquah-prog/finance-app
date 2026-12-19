@@ -1,6 +1,6 @@
 // Offline support for My Money.
 // Raise CACHE with every app version (it matches APP_VERSION in index.html), so phones drop the old copy.
-const CACHE = "my-money-1.8.1";
+const CACHE = "my-money-1.9.0";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./nunito.woff2"];
 
 self.addEventListener("install", (e) => {

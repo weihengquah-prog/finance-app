@@ -2,6 +2,14 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.9.0
+- Search on the Investments page now also finds real US stocks and ETFs by name or ticker, using your own Finnhub key. Tap one to add it with its name, ticker and latest price filled in
+- The same search is in the Add holding box, which now starts with three choices: Stock or ETF, Bank, Other
+- Fixed deposits: amount, yearly rate, start and maturity date. The worth grows by simple interest each day and stops at maturity
+- Bank savings accounts and cash have their own short form; holdings saved as Cash open there
+- Changing the units of a holding while offline now updates its worth from the last price
+- Saved data and older backups carry over unchanged
+
 ## 1.8.1
 - Uses the Nunito font from the design, stored with the app (39 KB) so it also works offline and nothing is loaded from Google
 

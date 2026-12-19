@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="nunito.woff2" as="font" type="font/woff2" crossorigin>
 <title>My Money</title>
-<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category and savings deposits, see the month's spending as one big number, top categories, progress toward several savings goals, and investment holdings with gain or loss. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
+<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category and savings deposits, see the month's spending as one big number, top categories, progress toward several savings goals, and investments with gain or loss: stocks and ETFs, fixed deposits with interest and maturity date, and bank savings. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
 <style>
   /* Nunito (SIL Open Font License, see nunito-OFL.txt), stored with the app so it works offline */
   @font-face {
@@ -185,6 +185,7 @@
   .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
   .sheet-head h2 { font-size: 17px; color: var(--text); }
   .toggle { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border-radius: 24px; padding: 4px; }
+  .toggle.three { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
   .toggle button { min-height: 40px; border-radius: 20px; text-align: center; font-size: 14px; color: var(--muted); }
   .toggle button.on { background: var(--bg); color: var(--text); font-weight: 600; }
   .amount { text-align: center; padding: 20px 0 16px; }
@@ -201,6 +202,9 @@
   .chips span { display: block; padding: 10px 16px; border-radius: 20px; background: var(--surface); font-size: 14px; overflow-wrap: anywhere; }
   .chips input:checked + span { background: var(--chip); color: var(--on-chip); font-weight: 600; }
   .chips input:focus-visible + span { outline: 2px solid var(--fill); outline-offset: 2px; }
+  .terms { margin: 12px 0; }
+  .sheet .searchbar { margin: 0; }
+  .found { margin: 4px 16px 0; }
   .detail { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
   .detail span:first-child { color: var(--muted); }
   .detail span:last-child { text-align: right; overflow-wrap: anywhere; min-width: 0; }
@@ -293,6 +297,11 @@
       <div class="card-head"><h2 id="holdHeading" role="status">Holdings</h2><button class="text-btn" type="button" id="refreshPrices" hidden>Refresh prices</button></div>
       <ul id="holdList"></ul>
     </div>
+    <div class="card" id="marketCard" hidden>
+      <h2>Stocks and ETFs</h2>
+      <div class="small" id="marketMsg" role="status"></div>
+      <ul id="marketList"></ul>
+    </div>
     <button class="btn outline add" type="button" id="newHold">Add holding</button>
     <div class="card" id="allocCard" hidden>
       <h2>By type</h2>
@@ -334,7 +343,7 @@
     </div>
     <div class="card" id="setLive">
       <h2>Live prices</h2>
-      <div class="small">Optional. Prices for US stocks and ETFs come from Finnhub, using your own free key from finnhub.io. The key stays on this device and is never part of a backup.</div>
+      <div class="small">Optional. Search and prices for US stocks and ETFs come from Finnhub, using your own free key from finnhub.io. The key stays on this device and is never part of a backup. What you type in the Investments search is sent to Finnhub; your amounts are not. Prices are in US dollars and are not converted.</div>
       <div class="small" id="liveBlocked" style="margin-top:8px" hidden>Live prices can't work on this page. The Claude artifact page blocks calls to other websites, including Finnhub. They work when the app runs from its own website, such as GitHub Pages. Here, type each holding's worth yourself.</div>
       <div id="keyFields" style="margin-top:12px">
         <input class="plain" id="apiKey" type="password" aria-label="Finnhub key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your key">
@@ -402,13 +411,32 @@
 <div class="sheet-bg" id="holdSheet" role="dialog" aria-modal="true" aria-labelledby="holdTitle">
   <form class="sheet" id="holdForm">
     <div class="sheet-head"><h2 id="holdTitle">Add holding</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
-    <div class="field"><label for="hName">Name</label><input id="hName" type="text" maxlength="30" placeholder="e.g. Index fund" required></div>
-    <div class="field"><label for="hType">Type</label><select id="hType"></select></div>
-    <div class="field"><label for="hTicker">Ticker (optional)</label><input id="hTicker" type="text" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="e.g. VOO"></div>
-    <div class="field" id="unitsWrap" hidden><label for="hUnits">Units you own</label><input id="hUnits" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></div>
-    <div class="small hint" id="hHint"></div>
+    <div class="toggle three" id="hKind">
+      <button type="button" data-kind="market">Stock or ETF</button>
+      <button type="button" data-kind="bank">Bank</button>
+      <button type="button" data-kind="other">Other</button>
+    </div>
+    <div data-for="find">
+      <div class="searchbar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="hFind" type="search" placeholder="Find by name or ticker" aria-label="Find a stock or ETF" autocomplete="off" spellcheck="false"></div>
+      <div class="small hint" id="hFindMsg" role="status"></div>
+      <ul class="found" id="hFound"></ul>
+    </div>
+    <div class="chips terms" data-for="bank" id="hBank" role="group" aria-label="Kind of bank savings">
+      <label><input type="radio" name="bank" value="fd"><span>Fixed deposit</span></label>
+      <label><input type="radio" name="bank" value="cash"><span>Savings account or cash</span></label>
+    </div>
+    <div class="field"><label for="hName">Name</label><input id="hName" type="text" maxlength="30" required></div>
+    <div class="field" data-for="market other"><label for="hType">Type</label><select id="hType"></select></div>
+    <div class="field" data-for="market"><label for="hTicker">Ticker</label><input id="hTicker" type="text" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="e.g. VOO" required></div>
+    <div class="field" data-for="market"><label for="hUnits">Units you own</label><input id="hUnits" type="number" inputmode="decimal" step="any" min="0" placeholder="0" required></div>
+    <div class="small hint" data-for="market" id="hHint" role="status"></div>
     <div class="field"><label for="hInvested">Amount you put in</label><input id="hInvested" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required></div>
-    <div class="field"><label for="hValue">Worth now</label><input id="hValue" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required></div>
+    <div class="field" data-for="market other cash"><label for="hValue" id="hValueLabel">Worth now</label><input id="hValue" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required></div>
+    <div class="field" data-for="fd"><label for="hRate">Interest, % a year</label><input id="hRate" type="number" inputmode="decimal" step="any" min="0" max="100" placeholder="0.00" required></div>
+    <div class="field" data-for="fd"><label for="hStart">Start date</label><input id="hStart" type="date" required></div>
+    <div class="chips terms" data-for="fd" id="hTerm" role="group" aria-label="Length"></div>
+    <div class="field" data-for="fd"><label for="hEnd">Maturity date</label><input id="hEnd" type="date" required></div>
+    <div class="small hint" data-for="fd" id="fdHint" role="status"></div>
     <button class="btn" type="submit">Save holding</button>
     <button class="btn quiet" type="button" id="delHold" hidden>Delete holding</button>
   </form>
@@ -435,7 +463,7 @@
 </div>
 
 <script>
-  const APP_VERSION = "1.8.1"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.9.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
@@ -455,7 +483,8 @@
   let lastId = 0;
   const uid = () => (lastId = Math.max(Date.now(), lastId + 1));
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-  const HOLD_TYPES = ["Cash", "Funds", "Shares", "Property", "Other"];
+  const FD = "Fixed deposit";
+  const HOLD_TYPES = ["Cash", FD, "Funds", "Shares", "Property", "Other"];
   const TICKER_RE = /^[A-Z0-9][A-Z0-9.-]{0,11}$/;
   const KEY_KEY = "myMoney.finnhubKey"; // this device only, never in backups
 
@@ -480,6 +509,17 @@
       ...(Number.isSafeInteger(h.priceAt) && h.priceAt > 0 && { priceAt: h.priceAt }),
     };
   }
+  // A fixed deposit keeps its rate and dates, and its worth is worked out from them. Without those it is plain cash.
+  const dayNum = (d) => typeof d === "string" && DATE_RE.test(d) ? Date.parse(d) / 864e5 : NaN;
+  const depositOk = (h) => Number.isFinite(h.rate) && h.rate >= 0 && h.rate <= 100 && dayNum(h.end) > dayNum(h.start);
+  function depositFields(h) {
+    if (h.type !== FD) return {};
+    return depositOk(h) ? { rate: h.rate, start: h.start, end: h.end } : { type: "Cash" };
+  }
+  // Simple interest by the day, from the start date up to a given date, never past maturity
+  const interestBy = (h, on) => h.invested * h.rate / 100 * Math.max(0, Math.min(dayNum(on), dayNum(h.end)) - dayNum(h.start)) / 365;
+  const depositWorth = (h, on) => Math.round((h.invested + interestBy(h, on)) * 100) / 100;
+
   function cleanHoldings(list) {
     const ids = new Set();
     return (Array.isArray(list) ? list : [])
@@ -488,7 +528,7 @@
         let id = Number.isSafeInteger(h.id) ? h.id : uid();
         while (ids.has(id)) id = uid();
         ids.add(id);
-        return { id, name: h.name.trim().slice(0, 30), type: HOLD_TYPES.includes(h.type) ? h.type : "Other", invested: h.invested, value: h.value, updated: typeof h.updated === "string" && DATE_RE.test(h.updated) ? h.updated : "", ...liveFields(h) };
+        return { id, name: h.name.trim().slice(0, 30), type: HOLD_TYPES.includes(h.type) ? h.type : "Other", invested: h.invested, value: h.value, updated: typeof h.updated === "string" && DATE_RE.test(h.updated) ? h.updated : "", ...(h.type === FD ? depositFields(h) : liveFields(h)) };
       });
   }
   // Builds the clean data object. Older data had one number, "goal": it becomes the first goal.
@@ -541,6 +581,7 @@
     const label = new Date(viewYear, viewMonth, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
     document.querySelectorAll(".month .label").forEach(el => el.textContent = label);
     document.querySelectorAll(".cur").forEach(el => el.textContent = CURRENCIES[data.currency]);
+    data.holdings.forEach(h => { if (h.type === FD) h.value = depositWorth(h, todayStr()); });
 
     const inMonth = data.tx.filter(t => t.date.startsWith(monthKey()));
     const spent = sum(inMonth, "expense");
@@ -586,12 +627,12 @@
   const nums = (n) => [money(n), n.toFixed(2)];
   const findTx = (q) => newest(data.tx.filter(t => matches(q, [titleOf(t), t.type, t.note, t.date, dateText(t, true),
     new Date(t.date + "T00:00").toLocaleDateString(undefined, { month: "long" }), ...nums(t.amount)])));
-  const findHold = (q) => data.holdings.filter(h => matches(q, [h.name, h.type, h.ticker, ...nums(h.value)]));
+  const findHold = (q) => data.holdings.filter(h => matches(q, [h.name, h.type, h.ticker, ...nums(h.value), ...(h.type === FD ? ["bank", h.rate + "%", h.end, dateText({ date: h.end }, true)] : h.type === "Cash" ? ["bank savings"] : [])]));
   const PAGES = [
     { title: "Home", sub: "Month, categories, recent entries", words: "overview spent", goto: "home" },
     { title: "Activity", sub: "Every entry, by day", words: "transactions history", goto: "activity" },
     { title: "Goals", sub: "Savings goals and deposits", words: "target", goto: "goals" },
-    { title: "Investments", sub: "Holdings and gain or loss", words: "stocks shares funds etf", goto: "invest" },
+    { title: "Investments", sub: "Holdings and gain or loss", words: "stocks shares funds etf fixed deposit bank savings", goto: "invest" },
     { title: "Currency and theme", sub: "Settings", words: "display dark light mode symbol", goto: "settings", at: "setDisplay" },
     { title: "Your categories", sub: "Settings", words: "custom", goto: "settings", at: "setCats" },
     { title: "Live prices", sub: "Settings", words: "finnhub key ticker", goto: "settings", at: "setLive" },
@@ -678,7 +719,9 @@
     const stale = h.updated && Math.round((new Date(todayStr() + "T00:00") - new Date(h.updated + "T00:00")) / 864e5) > 30;
     return row({
       title: h.name,
-      sub: h.ticker
+      sub: h.type === FD
+        ? `${h.rate}% · ${h.end <= todayStr() ? "matured" : "matures"} ${dateText({ date: h.end }, true)}`
+        : h.ticker
         ? `${h.ticker} × ${h.units} · ${h.price ? money(h.price) + " at " + atText(h.priceAt) : "no price yet"}${priceErr[h.id] ? ", " + priceErr[h.id] : ""}`
         : `${h.type} · updated ${daysAgo(h.updated)}${stale ? ", check it" : ""}`,
       val: none ? "—" : money(h.value),
@@ -702,9 +745,14 @@
       ${waiting ? `<div class="small" style="margin-top:8px">${waiting} ${waiting === 1 ? "holding" : "holdings"} not counted, no value yet</div>` : ""}` : `
       <div class="num">${money(0)}</div>
       <div class="small">Add what you own, with what you put in and what it is worth now</div>`;
-    $("holdCard").hidden = $("holdSearchBar").hidden = !hs.length;
+    // While searching, results come first: they would sit under the phone keyboard otherwise
     const q = $("holdSearch").value.trim();
     const shown = (q ? findHold(q) : [...hs]).sort((a, b) => b.value - a.value);
+    $("holdHero").hidden = $("priceMsg").hidden = !!q;
+    $("holdCard").hidden = !hs.length || (live() && !shown.length);
+    $("holdSearchBar").hidden = !hs.length && !live();
+    $("holdSearch").placeholder = live() ? "Search holdings, stocks and ETFs" : "Search holdings";
+    if (!live()) $("marketCard").hidden = true;
     $("holdHeading").textContent = q ? `${shown.length} of ${hs.length} holdings` : "Holdings";
     $("holdList").innerHTML = shown.length ? shown.map(holdRow).join("") : `<li class="empty">No holdings match</li>`;
     $("allocCard").hidden = !counted.length || !!q;
@@ -760,7 +808,7 @@
     render();
   });
   $("search").addEventListener("input", render);
-  $("holdSearch").addEventListener("input", renderInvest);
+  $("holdSearch").addEventListener("input", () => { renderInvest(); findOnPage(); });
   $("allCats").addEventListener("click", () => { showAllCats = !showAllCats; render(); });
 
   // ---- Sheets ----
@@ -828,14 +876,14 @@
 
   function setType(type) {
     formType = type;
-    document.querySelectorAll(".toggle button").forEach(b => {
+    document.querySelectorAll("#addForm .toggle button").forEach(b => {
       b.classList.toggle("on", b.dataset.type === type);
       b.setAttribute("aria-pressed", String(b.dataset.type === type));
     });
     $("catWrap").hidden = type !== "expense";
     $("goalWrap").hidden = type !== "saving";
   }
-  document.querySelectorAll(".toggle button").forEach(b => b.addEventListener("click", () => setType(b.dataset.type)));
+  document.querySelectorAll("#addForm .toggle button").forEach(b => b.addEventListener("click", () => setType(b.dataset.type)));
 
   const chips = (name, list, picked) => list.map(([value, text]) =>
     `<label><input type="radio" name="${name}" value="${esc(String(value))}"${value === picked ? " checked" : ""}><span>${esc(text)}</span></label>`).join("");
@@ -947,49 +995,126 @@
   });
 
   // ---- Holdings ----
-  $("hType").innerHTML = HOLD_TYPES.map(t => `<option>${t}</option>`).join("");
+  const TERMS = [3, 6, 12, 24];
+  $("hTerm").innerHTML = TERMS.map(n => `<label><input type="radio" name="term" value="${n}"><span aria-label="${n} months">${n} mo</span></label>`).join("");
+  function addMonths(date, n) {
+    const [y, m, d] = date.split("-").map(Number);
+    const last = new Date(Date.UTC(y, m + n, 0)).getUTCDate();
+    return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
+  }
   let editingHold = null;
-  function openHold(id) {
+  let kind = "market";
+  const bankIsFd = () => $("hBank").querySelector('[value="fd"]').checked;
+  const isFd = () => kind === "bank" && bankIsFd();
+
+  // Show only the boxes this kind needs. Hidden ones are switched off too, so they can't block saving.
+  function syncHold() {
+    const on = [kind, kind === "bank" ? (bankIsFd() ? "fd" : "cash") : "", kind === "market" && live() ? "find" : ""];
+    document.querySelectorAll("#hKind button").forEach(b => {
+      b.classList.toggle("on", b.dataset.kind === kind);
+      b.setAttribute("aria-pressed", String(b.dataset.kind === kind));
+    });
+    document.querySelectorAll("#holdForm [data-for]").forEach(el => {
+      el.hidden = !el.dataset.for.split(" ").some(k => on.includes(k));
+      el.querySelectorAll("input, select").forEach(i => i.disabled = el.hidden);
+    });
+    $("hName").placeholder = kind === "market" ? "e.g. Index fund" : isFd() ? "e.g. Bank, 12 months" : kind === "bank" ? "e.g. Savings account" : "e.g. Gold";
+    $("hValueLabel").textContent = kind === "bank" ? "Balance now" : "Worth now";
+    syncTicker();
+    syncDeposit();
+  }
+  $("hKind").addEventListener("click", e => { const b = e.target.closest("[data-kind]"); if (b) { kind = b.dataset.kind; syncHold(); } });
+  $("hBank").addEventListener("change", syncHold);
+
+  const typedDeposit = () => ({ invested: parseFloat($("hInvested").value), rate: parseFloat($("hRate").value), start: $("hStart").value, end: $("hEnd").value });
+  function syncDeposit() {
+    const d = typedDeposit();
+    document.querySelectorAll("#hTerm input").forEach(i => i.checked = !!d.start && d.end === addMonths(d.start, Number(i.value)));
+    const full = depositOk(d) && d.invested > 0;
+    $("fdHint").textContent = d.start && d.end && !(dayNum(d.end) > dayNum(d.start)) ? "The maturity date has to be after the start date."
+      : !full ? "Fill in the amount and rate to see the interest."
+      : `${money(depositWorth(d, d.end))} on ${dateText({ date: d.end }, true)}, with ${money(interestBy(d, d.end))} interest. This is simple interest, so your bank's figure may differ a little.`;
+  }
+  ["hInvested", "hRate", "hEnd"].forEach(id => $(id).addEventListener("input", syncDeposit));
+  // Moving the start date keeps the chosen length
+  $("hStart").addEventListener("input", () => {
+    const term = $("hTerm").querySelector("input:checked");
+    if (term && $("hStart").value) $("hEnd").value = addMonths($("hStart").value, Number(term.value));
+    syncDeposit();
+  });
+  $("hTerm").addEventListener("change", e => {
+    if (!$("hStart").value) $("hStart").value = todayStr();
+    $("hEnd").value = addMonths($("hStart").value, Number(e.target.value));
+    syncDeposit();
+  });
+
+  function openHold(id, found) {
     editingHold = id;
     const h = data.holdings.find(x => x.id === id);
     $("holdTitle").textContent = h ? "Edit holding" : "Add holding";
+    kind = !h || h.ticker ? "market" : h.type === FD || h.type === "Cash" ? "bank" : "other";
+    const types = ["Funds", "Shares", "Property", "Other"];
+    if (h && h.ticker && !types.includes(h.type)) types.unshift(h.type);
+    $("hType").innerHTML = types.map(t => `<option>${t}</option>`).join("");
+    $("hType").value = h && types.includes(h.type) ? h.type : "Funds";
+    $("hBank").querySelector(`[value="${h && h.type === "Cash" ? "cash" : "fd"}"]`).checked = true;
     $("hName").value = h ? h.name : "";
-    $("hType").value = h ? h.type : "Funds";
     $("hInvested").value = h ? h.invested : "";
     $("hValue").value = h ? h.value : "";
     $("hTicker").value = h && h.ticker ? h.ticker : "";
     $("hUnits").value = h && h.units ? h.units : "";
-    syncTicker();
+    $("hRate").value = h && h.type === FD ? h.rate : "";
+    $("hStart").value = h && h.type === FD ? h.start : todayStr();
+    $("hEnd").value = h && h.type === FD ? h.end : addMonths(todayStr(), 12);
+    $("hFind").value = "";
+    findInSheet();
+    if (found) fillFound(found);
+    syncHold();
     $("delHold").hidden = !h;
     disarm($("delHold"), "Delete holding");
     $("holdSheet").classList.add("open");
-    if (!h) setTimeout(() => $("hName").focus(), 50);
+    $("holdForm").scrollTop = 0;
+    if (!h) setTimeout(() => $(found ? "hUnits" : live() ? "hFind" : "hName").focus(), 50);
   }
   $("newHold").addEventListener("click", () => openHold(null));
   $("holdForm").addEventListener("submit", e => {
     e.preventDefault();
     const name = $("hName").value.trim().slice(0, 30);
     const invested = Math.round(parseFloat($("hInvested").value) * 100) / 100;
-    const ticker = $("hTicker").value.trim().toUpperCase();
-    if (ticker && !TICKER_RE.test(ticker)) { $("hHint").textContent = "A ticker uses letters, numbers, dots and dashes, like VOO or BRK.B."; return; }
-    const units = ticker ? parseFloat($("hUnits").value) : 0;
-    if (ticker && !(units > 0)) return;
-    const raw = parseFloat($("hValue").value);
-    const value = Number.isFinite(raw) ? Math.round(raw * 100) / 100 : 0;
-    if (!name || !(invested >= 0) || !(value >= 0)) return;
+    if (!name || !(invested >= 0)) return;
     const h = data.holdings.find(x => x.id === editingHold);
-    if (h) {
-      if (h.value !== value) h.updated = todayStr();
-      if (h.ticker !== ticker) { delete h.price; delete h.priceAt; delete priceErr[h.id]; }
-      Object.assign(h, { name, type: $("hType").value, invested, value });
-      if (ticker) Object.assign(h, { ticker, units }); else { delete h.ticker; delete h.units; }
+    const next = { id: h ? h.id : uid(), name, type: kind === "bank" ? (isFd() ? FD : "Cash") : $("hType").value, invested, value: 0, updated: todayStr() };
+    if (isFd()) {
+      const d = { ...typedDeposit(), invested };
+      if (!depositOk(d)) return;
+      Object.assign(next, { rate: d.rate, start: d.start, end: d.end, value: depositWorth(d, todayStr()) });
     } else {
-      data.holdings.push({ id: uid(), name, type: $("hType").value, invested, value, updated: todayStr(), ...(ticker && { ticker, units }) });
+      const raw = parseFloat($("hValue").value);
+      next.value = Number.isFinite(raw) ? Math.round(raw * 100) / 100 : 0;
+      if (!(next.value >= 0)) return;
+      if (h && h.value === next.value) next.updated = h.updated;
     }
+    if (kind === "market") {
+      const ticker = $("hTicker").value.trim().toUpperCase();
+      const units = parseFloat($("hUnits").value);
+      if (!TICKER_RE.test(ticker)) { $("hHint").textContent = "A ticker uses letters, numbers, dots and dashes, like VOO or BRK.B."; return; }
+      if (!(units > 0)) { $("hHint").textContent = "Type how many units you own."; return; }
+      Object.assign(next, { ticker, units });
+      if (h && h.ticker === ticker && h.price) {
+        Object.assign(next, { price: h.price, priceAt: h.priceAt });
+        // New unit count, worth left alone: work it out from the last price, in case there is no connection now
+        if (units !== h.units && (!next.value || next.value === h.value)) next.value = Math.round(h.price * units * 100) / 100;
+      }
+    }
+    if (h && h.ticker !== next.ticker) delete priceErr[h.id];
+    if (h) data.holdings[data.holdings.indexOf(h)] = next;
+    else data.holdings.push(next);
     save();
+    $("holdSearch").value = "";
+    findOnPage();
     closeBg("holdSheet");
     render();
-    if (ticker) refreshPrices();
+    if (next.ticker) refreshPrices();
   });
   twoTap($("delHold"), "Delete holding", () => {
     data.holdings = data.holdings.filter(h => h.id !== editingHold);
@@ -1018,17 +1143,93 @@
   const live = () => !!apiKey && !blocked();
 
   function syncTicker() {
-    const t = $("hTicker").value.trim();
-    $("unitsWrap").hidden = !t;
-    $("hUnits").required = !!t;
-    $("hValue").required = !t || !live();
-    $("hHint").textContent = blocked()
-      ? (t ? "Live prices don't work on this Claude page, so type the worth now yourself." : "")
-      : !t ? (apiKey ? "Add a US ticker, like VOO, to get its live price." : "") : apiKey
-      ? "Worth now is filled in from the live price. Leave it blank if you like."
-      : "No key saved, so type the worth now yourself. Add a Finnhub key in Settings for live prices.";
+    $("hValue").required = kind !== "market" || !live();
+    const t = $("hTicker").value.trim().toUpperCase();
+    const units = parseFloat($("hUnits").value);
+    const price = priceSeen[t];
+    const usd = data.currency === "USD" ? "" : " Prices are in US dollars and are not converted.";
+    $("hHint").textContent = blocked() ? "Search and live prices don't work on this Claude page, so type the worth now yourself."
+      : !apiKey ? "Add a free Finnhub key in Settings to search stocks and get live prices. Without it, type the worth now yourself."
+      : price ? `Latest price $${price}${units > 0 ? `, so ${units} ${units === 1 ? "unit is" : "units are"} worth $${(price * units).toFixed(2)}` : ""}. You can leave Worth now blank.${usd}`
+      : `You can leave Worth now blank, it comes from the live price.${usd}`;
   }
-  $("hTicker").addEventListener("input", syncTicker);
+  ["hTicker", "hUnits"].forEach(id => $(id).addEventListener("input", syncTicker));
+
+  // One call to Finnhub. Gives the answer, or one word for what went wrong.
+  async function finnhub(path, params) {
+    try {
+      const r = await fetch(`https://finnhub.io/api/v1/${path}?${new URLSearchParams({ ...params, token: apiKey })}`);
+      return r.status === 401 ? "key" : r.status === 403 ? "plan" : r.status === 429 ? "limit" : r.ok ? (await r.json()) || "fail" : "fail";
+    } catch (e) { return "fail"; }
+  }
+
+  // ---- Find a stock or ETF by name or ticker ----
+  const priceSeen = Object.create(null); // ticker -> latest price, for the form hint
+  const foundBy = Object.create(null);   // ticker -> search result
+  const answers = new Map();             // text typed -> results, so going back a letter costs no call
+  const MAX_SYMBOLS = 8;
+  const KEEP_CAPS = /^(SPDR|MSCI|NYSE|REIT|FTSE)$/;
+  const SMALL = /^(INC|LTD|THE|AND|FOR|COM|CO|OF|NEW)$/;
+  // Finnhub sends names in capitals: "APPLE INC" reads better as "Apple Inc"
+  const tidyName = (s) => s.replace(/[A-Z]{2,}/g, w => (w.length > 3 && !KEEP_CAPS.test(w)) || SMALL.test(w) ? w[0] + w.slice(1).toLowerCase() : w);
+  async function findSymbols(q) {
+    const at = q.toUpperCase();
+    if (answers.has(at)) return answers.get(at);
+    const r = await finnhub("search", { q, exchange: "US" });
+    if (typeof r === "string") return r;
+    const list = (Array.isArray(r.result) ? r.result : [])
+      .filter(x => x && typeof x.symbol === "string" && TICKER_RE.test(x.symbol))
+      .map(x => ({ ticker: x.symbol, name: tidyName(String(x.description || x.symbol)), type: /ETP|ETF|fund/i.test(x.type || "") ? "Funds" : "Shares" }))
+      .sort((a, b) => (b.ticker === at) - (a.ticker === at));
+    list.forEach(x => foundBy[x.ticker] = x);
+    answers.set(at, list);
+    return list;
+  }
+  // Ties a search box to a results list. Waits for a pause in typing, and ignores answers that arrive late.
+  function finder(input, list, msg, card) {
+    let timer = 0, turn = 0;
+    return () => {
+      clearTimeout(timer);
+      const q = input.value.trim(), mine = ++turn;
+      if (card) card.hidden = !q || !live();
+      if (!q || !live()) { list.innerHTML = ""; msg.textContent = ""; return; }
+      msg.textContent = "Searching…";
+      timer = setTimeout(async () => {
+        const r = await findSymbols(q);
+        if (mine !== turn) return;
+        const bad = typeof r === "string";
+        list.innerHTML = bad ? "" : r.slice(0, MAX_SYMBOLS).map(x => row({
+          title: x.name, sub: `${x.ticker} · ${x.type === "Funds" ? "ETF or fund" : "Stock"}`,
+          val: data.holdings.some(h => h.ticker === x.ticker) ? "You own this" : "", cls: "small", attr: `data-pick="${x.ticker}"`,
+        })).join("");
+        msg.textContent = bad ? { key: "Finnhub rejected the key. Check it in Settings.", plan: "Your Finnhub plan doesn't include this search.", limit: "Too many searches. Try again in a minute." }[r] || "Couldn't reach Finnhub. Check your connection."
+          : !r.length ? `No US stock or ETF matches “${q}”` : r.length > MAX_SYMBOLS ? `Top ${MAX_SYMBOLS} of ${r.length}. Type more to narrow it down.` : "Tap one to add it";
+      }, 400);
+    };
+  }
+  const findOnPage = finder($("holdSearch"), $("marketList"), $("marketMsg"), $("marketCard"));
+  const findInSheet = finder($("hFind"), $("hFound"), $("hFindMsg"));
+  $("hFind").addEventListener("input", findInSheet);
+  $("hFind").addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+
+  async function fillFound(x) {
+    $("hTicker").value = x.ticker;
+    $("hName").value = x.name.slice(0, 30).trim();
+    $("hType").value = x.type;
+    $("hValue").value = "";
+    syncTicker();
+    const q = await finnhub("quote", { symbol: x.ticker });
+    if (q.c > 0) { priceSeen[x.ticker] = q.c; syncTicker(); }
+  }
+  $("hFound").addEventListener("click", e => {
+    const b = e.target.closest("[data-pick]");
+    if (!b) return;
+    const x = foundBy[b.dataset.pick];
+    $("hFind").value = "";
+    findInSheet();
+    fillFound(x);
+    $("hUnits").focus();
+  });
 
   function priceUi() {
     const has = data.holdings.some(h => h.ticker);
@@ -1038,11 +1239,8 @@
     $("liveBlocked").hidden = !blocked();
     $("keyFields").hidden = blocked();
     if (blocked()) { setPriceMsg(has ? "Live prices don't work on this Claude page. Tap a holding to type its worth now. See Settings, Live prices." : ""); return; }
-    if (!has) setPriceMsg("");
-    else if (!apiKey) setPriceMsg("Add a free Finnhub key in Settings to get live prices.");
-    if (apiKey && !has) setPriceMsg(data.holdings.length
-      ? "Your key is saved. To get live prices, tap a holding and add its ticker and units."
-      : "Your key is saved. Add a holding with a ticker, like VOO, to get live prices.");
+    if (!has) setPriceMsg(apiKey ? "Search above to find a stock or ETF and add it." : "");
+    else if (!apiKey) setPriceMsg("Add a free Finnhub key in Settings to search stocks and get live prices.");
   }
 
   async function refreshPrices() {
@@ -1052,13 +1250,8 @@
     setPriceMsg("Updating prices…");
     const res = {};
     await Promise.all([...new Set(list.map(h => h.ticker))].map(async t => {
-      try {
-        const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(t)}&token=${encodeURIComponent(apiKey)}`);
-        if (r.status === 401 || r.status === 403) res[t] = "key";
-        else if (r.status === 429) res[t] = "limit";
-        else if (!r.ok) res[t] = "fail";
-        else { const q = await r.json(); res[t] = q && q.c > 0 ? q : "none"; }
-      } catch (e) { res[t] = "fail"; }
+      const q = await finnhub("quote", { symbol: t });
+      res[t] = typeof q === "string" || q.c > 0 ? q : "none";
     }));
     data.holdings.forEach(h => {
       const r = h.ticker && res[h.ticker];
@@ -1070,7 +1263,7 @@
         h.value = Math.round(r.c * h.units * 100) / 100;
         h.updated = todayStr();
       } else {
-        priceErr[h.id] = r === "none" ? "ticker not found" : "update failed";
+        priceErr[h.id] = r === "none" ? "ticker not found" : r === "plan" ? "not in your Finnhub plan" : "update failed";
       }
     });
     const kinds = Object.values(res).filter(v => typeof v === "string");
@@ -1080,7 +1273,8 @@
     render();
     setPriceMsg(kinds.includes("key") ? "Finnhub rejected the key. Check it in Settings."
       : kinds.includes("limit") ? "Too many requests. Try again in a minute."
-      : kinds.includes("fail") ? "Couldn't reach the price service. Inside a Claude page this is always blocked; elsewhere, check your connection. Showing the last values."
+      : kinds.includes("fail") ? "Couldn't reach the price service. Check your connection. Showing the last values."
+      : kinds.includes("plan") ? "Updated, but your Finnhub plan doesn't cover some holdings. Type their worth yourself."
       : kinds.includes("none") ? "Updated, but some tickers weren't found."
       : "Prices updated at " + atText(Date.now()));
   }
@@ -1092,17 +1286,17 @@
     apiKey = k;
     try { localStorage.setItem(KEY_KEY, k); $("keyMsg").textContent = data.holdings.some(h => h.ticker)
       ? "Key saved on this device. Prices are updating in Investments."
-      : "Key saved on this device. Next, give a holding a ticker (like VOO) and units in Investments."; }
+      : "Key saved on this device. Next, search for a stock or ETF in Investments."; }
     catch (e) { $("keyMsg").textContent = "Key is used until you close this page, but couldn't be saved."; }
     $("apiKey").value = "";
-    priceUi();
+    renderInvest();
     refreshPrices();
   });
   $("removeKey").addEventListener("click", () => {
     apiKey = "";
     try { localStorage.removeItem(KEY_KEY); } catch (e) {}
     $("keyMsg").textContent = "Key removed. Holdings keep their last values.";
-    priceUi();
+    renderInvest();
   });
 
   document.querySelector("main").addEventListener("click", e => {
@@ -1116,6 +1310,11 @@
     if (t) return openEntry(Number(t.dataset.tx));
     const g = e.target.closest("[data-goal]");
     if (g) return openGoal(Number(g.dataset.goal));
+    const p = e.target.closest("[data-pick]");
+    if (p) {
+      const own = data.holdings.find(x => x.ticker === p.dataset.pick);
+      return own ? openHold(own.id) : openHold(null, foundBy[p.dataset.pick]);
+    }
     const h = e.target.closest("[data-hold]");
     if (h) openHold(Number(h.dataset.hold));
   });
