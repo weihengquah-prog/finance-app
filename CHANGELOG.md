@@ -2,6 +2,16 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.8.0
+- New look: warm cream and deep green, one big number per screen, rounded cards, and a matching dark mode
+- Tabs along the bottom (Home, Activity, +, Goals, Invest) replace the hidden menu; on a computer they sit down the side
+- Search everything: one search across entries, goals, holdings, pages and settings, from every screen
+- Search holdings on the Investments page by name, ticker, type or value
+- Activity groups entries by day, and shows the note as the name with its category below
+- Tap an entry to see its details or delete it (two taps), in place of the X on every row
+- Add entry: a large amount box, and categories and goals as buttons to tap
+- Saved entries, goals, holdings, settings and older backups carry over unchanged
+
 ## 1.7.0
 - Ready for GitHub Pages: an app manifest and icon, so it can be added to the home screen and opens in its own window
 - Works offline: the app's files are saved on the device, and new versions load the next time it opens online
