@@ -667,7 +667,7 @@
 <div class="toast-at" role="status"><div class="toast" id="toast" hidden><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
 
 <script>
-  const APP_VERSION = "1.16.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.16.1"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
@@ -2265,22 +2265,251 @@
   const priceSeen = Object.create(null); // ticker -> latest price, for the form hint
   const foundBy = Object.create(null);   // ticker -> search result
   const answers = new Map();             // text typed -> results, so going back a letter costs no call
-  const MAX_SYMBOLS = 8;
+  const MAX_SYMBOLS = 20;
   const KEEP_CAPS = /^(SPDR|MSCI|NYSE|REIT|FTSE)$/;
   const SMALL = /^(INC|LTD|THE|AND|FOR|COM|CO|OF|NEW)$/;
   // Finnhub sends names in capitals: "APPLE INC" reads better as "Apple Inc"
   const tidyName = (s) => s.replace(/[A-Z]{2,}/g, w => (w.length > 3 && !KEEP_CAPS.test(w)) || SMALL.test(w) ? w[0] + w.slice(1).toLowerCase() : w);
+  // Finnhub's search leaves out some ETFs and shortens their names, so the popular ones are listed here.
+  const ETFS = `
+VOO|Vanguard S&P 500 ETF
+IVV|iShares Core S&P 500 ETF
+SPY|SPDR S&P 500 ETF
+SPYM|SPDR Portfolio S&P 500 ETF
+RSP|Invesco S&P 500 Equal Weight ETF
+VTI|Vanguard Total Stock Market ETF
+ITOT|iShares Core S&P Total US Stock Market ETF
+SCHB|Schwab US Broad Market ETF
+SCHX|Schwab US Large-Cap ETF
+VV|Vanguard Large-Cap ETF
+VT|Vanguard Total World Stock ETF
+ACWI|iShares MSCI ACWI ETF
+URTH|iShares MSCI World ETF
+VXUS|Vanguard Total International Stock ETF
+IXUS|iShares Core MSCI Total International Stock ETF
+VEU|Vanguard FTSE All-World ex-US ETF
+VEA|Vanguard FTSE Developed Markets ETF
+IEFA|iShares Core MSCI EAFE ETF
+EFA|iShares MSCI EAFE ETF
+SCHF|Schwab International Equity ETF
+SPDW|SPDR Portfolio Developed World ex-US ETF
+VWO|Vanguard FTSE Emerging Markets ETF
+IEMG|iShares Core MSCI Emerging Markets ETF
+EEM|iShares MSCI Emerging Markets ETF
+AVUV|Avantis US Small Cap Value ETF
+AVDV|Avantis International Small Cap Value ETF
+AVEM|Avantis Emerging Markets Equity ETF
+AVGE|Avantis All Equity Markets ETF
+DFAC|Dimensional US Core Equity 2 ETF
+DFAX|Dimensional World ex US Core Equity 2 ETF
+QQQ|Invesco QQQ Trust
+QQQM|Invesco NASDAQ 100 ETF
+TQQQ|ProShares UltraPro QQQ
+SQQQ|ProShares UltraPro Short QQQ
+SSO|ProShares Ultra S&P 500
+UPRO|ProShares UltraPro S&P 500
+DIA|SPDR Dow Jones Industrial Average ETF
+IWM|iShares Russell 2000 ETF
+IWF|iShares Russell 1000 Growth ETF
+IWD|iShares Russell 1000 Value ETF
+IWB|iShares Russell 1000 ETF
+VB|Vanguard Small-Cap ETF
+VBR|Vanguard Small-Cap Value ETF
+VO|Vanguard Mid-Cap ETF
+VXF|Vanguard Extended Market ETF
+IJH|iShares Core S&P Mid-Cap ETF
+IJR|iShares Core S&P Small-Cap ETF
+VUG|Vanguard Growth ETF
+VTV|Vanguard Value ETF
+VOOG|Vanguard S&P 500 Growth ETF
+VOOV|Vanguard S&P 500 Value ETF
+MGK|Vanguard Mega Cap Growth ETF
+MGC|Vanguard Mega Cap ETF
+SCHG|Schwab US Large-Cap Growth ETF
+SCHV|Schwab US Large-Cap Value ETF
+SCHA|Schwab US Small-Cap ETF
+SCHM|Schwab US Mid-Cap ETF
+SPYG|SPDR Portfolio S&P 500 Growth ETF
+SPYV|SPDR Portfolio S&P 500 Value ETF
+QUAL|iShares MSCI USA Quality Factor ETF
+MTUM|iShares MSCI USA Momentum Factor ETF
+USMV|iShares MSCI USA Min Vol Factor ETF
+MOAT|VanEck Morningstar Wide Moat ETF
+COWZ|Pacer US Cash Cows 100 ETF
+SPMO|Invesco S&P 500 Momentum ETF
+SPLV|Invesco S&P 500 Low Volatility ETF
+ESGV|Vanguard ESG US Stock ETF
+ESGU|iShares ESG Aware MSCI USA ETF
+SCHD|Schwab US Dividend Equity ETF
+VYM|Vanguard High Dividend Yield ETF
+VIG|Vanguard Dividend Appreciation ETF
+VYMI|Vanguard International High Dividend Yield ETF
+VIGI|Vanguard International Dividend Appreciation ETF
+DGRO|iShares Core Dividend Growth ETF
+DVY|iShares Select Dividend ETF
+HDV|iShares Core High Dividend ETF
+NOBL|ProShares S&P 500 Dividend Aristocrats ETF
+SPYD|SPDR Portfolio S&P 500 High Dividend ETF
+SPHD|Invesco S&P 500 High Dividend Low Volatility ETF
+JEPI|JPMorgan Equity Premium Income ETF
+JEPQ|JPMorgan Nasdaq Equity Premium Income ETF
+QYLD|Global X NASDAQ 100 Covered Call ETF
+XLK|Technology Select Sector SPDR Fund
+XLF|Financial Select Sector SPDR Fund
+XLV|Health Care Select Sector SPDR Fund
+XLE|Energy Select Sector SPDR Fund
+XLY|Consumer Discretionary Select Sector SPDR Fund
+XLP|Consumer Staples Select Sector SPDR Fund
+XLI|Industrial Select Sector SPDR Fund
+XLU|Utilities Select Sector SPDR Fund
+XLB|Materials Select Sector SPDR Fund
+XLC|Communication Services Select Sector SPDR Fund
+XLRE|Real Estate Select Sector SPDR Fund
+VGT|Vanguard Information Technology ETF
+VHT|Vanguard Health Care ETF
+VFH|Vanguard Financials ETF
+VDE|Vanguard Energy ETF
+VIS|Vanguard Industrials ETF
+VPU|Vanguard Utilities ETF
+VDC|Vanguard Consumer Staples ETF
+VCR|Vanguard Consumer Discretionary ETF
+VOX|Vanguard Communication Services ETF
+VAW|Vanguard Materials ETF
+VNQ|Vanguard Real Estate ETF
+VNQI|Vanguard Global ex-US Real Estate ETF
+SCHH|Schwab US REIT ETF
+REET|iShares Global REIT ETF
+SMH|VanEck Semiconductor ETF
+SOXX|iShares Semiconductor ETF
+SOXL|Direxion Daily Semiconductor Bull 3X ETF
+IGV|iShares Expanded Tech-Software Sector ETF
+CIBR|First Trust NASDAQ Cybersecurity ETF
+HACK|Amplify Cybersecurity ETF
+SKYY|First Trust Cloud Computing ETF
+BOTZ|Global X Robotics & Artificial Intelligence ETF
+AIQ|Global X Artificial Intelligence & Technology ETF
+ARKK|ARK Innovation ETF
+ICLN|iShares Global Clean Energy ETF
+TAN|Invesco Solar ETF
+LIT|Global X Lithium & Battery Tech ETF
+URA|Global X Uranium ETF
+COPX|Global X Copper Miners ETF
+ITA|iShares US Aerospace & Defense ETF
+PAVE|Global X US Infrastructure Development ETF
+IBB|iShares Biotechnology ETF
+XBI|SPDR S&P Biotech ETF
+KRE|SPDR S&P Regional Banking ETF
+JETS|US Global Jets ETF
+BND|Vanguard Total Bond Market ETF
+AGG|iShares Core US Aggregate Bond ETF
+BNDX|Vanguard Total International Bond ETF
+BNDW|Vanguard Total World Bond ETF
+SCHZ|Schwab US Aggregate Bond ETF
+TLT|iShares 20+ Year Treasury Bond ETF
+IEF|iShares 7-10 Year Treasury Bond ETF
+SHY|iShares 1-3 Year Treasury Bond ETF
+GOVT|iShares US Treasury Bond ETF
+SGOV|iShares 0-3 Month Treasury Bond ETF
+BIL|SPDR Bloomberg 1-3 Month T-Bill ETF
+SHV|iShares Short Treasury Bond ETF
+BSV|Vanguard Short-Term Bond ETF
+BIV|Vanguard Intermediate-Term Bond ETF
+VGSH|Vanguard Short-Term Treasury ETF
+VGIT|Vanguard Intermediate-Term Treasury ETF
+VGLT|Vanguard Long-Term Treasury ETF
+VCSH|Vanguard Short-Term Corporate Bond ETF
+VCIT|Vanguard Intermediate-Term Corporate Bond ETF
+LQD|iShares iBoxx $ Investment Grade Corporate Bond ETF
+HYG|iShares iBoxx $ High Yield Corporate Bond ETF
+JNK|SPDR Bloomberg High Yield Bond ETF
+TIP|iShares TIPS Bond ETF
+VTIP|Vanguard Short-Term Inflation-Protected Securities ETF
+SCHP|Schwab US TIPS ETF
+MUB|iShares National Muni Bond ETF
+VTEB|Vanguard Tax-Exempt Bond ETF
+EMB|iShares JP Morgan USD Emerging Markets Bond ETF
+JPST|JPMorgan Ultra-Short Income ETF
+MINT|PIMCO Enhanced Short Maturity Active ETF
+GLD|SPDR Gold Shares
+IAU|iShares Gold Trust
+GLDM|SPDR Gold MiniShares Trust
+SGOL|abrdn Physical Gold Shares ETF
+SLV|iShares Silver Trust
+GDX|VanEck Gold Miners ETF
+GDXJ|VanEck Junior Gold Miners ETF
+USO|United States Oil Fund
+DBC|Invesco DB Commodity Index Tracking Fund
+PDBC|Invesco Optimum Yield Diversified Commodity Strategy ETF
+IBIT|iShares Bitcoin Trust
+FBTC|Fidelity Wise Origin Bitcoin Fund
+GBTC|Grayscale Bitcoin Trust
+BITO|ProShares Bitcoin Strategy ETF
+ETHA|iShares Ethereum Trust
+VGK|Vanguard FTSE Europe ETF
+VPL|Vanguard FTSE Pacific ETF
+EWJ|iShares MSCI Japan ETF
+EWM|iShares MSCI Malaysia ETF
+EWS|iShares MSCI Singapore ETF
+EWH|iShares MSCI Hong Kong ETF
+EWT|iShares MSCI Taiwan ETF
+EWY|iShares MSCI South Korea ETF
+EWA|iShares MSCI Australia ETF
+EWU|iShares MSCI United Kingdom ETF
+EWG|iShares MSCI Germany ETF
+EWC|iShares MSCI Canada ETF
+EWZ|iShares MSCI Brazil ETF
+EIDO|iShares MSCI Indonesia ETF
+THD|iShares MSCI Thailand ETF
+VNM|VanEck Vietnam ETF
+INDA|iShares MSCI India ETF
+EPI|WisdomTree India Earnings Fund
+AAXJ|iShares MSCI All Country Asia ex Japan ETF
+MCHI|iShares MSCI China ETF
+FXI|iShares China Large-Cap ETF
+KWEB|KraneShares CSI China Internet ETF
+ASHR|Xtrackers Harvest CSI 300 China A-Shares ETF
+AOA|iShares Core 80/20 Aggressive Allocation ETF
+AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.split("|")).map(([ticker, name]) => ({ ticker, name, type: "Funds" }));
+  const plain = (s) => s.toLowerCase().replace(/[^a-z0-9\s-]/g, ""); // "S&P" and "U.S." as "sp" and "us"
+  function findEtfs(q) {
+    const words = plain(q).split(/[\s-]+/).filter(Boolean), whole = words.join("");
+    if (!whole) return [];
+    return ETFS.filter(x => {
+      if (x.ticker.toLowerCase().startsWith(whole)) return true;
+      if (whole.length < 3) return false;
+      const name = plain(x.name).split(/[\s-]+/);
+      return words.every(w => name.some(n => n.startsWith(w))) || (whole.length > 3 && name.join("").includes(whole));
+    });
+  }
+  // Asks for the price of exactly what was typed, which finds tickers the search leaves out
+  async function findTicker(t) {
+    const q = await finnhub("quote", { symbol: t });
+    if (typeof q === "string") return q;
+    if (!(q.c > 0)) return null;
+    priceSeen[t] = q.c;
+    const about = await finnhub("stock/profile2", { symbol: t }); // has companies, not funds
+    return about.name ? { ticker: t, name: String(about.name), type: "Shares" } : { ticker: t, name: t, type: "Funds", unsure: true };
+  }
   async function findSymbols(q) {
     const at = q.toUpperCase();
     if (answers.has(at)) return answers.get(at);
     const r = await finnhub("search", { q, exchange: "US" });
-    if (typeof r === "string") return r;
-    const list = (Array.isArray(r.result) ? r.result : [])
-      .filter(x => x && typeof x.symbol === "string" && TICKER_RE.test(x.symbol))
-      .map(x => ({ ticker: x.symbol, name: tidyName(String(x.description || x.symbol)), type: /ETP|ETF|fund/i.test(x.type || "") ? "Funds" : "Shares" }))
-      .sort((a, b) => (b.ticker === at) - (a.ticker === at));
+    if (r === "key") return r;
+    let err = typeof r === "string" ? r : "";
+    const etfs = findEtfs(q);
+    const list = [...etfs, ...(Array.isArray(r.result) ? r.result : [])
+      .filter(x => x && typeof x.symbol === "string" && TICKER_RE.test(x.symbol) && !etfs.some(e => e.ticker === x.symbol))
+      .map(x => ETFS.find(e => e.ticker === x.symbol) || { ticker: x.symbol, name: tidyName(String(x.description || x.symbol)), type: /ETP|ETF|fund/i.test(x.type || "") ? "Funds" : "Shares" })];
+    const exact = at.replace(/-/g, ".");
+    if (/^[A-Z]{1,5}(\.[A-Z]{1,2})?$/.test(exact) && !list.some(x => x.ticker === exact) && err !== "limit" && err !== "fail") {
+      const x = await findTicker(exact);
+      if (typeof x === "string") err = err || x;
+      else if (x) { list.push(x); err = ""; }
+    }
+    if (err && !list.length) return err;
+    list.sort((a, b) => (b.ticker === exact) - (a.ticker === exact));
     list.forEach(x => foundBy[x.ticker] = x);
-    answers.set(at, list);
+    if (!err) answers.set(at, list);
     return list;
   }
   // Ties a search box to a results list. Waits for a pause in typing, and ignores answers that arrive late.
@@ -2297,11 +2526,11 @@
         if (mine !== turn) return;
         const bad = typeof r === "string";
         list.innerHTML = bad ? "" : r.slice(0, MAX_SYMBOLS).map(x => row({
-          title: x.name, sub: `${x.ticker} · ${x.type === "Funds" ? "ETF or fund" : "Stock"}`,
+          title: x.name, sub: x.unsure ? "Found by its ticker" : `${x.ticker} · ${x.type === "Funds" ? "ETF or fund" : "Stock"}`,
           val: data.holdings.some(h => h.ticker === x.ticker) ? "You own this" : "", cls: "small", attr: `data-pick="${x.ticker}"`,
         })).join("");
         msg.textContent = bad ? { key: "Finnhub rejected the key. Check it in Settings.", plan: "Your Finnhub plan doesn't include this search.", limit: "Too many searches. Try again in a minute." }[r] || "Couldn't reach Finnhub. Check your connection."
-          : !r.length ? `No US stock or ETF matches “${q}”` : r.length > MAX_SYMBOLS ? `Top ${MAX_SYMBOLS} of ${r.length}. Type more to narrow it down.` : card ? "Tap one to see its graph or add it" : "Tap one to add it";
+          : !r.length ? `No US stock or ETF matches “${q}”. Try its ticker, like VT.` : r.length > MAX_SYMBOLS ? `Top ${MAX_SYMBOLS} of ${r.length}. Type more to narrow it down.` : card ? "Tap one to see its graph or add it" : "Tap one to add it";
       }, 400);
     };
   }

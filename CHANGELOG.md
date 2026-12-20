@@ -2,6 +2,12 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.16.1
+- Fixed: some ETFs, such as VT, could be missing from the stock search. 198 popular ETFs are now built into the app with their full names, so "VT", "total world" and "sp500" all find them
+- Any other US ticker typed in full is checked directly against Finnhub's prices, even when Finnhub's search leaves it out
+- Search shows up to 20 results, up from 8
+- Saved data and backups are unchanged
+
 ## 1.16.0
 - Price graph for every stock and ETF: tap one in Investments or in search to see 1 day to all years, with its price and change since the last close, what you own and the gain so far. With a Finnhub key the price updates every 15 seconds while it is open
 - Tapping a stock or ETF used to open its form. That is now the Edit holding button under the graph
