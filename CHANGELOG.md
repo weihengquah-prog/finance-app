@@ -2,6 +2,10 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.15.1
+- Fixed: on shorter screens the Save button of an entry covered the date, so tapping the date could press Save. Save is now at the end of the form and covers nothing
+- Date comes before Note, so it shows without scrolling on most phones
+
 ## 1.15.0
 - Worth over time: a chart on Investments of what you put in against what it is worth, from the daily notes kept since 1.12.0. Drag or point to read a day, or open the list of numbers. Past three months it can show 3 months, 1 year or all
 - The chart needs two days on which the app was opened. Other currencies use today's exchange rate for every day
