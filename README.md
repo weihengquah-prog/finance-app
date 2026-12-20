@@ -15,6 +15,8 @@ Use the Backup card in Settings to download or copy your data as JSON, and to re
 5. Move your entries over: in the old copy, Settings → Copy backup as text; in the new one, Settings → Restore from backup.
 6. For live prices, paste your Finnhub key in Settings → Live prices. Each device needs the key once.
 
+The key is stored only in that device's browser and sent only to Finnhub. Browser storage is shared by everything at `weihengquah-prog.github.io`, so don't publish other people's code as another Pages site on the same account.
+
 ## Releasing a new version
 
 Raise `APP_VERSION` in `index.html` **and** `CACHE` in `sw.js` to the same number, add an entry to CHANGELOG.md, commit, tag `vX.Y.Z` and push. Installed copies pick up the new version the next time they open online.

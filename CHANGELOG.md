@@ -2,6 +2,21 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.12.0
+- Tap any entry to edit it: amount, category or goal, note, date. Every add, edit and delete shows a short message with Undo, also for goals, holdings, categories, the main currency and a restore
+- After adding an entry the app stays on the screen you were on
+- Closing a half-typed form offers Keep editing, so a tap outside it no longer loses what you typed
+- If saving fails, the app says so and offers a backup. Before, it failed silently
+- Saved data that can't be read is kept aside instead of being overwritten, and the readable part still opens
+- Two open tabs no longer overwrite each other's entries
+- Changing the main currency asks whether to convert your amounts or only change the symbol. When converting, holdings keep their own currency
+- A reminder on Home when there is no backup yet, or the last one is 30 days old
+- Restoring skips entries it can't read and says how many, instead of refusing the whole backup
+- Each day the app is opened, it notes what holdings cost and are worth, in each currency, for a chart in a later version. The notes are part of backups
+- Opens from the saved copy on a very slow connection or when the site has an error, and opening another file of the site no longer replaces that copy
+- The page may only contact its own site, Finnhub and frankfurter.dev
+- Older saved data and backups still open
+
 ## 1.11.0
 - Activity starts with a pie chart of the month: spending by category, or saving by goal, with a switch when the month has both
 - Tap a slice, or its name below the chart, to see its amount and share and only its entries in the list. Tap again to see everything

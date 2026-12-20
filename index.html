@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<!-- The page may only contact its own site, Finnhub and the exchange rate service -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://finnhub.io https://api.frankfurter.dev; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fcf7ef">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -183,6 +185,8 @@
   .sheet-bg.open .sheet { animation: rise .3s var(--ease); }
   @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
   .sheet { background: var(--bg); width: 100%; max-width: 520px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; border-radius: 28px 28px 0 0; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); }
+  .sheet:focus { outline: none; }
+  body.sheeted { overflow: hidden; }
   .sheet::before { content: ""; display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--track); margin: 0 auto 8px; }
   .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
   .sheet-head h2 { font-size: 17px; color: var(--text); }
@@ -223,9 +227,18 @@
   .key button:hover { background: var(--press); }
   .key button[aria-pressed="true"] { background: var(--chip); color: var(--on-chip); }
   .key i { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; }
-  .detail { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
-  .detail span:first-child { color: var(--muted); }
-  .detail span:last-child { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+  .alert { background: var(--chip-loss); color: var(--on-chip-loss); }
+  .alert .text-btn { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0 -8px -8px; }
+  .choice .btn { margin-top: 20px; }
+  .choice .btn:disabled { opacity: .45; cursor: default; }
+
+  /* A short message after each change, with Undo */
+  .toast-at { position: fixed; left: 16px; right: 16px; bottom: calc(var(--tabs) + 12px + env(safe-area-inset-bottom)); z-index: 11; display: flex; justify-content: center; pointer-events: none; }
+  .toast { display: flex; align-items: center; gap: 8px; min-height: 48px; max-width: 480px; padding: 2px 8px 2px 20px; border-radius: 24px; background: var(--text); color: var(--bg); font-size: 14px; pointer-events: auto; animation: rise .3s var(--ease); }
+  .toast > span { padding: 8px 12px 8px 0; min-width: 0; overflow-wrap: anywhere; }
+  .toast button { min-height: 44px; padding: 0 12px; font-weight: 600; flex-shrink: 0; text-decoration: underline; text-underline-offset: 3px; }
+  .toast :focus-visible { outline-color: currentColor; outline-offset: -4px; }
 
   /* Tabs: along the bottom on a phone, down the side on a computer */
   .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: center; background: var(--bg); border-top: 1px solid var(--line); padding: 0 8px env(safe-area-inset-bottom); }
@@ -246,6 +259,7 @@
     .tab.plus .dot { width: auto; height: auto; background: none; }
     .tab-text { display: inline; }
     #openSettings { display: none; }
+    .toast-at { left: 248px; bottom: 24px; }
     .sheet-bg { align-items: center; }
     .sheet { border-radius: 28px; max-width: 460px; }
     .sheet::before { display: none; }
@@ -262,6 +276,7 @@
 </header>
 
 <main>
+  <div class="card alert" id="trouble" role="alert" hidden><span id="troubleText"></span><div class="acts" id="troubleActs"></div></div>
   <section data-section="home">
     <div class="month">
       <button type="button" class="round" data-step="-1" aria-label="Previous month"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 17-5-5 5-5"/></svg></button>
@@ -272,6 +287,10 @@
       <div class="num" id="spentMonth">0</div>
       <div class="small">Spent this month</div>
       <div class="tag" id="savedMonth">0</div>
+    </div>
+    <div class="card" id="backupDue" hidden>
+      <div id="backupDueText"></div>
+      <div class="acts"><button type="button" class="text-btn" id="backupNow">Back up now</button><button type="button" class="text-btn" id="backupLater">Not now</button></div>
     </div>
     <button type="button" class="card goal" data-goto="goals" id="goalSlot"></button>
     <div class="card" id="catCard">
@@ -351,7 +370,7 @@
     <div class="card" id="setDisplay">
       <h2>Display</h2>
       <div class="field"><label for="currency">Currency</label><select id="currency"></select></div>
-      <div class="small hint">Changes the symbol only: entries, goals and holdings in this currency keep their numbers. Holdings in another currency are converted to it.</div>
+      <div class="small hint">You choose whether to convert your amounts or only change the symbol.</div>
       <div class="field"><label for="theme">Theme</label>
         <select id="theme">
           <option value="system">Match my device</option>
@@ -382,11 +401,16 @@
     </div>
     <div class="card" id="setBackup">
       <h2>Backup</h2>
-      <div class="small">Your data is stored only in this browser. Save a backup now and then so you don't lose it.</div>
+      <div class="small">Your data is stored only in this browser. Save a backup now and then so you don't lose it. <span id="lastBackup"></span></div>
       <button class="btn outline" type="button" id="exportFile">Download backup file</button>
       <button class="btn outline" type="button" id="exportText">Copy backup as text</button>
       <button class="btn outline" type="button" id="openRestore">Restore from backup</button>
       <div class="small hint" id="backupMsg" role="status"></div>
+      <div id="damagedBox" hidden>
+        <div class="small" style="margin-top:16px">Some saved data couldn't be read earlier. The original text is still kept here.</div>
+        <button class="btn outline" type="button" id="damagedGet">Download the unreadable copy</button>
+        <button class="btn quiet" type="button" id="damagedDel">Delete the unreadable copy</button>
+      </div>
       <textarea id="backupText" aria-label="Backup text" readonly hidden></textarea>
     </div>
     <p class="version" id="version"></p>
@@ -417,8 +441,9 @@
     <fieldset id="catWrap"><legend>Category</legend><div class="chips" id="catChips"></div></fieldset>
     <fieldset id="goalWrap"><legend>Goal</legend><div class="chips" id="goalChips"></div></fieldset>
     <div class="field"><label for="fNote">Note</label><input id="fNote" type="text" maxlength="60" placeholder="Optional"></div>
-    <div class="field"><label for="fDate">Date</label><input id="fDate" type="date" required></div>
+    <div class="field"><label for="fDate">Date</label><input id="fDate" type="date" max="9999-12-31" required></div>
     <button class="btn" type="submit">Save entry</button>
+    <button class="btn quiet" type="button" id="delEntry" hidden>Delete entry</button>
   </form>
 </div>
 
@@ -430,7 +455,7 @@
       <label for="gAmount">Target amount</label>
     </div>
     <div class="field"><label for="gName">Name</label><input id="gName" type="text" maxlength="30" placeholder="e.g. Holiday" required></div>
-    <div class="field"><label for="gDeadline">Finish by (optional)</label><input id="gDeadline" type="date"></div>
+    <div class="field"><label for="gDeadline">Finish by (optional)</label><input id="gDeadline" type="date" max="9999-12-31"></div>
     <button class="btn" type="submit">Save goal</button>
     <button class="btn quiet" type="button" id="delGoal" hidden>Delete goal</button>
   </form>
@@ -462,9 +487,9 @@
     <div class="field"><label for="hInvested" id="hInvestedLabel">Amount you put in</label><input id="hInvested" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required></div>
     <div class="field" data-for="market other cash"><label for="hValue" id="hValueLabel">Worth now</label><input id="hValue" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required></div>
     <div class="field" data-for="fd"><label for="hRate">Interest, % a year</label><input id="hRate" type="number" inputmode="decimal" step="any" min="0" max="100" placeholder="0.00" required></div>
-    <div class="field" data-for="fd"><label for="hStart">Start date</label><input id="hStart" type="date" required></div>
+    <div class="field" data-for="fd"><label for="hStart">Start date</label><input id="hStart" type="date" max="9999-12-31" required></div>
     <div class="chips terms" data-for="fd" id="hTerm" role="group" aria-label="Length"></div>
-    <div class="field" data-for="fd"><label for="hEnd">Maturity date</label><input id="hEnd" type="date" required></div>
+    <div class="field" data-for="fd"><label for="hEnd">Maturity date</label><input id="hEnd" type="date" max="9999-12-31" required></div>
     <div class="small hint" data-for="fd" id="fdHint" role="status"></div>
     <button class="btn" type="submit">Save holding</button>
     <button class="btn quiet" type="button" id="delHold" hidden>Delete holding</button>
@@ -483,16 +508,20 @@
   </form>
 </div>
 
-<div class="sheet-bg" id="entrySheet" role="dialog" aria-modal="true" aria-labelledby="entryTitle">
-  <div class="sheet">
-    <div class="sheet-head"><h2 id="entryTitle"></h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
-    <div id="entryBody"></div>
-    <button class="btn quiet" type="button" id="delEntry">Delete entry</button>
+<div class="sheet-bg" id="curSheet" role="dialog" aria-modal="true" aria-labelledby="curTitle">
+  <div class="sheet choice">
+    <div class="sheet-head"><h2 id="curTitle"></h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
+    <button class="btn" type="button" id="curConvert">Convert my amounts</button>
+    <div class="small hint" id="curConvertHint" role="status"></div>
+    <button class="btn outline" type="button" id="curRelabel">Only change the symbol</button>
+    <div class="small hint" id="curRelabelHint"></div>
   </div>
 </div>
 
+<div class="toast-at" role="status"><div class="toast" id="toast" hidden><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
+
 <script>
-  const APP_VERSION = "1.11.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.12.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
@@ -570,26 +599,140 @@
     }
     const known = new Set(goals.map(g => g.id));
     tx = tx.map(t => { if (t.goalId !== undefined && !known.has(t.goalId)) { const { goalId, ...rest } = t; return rest; } return t; });
-    return { tx, goals, holdings: cleanHoldings(d.holdings), categories: cleanCategories(d.categories), currency: cleanCurrency(d.currency) };
+    return { tx, goals, holdings: cleanHoldings(d.holdings), categories: cleanCategories(d.categories), currency: cleanCurrency(d.currency), history: cleanHistory(d.history) };
+  }
+  // Entries that make sense, each with its own id. Anything else is left out, and counted by readData.
+  function cleanTx(list) {
+    const ids = new Set();
+    return list.filter(t => t && (t.type === "expense" || t.type === "saving") && Number.isFinite(t.amount) && t.amount > 0 && typeof t.date === "string" && t.date)
+      .map(t => {
+        let id = Number.isSafeInteger(t.id) ? t.id : uid();
+        while (ids.has(id)) id = uid();
+        ids.add(id);
+        return {
+          id, type: t.type, amount: t.amount,
+          category: t.type === "expense" ? String(t.category || "Other") : null,
+          note: typeof t.note === "string" ? t.note : "",
+          date: t.date,
+          ...(t.type === "saving" && Number.isSafeInteger(t.goalId) && { goalId: t.goalId }),
+        };
+      });
+  }
+  // One line a day of what holdings cost and were worth, kept in each currency: { date, sums: { MYR: [put in, worth] } }.
+  // "main" stands for the app's own currency.
+  function cleanHistory(list) {
+    const days = new Map();
+    (Array.isArray(list) ? list : []).forEach(x => {
+      if (!x || !(dayNum(x.date) > 0) || !x.sums || typeof x.sums !== "object") return;
+      const sums = {};
+      ["main", ...Object.keys(CURRENCIES)].forEach(c => { const v = x.sums[c]; if (Array.isArray(v) && v.length === 2 && v.every(n => Number.isFinite(n) && n >= 0)) sums[c] = v; });
+      days.set(x.date, { date: x.date, sums });
+    });
+    return [...days.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-4000);
+  }
+  // Reads saved data or a backup. Gives null if it is neither, or the clean data and how many items had to be left out.
+  function readData(raw) {
+    const d = raw && raw.data ? raw.data : raw;
+    if (!d || !Array.isArray(d.tx)) return null;
+    const tx = cleanTx(d.tx), clean = finish(d, tx);
+    const lost = (list, kept) => Array.isArray(list) ? list.length - kept.length : 0;
+    return { data: clean, lost: lost(d.tx, tx) + lost(d.goals, clean.goals) + lost(d.holdings, clean.holdings) };
   }
 
   // ---- Data ----
-  function load() {
+  const DAMAGED_KEY = "myMoney.damaged"; // the original text of anything that couldn't be read
+  let savedText = null;    // what this tab last read or wrote, to notice when another tab has saved
+  let otherSaves = 0;      // how many times another tab's data was picked up
+  let damaged = false;     // this start found something it couldn't read
+  let unsafe = false;      // and there was no room to keep a copy, so saving would destroy the only one
+  let saveFailed = false;
+
+  function setAside(text) {
+    damaged = true;
     try {
-      const d = JSON.parse(localStorage.getItem(STORE_KEY));
-      if (d && Array.isArray(d.tx)) return finish(d, d.tx);
-    } catch (e) {}
-    return { tx: [], goals: [], holdings: [], categories: [], currency: "USD" };
+      const old = localStorage.getItem(DAMAGED_KEY) || "";
+      if (!old.includes(text)) localStorage.setItem(DAMAGED_KEY, old ? old + "\n\n" + text : text);
+    } catch (e) { unsafe = true; }
   }
-  function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) {} }
+  function load() {
+    let text = null;
+    try { text = localStorage.getItem(STORE_KEY); } catch (e) {}
+    savedText = text;
+    if (text !== null) {
+      let r = null;
+      try { r = readData(JSON.parse(text)); } catch (e) {}
+      if (!r || r.lost) setAside(text);
+      if (r) return r.data;
+    }
+    return { tx: [], goals: [], holdings: [], categories: [], currency: "USD", history: [] };
+  }
   let data = load();
+
+  function save() {
+    stamp();
+    saveFailed = unsafe;
+    if (!unsafe) {
+      try {
+        const text = JSON.stringify(data);
+        localStorage.setItem(STORE_KEY, text);
+        savedText = text;
+      } catch (e) { saveFailed = true; }
+    }
+    troubleUi();
+    return !saveFailed;
+  }
+  // Picks up what another tab saved, so this one never writes over it with an older copy
+  function sync() {
+    let text = null;
+    try { text = localStorage.getItem(STORE_KEY); } catch (e) {}
+    if (saveFailed || text === null || text === savedText) return false;
+    data = load();
+    otherSaves++;
+    return true;
+  }
+  addEventListener("storage", e => { if (e.key === STORE_KEY && sync()) render(); });
+
+  // Every change goes through here: take in other tabs, change, save, redraw, and offer Undo
+  function change(fn, text, ms) {
+    sync();
+    const before = JSON.stringify(data), mark = otherSaves;
+    fn();
+    const ok = save();
+    render();
+    if (document.activeElement === document.body) refocus();
+    if (!ok) toast("Couldn't save on this device", "Back up", backUp, 15000);
+    else toast(text, "Undo", () => {
+      if (sync() || otherSaves !== mark) { render(); toast("Your data changed in another tab, so this can't be undone"); return; }
+      data = readData(JSON.parse(before)).data;
+      const undone = save();
+      render();
+      toast(undone ? "Undone" : "Couldn't save on this device");
+      refreshRates();
+    }, ms);
+  }
+
+  // Today's line in the history of what holdings are worth. Days the app isn't opened have no line.
+  const revalue = () => data.holdings.forEach(h => { if (h.type === FD) h.value = depositWorth(h, todayStr()); });
+  function stamp() {
+    revalue();
+    const day = todayStr(), sums = {}, cents = (n) => Math.round(n * 100) / 100;
+    data.holdings.filter(h => !unvalued(h)).forEach(h => {
+      const c = h.ticker ? "USD" : h.cur || "main", [put, worth] = sums[c] || [0, 0];
+      sums[c] = [cents(put + h.invested), cents(worth + h.value)];
+    });
+    const past = data.history.filter(x => x.date !== day), last = past[past.length - 1];
+    const any = Object.keys(sums).length > 0;
+    // Everything sold: one empty line marks the day, and no more after it
+    data.history = any || (last && Object.keys(last.sums).length) ? cleanHistory([...past, { date: day, sums }]) : past;
+  }
+  const needsStamp = () => !damaged && !saveFailed && data.holdings.some(h => !unvalued(h)) && !data.history.some(x => x.date === todayStr());
 
   // ---- Helpers ----
   const $ = (id) => document.getElementById(id);
   // "$" alone always means the app's own currency, so US dollars get "US$" when that is something else
   const symbolOf = (cur) => cur === "USD" && data.currency !== "USD" ? "US$" : CURRENCIES[cur];
   const money = (n, cur = data.currency) => symbolOf(cur) + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const todayStr = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  const todayStr = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-"); };
   const esc = (s) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   let viewYear = new Date().getFullYear();
@@ -597,7 +740,7 @@
   const monthKey = () => `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
 
   // ---- Render ----
-  const sum = (list, type) => list.reduce((a, t) => a + (t.type === type ? t.amount : 0), 0);
+  const sum = (list, type) => Math.round(list.reduce((a, t) => a + (t.type === type ? t.amount : 0), 0) * 100) / 100;
   // Big figures step down in size so long amounts still fit a phone
   const sizeOf = (text) => text.length > 15 ? "xlong" : text.length > 10 ? "long" : "";
   // One row: a name on the left, a figure on the right. Anything tappable is a real button.
@@ -612,7 +755,7 @@
     const label = new Date(viewYear, viewMonth, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
     document.querySelectorAll(".month .label").forEach(el => el.textContent = label);
     document.querySelectorAll(".cur").forEach(el => el.textContent = CURRENCIES[data.currency]);
-    data.holdings.forEach(h => { if (h.type === FD) h.value = depositWorth(h, todayStr()); });
+    revalue();
 
     const inMonth = data.tx.filter(t => t.date.startsWith(monthKey()));
     const spent = sum(inMonth, "expense");
@@ -640,6 +783,9 @@
     const deposits = newest(data.tx.filter(t => t.type === "saving"));
     $("savingsList").innerHTML = deposits.length ? deposits.map(t => txRow(t, true)).join("") : `<li class="empty">No deposits yet</li>`;
     renderSearch();
+    backupUi();
+    troubleUi();
+    curUi();
 
     // Settings
     $("currency").value = data.currency;
@@ -803,7 +949,7 @@
 
   const goalName = (t) => (data.goals.find(g => g.id === t.goalId) || {}).name;
   const titleOf = (t) => t.type === "expense" ? t.category : (goalName(t) || "Savings");
-  const savedOf = (g) => data.tx.reduce((a, t) => a + (t.type === "saving" && t.goalId === g.id ? t.amount : 0), 0);
+  const savedOf = (g) => sum(data.tx.filter(t => t.goalId === g.id), "saving");
   const pctOf = (g) => Math.round(Math.min(1, savedOf(g) / g.target) * 100);
   const signed = (n, cur) => (n < 0 ? "−" : "+") + money(Math.abs(n), cur);
   const daysAgo = (d) => {
@@ -975,13 +1121,80 @@
   $("allCats").addEventListener("click", () => { showAllCats = !showAllCats; render(); });
 
   // ---- Sheets ----
-  const closeBg = (id) => $(id).classList.remove("open");
+  let opener = null;   // what was tapped, so keyboard focus can go back there
+  let typed = false;   // something was typed in the open sheet and not saved yet
+  const behind = (on) => {
+    document.querySelectorAll("header, main, nav").forEach(el => el.inert = on);
+    document.body.classList.toggle("sheeted", on);
+  };
+  function openBg(id) {
+    opener = document.activeElement;
+    typed = false;
+    hideToast();
+    behind(true);
+    $(id).classList.add("open");
+    $(id).querySelector(".sheet").focus({ preventScroll: true });
+  }
+  // done: saved or deleted. Otherwise what was typed is still in the form, so offer to go back to it.
+  function closeBg(id, done) {
+    $(id).classList.remove("open");
+    behind(false);
+    refocus();
+    if (typed && !done) toast("Not saved", "Keep editing", () => { openBg(id); typed = true; });
+  }
+  // Back to what was tapped. Lists are redrawn after a change, so look for the same row again.
+  function refocus() {
+    const same = opener && ["tx", "goal", "hold"].filter(k => opener.dataset[k]).map(k => `[data-section]:not([hidden]) [data-${k}="${opener.dataset[k]}"]`)[0];
+    const back = opener && opener.isConnected && opener !== document.body ? opener : (same && document.querySelector(same)) || $("viewTitle");
+    back.focus({ preventScroll: true });
+  }
+  document.querySelectorAll(".sheet").forEach(el => { el.tabIndex = -1; });
+  $("viewTitle").tabIndex = -1;
+  ["addForm", "goalForm", "holdForm"].forEach(id => $(id).addEventListener("input", e => { if (e.target.id !== "hFind") typed = true; }));
   document.querySelectorAll(".sheet-bg").forEach(bg => bg.addEventListener("click", e => { if (e.target === bg || e.target.closest("[data-close]")) closeBg(bg.id); }));
   addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
     const open = document.querySelector(".sheet-bg.open");
     if (open) closeBg(open.id);
     else if (view === "search") show(beforeSearch);
+  });
+
+  // ---- Short messages ----
+  let toastTimer = 0, toastRun = null, toastMs = 0;
+  function hideToast() { clearTimeout(toastTimer); $("toast").hidden = true; toastRun = null; }
+  function toast(text, label, run, ms = 8000) {
+    hideToast();
+    toastRun = run || null;
+    toastMs = ms;
+    $("toastText").textContent = text;
+    $("toastBtn").textContent = label || "";
+    $("toastBtn").hidden = !run;
+    $("toast").hidden = false;
+    toastTimer = setTimeout(hideToast, ms);
+  }
+  $("toastBtn").addEventListener("click", () => { const run = toastRun; hideToast(); if (run) run(); if (document.activeElement === document.body) refocus(); });
+  // Stays while it is being pointed at or reached with the keyboard
+  ["mouseenter", "focusin"].forEach(n => $("toast").addEventListener(n, () => clearTimeout(toastTimer)));
+  ["mouseleave", "focusout"].forEach(n => $("toast").addEventListener(n, () => { clearTimeout(toastTimer); if (!$("toast").hidden) toastTimer = setTimeout(hideToast, toastMs); }));
+
+  // ---- Saving problems: stays at the top of every screen until solved ----
+  function troubleUi() {
+    const [text, ...acts] = unsafe ? ["Your saved data couldn't be read, and this device has no room to keep a copy of it. Nothing is saved until you download it.", ["get", "Download it"]]
+      : saveFailed ? ["Couldn't save on this device. Download a backup now, or your latest changes are lost when the app closes.", ["backup", "Download backup"], ["retry", "Try again"]]
+      : damaged ? ["Some saved data couldn't be read, so it isn't shown. The original is kept in Settings, under Backup. If you have a backup, you can restore it there.", ["settings", "Open Backup"], ["ok", "OK"]]
+      : [""];
+    $("trouble").hidden = !text;
+    if ($("troubleText").textContent === text) return;
+    $("troubleText").textContent = text;
+    $("troubleActs").innerHTML = acts.map(([id, name]) => `<button type="button" class="text-btn" data-act="${id}">${name}</button>`).join("");
+  }
+  $("troubleActs").addEventListener("click", async e => {
+    const act = e.target.dataset.act;
+    if (act === "backup") backUp();
+    if (act === "retry") toast(save() ? "Saved" : "Still couldn't save");
+    if (act === "settings") { show("settings"); $("setBackup").scrollIntoView({ block: "start" }); }
+    if (act === "ok") { damaged = false; troubleUi(); }
+    if (act === "get" && await saveFile(`my-money-unreadable-${todayStr()}.txt`, savedText)) { unsafe = false; save(); render(); }
   });
   // The big amount box grows with what is typed, so the symbol stays beside the number
   function fitAmount(el) {
@@ -994,7 +1207,45 @@
 
   // ---- Settings ----
   $("currency").innerHTML = Object.entries(CURRENCIES).map(([code, sym]) => `<option value="${code}">${code} (${sym})</option>`).join("");
-  $("currency").addEventListener("change", () => { data.currency = $("currency").value; save(); render(); refreshRates(); });
+  let nextCur = ""; // waiting for an answer in the sheet
+  $("currency").addEventListener("change", () => {
+    const to = $("currency").value;
+    if (!data.tx.length && !data.goals.length && !data.holdings.some(h => !h.ticker)) return switchCurrency(to, false);
+    $("currency").value = data.currency;
+    openBg("curSheet");
+    nextCur = to;
+    curUi();
+    refreshRates(true);
+  });
+  function curUi() {
+    if (!nextCur) return;
+    const from = data.currency, r = rateFor(from, nextCur);
+    const fig = (n) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+    $("curTitle").textContent = `Change ${from} to ${nextCur}`;
+    $("curConvert").disabled = !r;
+    $("curConvertHint").textContent = r ? `1,000 ${from} becomes ${fig(1000 * r)} ${nextCur}, at the rate from ${dateText({ date: rates.date }, true)}. Holdings stay in their own currency and are converted for the total.`
+      : blocked() || rateState === "fail" ? "Couldn't get the exchange rate. Check your connection and try again." : "Getting the exchange rate…";
+    $("curRelabelHint").textContent = `1,000 ${from} becomes 1,000 ${nextCur}. Choose this if the currency was wrong from the start.`;
+  }
+  function switchCurrency(to, convert) {
+    change(() => {
+      const from = data.currency, r = rateFor(from, to);
+      if (convert && r) {
+        const conv = (n) => Math.max(.01, Math.round(n * r * 100) / 100);
+        data.tx = data.tx.map(t => ({ ...t, amount: conv(t.amount) }));
+        data.goals = data.goals.map(g => ({ ...g, target: conv(g.target) }));
+        data.holdings = data.holdings.map(h => h.ticker || h.cur ? h : { ...h, cur: from });
+        data.history = data.history.map(({ date, sums: { main, ...sums } }) => {
+          if (main) sums[from] = main.map((n, i) => Math.round((n + (sums[from] || [0, 0])[i]) * 100) / 100);
+          return { date, sums };
+        });
+      }
+      data.currency = to;
+    }, convert ? `Amounts converted to ${to}` : `Currency is now ${to}`, 15000);
+    refreshRates();
+  }
+  $("curConvert").addEventListener("click", () => { const to = nextCur; closeBg("curSheet", true); switchCurrency(to, true); });
+  $("curRelabel").addEventListener("click", () => { const to = nextCur; closeBg("curSheet", true); switchCurrency(to, false); });
 
   const darkQuery = matchMedia("(prefers-color-scheme: dark)");
   let theme = "system";
@@ -1019,22 +1270,21 @@
       $("catMsg").textContent = "That category already exists or is blank.";
       return;
     }
-    data.categories = next;
-    save();
+    const name = next[next.length - 1];
     $("catForm").reset();
-    $("catMsg").textContent = "Added.";
-    render();
+    $("catMsg").textContent = "";
+    change(() => { data.categories = cleanCategories([...data.categories, name]); }, `Added ${name}`);
   });
   $("catList").addEventListener("click", e => {
     const btn = e.target.closest("[data-cat]");
     if (!btn) return;
-    const [name] = data.categories.splice(Number(btn.dataset.cat), 1);
-    save();
-    $("catMsg").textContent = `Removed ${name}. Entries already using it keep the name.`;
-    render();
+    const name = data.categories[Number(btn.dataset.cat)];
+    $("catMsg").textContent = "Entries already using a removed category keep its name.";
+    change(() => { data.categories = data.categories.filter(n => n !== name); }, `Removed ${name}`);
   });
 
-  // ---- Add form ----
+  // ---- Add or edit an entry ----
+  let editingTx = null;
   let formType = "expense";
 
   function setType(type) {
@@ -1052,71 +1302,72 @@
     `<label><input type="radio" name="${name}" value="${esc(String(value))}"${value === picked ? " checked" : ""}><span>${esc(text)}</span></label>`).join("");
   const pickedIn = (id) => ($(id).querySelector("input:checked") || { value: "" }).value;
 
-  function openSheet() {
+  function openSheet(t) {
+    editingTx = t ? t.id : null;
     $("addForm").reset();
-    $("catChips").innerHTML = chips("cat", [...CATEGORIES.filter(n => n !== "Other"), ...data.categories, "Other"].map(n => [n, n]), "Food");
-    $("goalChips").innerHTML = chips("goal", [...data.goals.map(g => [g.id, g.name]), ["", "No specific goal"]], data.goals.length ? data.goals[0].id : "");
-    setType(view === "goals" ? "saving" : "expense");
-    $("fDate").value = todayStr();
+    $("addTitle").textContent = t ? "Edit entry" : "Add entry";
+    const names = [...CATEGORIES.filter(n => n !== "Other"), ...data.categories, "Other"];
+    if (t && t.category && !names.includes(t.category)) names.push(t.category); // a category removed since
+    $("catChips").innerHTML = chips("cat", names.map(n => [n, n]), (t && t.category) || "Food");
+    $("goalChips").innerHTML = chips("goal", [...data.goals.map(g => [g.id, g.name]), ["", "No specific goal"]], t && t.type === "saving" ? t.goalId || "" : data.goals.length ? data.goals[0].id : "");
+    setType(t ? t.type : view === "goals" ? "saving" : "expense");
+    $("fAmount").value = t ? t.amount.toFixed(2) : "";
+    $("fNote").value = t ? t.note : "";
+    $("fDate").value = t ? t.date : todayStr();
+    $("delEntry").hidden = !t;
     fitAmount($("fAmount"));
-    $("addSheet").classList.add("open");
-    setTimeout(() => $("fAmount").focus(), 50);
+    openBg("addSheet");
+    $("addForm").scrollTop = 0;
+    // Editing doesn't open the keyboard: what needs fixing may not be the amount
+    if (!t) setTimeout(() => $("fAmount").focus(), 50);
   }
-  $("openAdd").addEventListener("click", openSheet);
+  $("openAdd").addEventListener("click", () => openSheet());
+  function openEntry(id) {
+    const t = data.tx.find(x => x.id === id);
+    if (t) openSheet(t);
+  }
+  const entryText = (t) => `${titleOf(t)} ${t.type === "expense" ? "−" : "+"}${money(t.amount)}${t.date === todayStr() ? "" : ", " + dateText(t, true)}`;
 
   $("addForm").addEventListener("submit", e => {
     e.preventDefault();
     const amount = Math.round(parseFloat($("fAmount").value) * 100) / 100;
     if (!(amount > 0)) return;
     const entry = {
-      id: uid(),
+      id: editingTx === null ? uid() : editingTx,
       type: formType,
       amount,
       category: formType === "expense" ? pickedIn("catChips") || "Other" : null,
       note: $("fNote").value.trim(),
       date: $("fDate").value,
     };
-    if (formType === "saving" && pickedIn("goalChips")) entry.goalId = Number(pickedIn("goalChips"));
-    data.tx.push(entry);
-    save();
-    // Jump to the month of the entry, on a screen that shows it
-    const [y, m] = $("fDate").value.split("-").map(Number);
-    viewYear = y; viewMonth = m - 1;
-    $("search").value = "";
-    piePick = "";
-    closeBg("addSheet");
-    render();
-    if (!(view === "activity" || (view === "goals" && formType === "saving"))) show("home");
+    const goalId = formType === "saving" ? Number(pickedIn("goalChips")) : 0;
+    if (editingTx === null) piePick = ""; // a picked slice could hide the new entry
+    closeBg("addSheet", true);
+    change(() => {
+      if (data.goals.some(g => g.id === goalId)) entry.goalId = goalId;
+      const i = data.tx.findIndex(t => t.id === entry.id);
+      if (i < 0) data.tx.push(entry);
+      else data.tx[i] = entry;
+    }, "Saved " + entryText({ ...entry, ...(goalId && { goalId }) }));
   });
-
-  // ---- One entry: details and delete ----
-  let openedEntry = null;
-  function openEntry(id) {
-    const t = data.tx.find(x => x.id === id);
-    if (!t) return;
-    openedEntry = id;
-    const isE = t.type === "expense";
-    const amt = (isE ? "−" : "+") + money(t.amount);
-    $("entryTitle").textContent = isE ? "Expense" : "Saving";
-    $("entryBody").innerHTML = `<div class="hero"><div class="num ${sizeOf(amt)}">${amt}</div></div>`
-      + [[isE ? "Category" : "Goal", isE ? t.category : goalName(t) || "No specific goal"], ["Date", dateText(t, true)], ["Note", t.note]]
-        .filter(([, v]) => v).map(([k, v]) => `<div class="detail"><span>${k}</span><span>${esc(v)}</span></div>`).join("");
-    disarm($("delEntry"), "Delete entry");
-    $("entrySheet").classList.add("open");
-  }
-  twoTap($("delEntry"), "Delete entry", () => {
-    data.tx = data.tx.filter(t => t.id !== openedEntry);
-    save();
-    closeBg("entrySheet");
-    render();
+  $("delEntry").addEventListener("click", () => {
+    const t = data.tx.find(x => x.id === editingTx);
+    closeBg("addSheet", true);
+    if (t) change(() => { data.tx = data.tx.filter(x => x.id !== t.id); }, "Deleted " + entryText(t));
   });
 
   // ---- Goals ----
   // A delete button that asks for a second tap, because dialogs are blocked in the viewer
-  function disarm(btn, text) { btn.dataset.armed = "0"; btn.textContent = text; }
+  let armTimer = 0;
+  function disarm(btn, text) { clearTimeout(armTimer); btn.dataset.armed = "0"; btn.textContent = text; }
   function twoTap(btn, text, run) {
     btn.addEventListener("click", () => {
-      if (btn.dataset.armed !== "1") { btn.dataset.armed = "1"; btn.textContent = "Tap again to delete"; return; }
+      if (btn.dataset.armed !== "1") {
+        btn.dataset.armed = "1";
+        btn.textContent = "Tap again to delete";
+        armTimer = setTimeout(() => disarm(btn, text), 5000);
+        return;
+      }
       disarm(btn, text);
       run();
     });
@@ -1132,7 +1383,7 @@
     $("gDeadline").value = g ? g.deadline : "";
     $("delGoal").hidden = !g;
     disarm($("delGoal"), "Delete goal");
-    $("goalSheet").classList.add("open");
+    openBg("goalSheet");
     fitAmount($("gAmount"));
     if (!g) setTimeout(() => $("gAmount").focus(), 50);
   }
@@ -1143,19 +1394,20 @@
     const target = Math.round(parseFloat($("gAmount").value) * 100) / 100;
     if (!name || !(target > 0)) return;
     const deadline = $("gDeadline").value || "";
-    const g = data.goals.find(x => x.id === editingGoal);
-    if (g) Object.assign(g, { name, target, deadline });
-    else data.goals.push({ id: uid(), name, target, deadline });
-    save();
-    closeBg("goalSheet");
-    render();
+    closeBg("goalSheet", true);
+    change(() => {
+      const g = data.goals.find(x => x.id === editingGoal);
+      if (g) Object.assign(g, { name, target, deadline });
+      else data.goals.push({ id: uid(), name, target, deadline });
+    }, "Saved " + name);
   });
   twoTap($("delGoal"), "Delete goal", () => {
-    data.goals = data.goals.filter(g => g.id !== editingGoal);
-    data.tx = data.tx.map(t => { if (t.goalId === editingGoal) { const { goalId, ...rest } = t; return rest; } return t; });
-    save();
-    closeBg("goalSheet");
-    render();
+    const g = data.goals.find(x => x.id === editingGoal);
+    closeBg("goalSheet", true);
+    change(() => {
+      data.goals = data.goals.filter(x => x.id !== editingGoal);
+      data.tx = data.tx.map(t => { if (t.goalId === editingGoal) { const { goalId, ...rest } = t; return rest; } return t; });
+    }, `Deleted ${g ? g.name : "goal"}. Its deposits are kept`, 15000);
   });
 
   // ---- Holdings ----
@@ -1240,7 +1492,7 @@
     syncHold();
     $("delHold").hidden = !h;
     disarm($("delHold"), "Delete holding");
-    $("holdSheet").classList.add("open");
+    openBg("holdSheet");
     $("holdForm").scrollTop = 0;
     if (!h) setTimeout(() => $(found ? "hUnits" : live() ? "hFind" : "hName").focus(), 50);
   }
@@ -1276,21 +1528,21 @@
       }
     }
     if (h && h.ticker !== next.ticker) delete priceErr[h.id];
-    if (h) data.holdings[data.holdings.indexOf(h)] = next;
-    else data.holdings.push(next);
-    save();
     $("holdSearch").value = "";
     findOnPage();
-    closeBg("holdSheet");
-    render();
+    closeBg("holdSheet", true);
+    change(() => {
+      const i = data.holdings.findIndex(x => x.id === next.id);
+      if (i < 0) data.holdings.push(next);
+      else data.holdings[i] = next;
+    }, "Saved " + name);
     if (next.ticker) refreshPrices();
     refreshRates();
   });
   twoTap($("delHold"), "Delete holding", () => {
-    data.holdings = data.holdings.filter(h => h.id !== editingHold);
-    save();
-    closeBg("holdSheet");
-    render();
+    const h = data.holdings.find(x => x.id === editingHold);
+    closeBg("holdSheet", true);
+    change(() => { data.holdings = data.holdings.filter(x => x.id !== editingHold); }, "Deleted " + (h ? h.name : "holding"), 15000);
   });
 
   // ---- Exchange rates (European Central Bank, through frankfurter.dev, no key) ----
@@ -1307,12 +1559,13 @@
     per.USD = 1;
     return { per, date: r.date, at: Number.isFinite(r.at) ? r.at : 0 };
   }
-  async function refreshRates() {
+  async function refreshRates(always) {
     const foreign = data.holdings.filter(isForeign);
-    if (blocked() || rateState === "busy" || !foreign.length) return;
-    if (foreign.every(hasRate) && Math.abs(Date.now() - rates.at) < RATES_MAX_AGE) return;
+    if (blocked() || rateState === "busy" || (!foreign.length && !always)) return;
+    if (rates && foreign.every(hasRate) && Math.abs(Date.now() - rates.at) < RATES_MAX_AGE) return;
     rateState = "busy";
     rateUi();
+    curUi();
     try {
       const r = await fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=" + Object.keys(CURRENCIES).filter(c => c !== "USD").join(","));
       if (!r.ok) throw new Error("rates");
@@ -1443,6 +1696,7 @@
     const b = e.target.closest("[data-pick]");
     if (!b) return;
     const x = foundBy[b.dataset.pick];
+    typed = true;
     $("hFind").value = "";
     findInSheet();
     fillFound(x);
@@ -1471,6 +1725,7 @@
       const q = await finnhub("quote", { symbol: t });
       res[t] = typeof q === "string" || q.c > 0 ? q : "none";
     }));
+    sync(); // another tab may have saved while the prices were on their way
     data.holdings.forEach(h => {
       const r = h.ticker && res[h.ticker];
       if (!r) return;
@@ -1550,25 +1805,66 @@
   const entries = (n) => n + (n === 1 ? " entry" : " entries");
   const say = (msg) => { $("backupMsg").textContent = msg; };
 
-  $("exportFile").addEventListener("click", async () => {
-    const filename = `my-money-backup-${todayStr()}.json`;
-    $("backupText").hidden = true;
+  // Saves a text file on the device. False if that didn't work.
+  async function saveFile(filename, text) {
     try {
       if (inViewer) {
-        await viewerDownloads.save({ filename, data: backupJson() });
+        await viewerDownloads.save({ filename, data: text });
       } else {
         const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([backupJson()], { type: "application/json" }));
+        a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
         a.download = filename;
         document.body.appendChild(a);
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       }
-      say(`Backup of ${entries(data.tx.length)} created: ${filename}`);
-    } catch (e) {
-      say("The file wasn't saved. You can copy the backup as text instead.");
-    }
+      return true;
+    } catch (e) { return false; }
+  }
+  async function backUp() {
+    const filename = `my-money-backup-${todayStr()}.json`;
+    $("backupText").hidden = true;
+    const ok = await saveFile(filename, backupJson());
+    if (ok) backedUp();
+    say(ok ? `Backup of ${entries(data.tx.length)} created: ${filename}` : "The file wasn't saved. You can copy the backup as text instead.");
+    if (view !== "settings") toast(ok ? "Backup file created" : "The file wasn't saved. Try Settings, Backup");
+  }
+  $("exportFile").addEventListener("click", backUp);
+
+  // When the last backup was made, on this device only
+  const BACKUP_KEY = "myMoney.lastBackup";
+  let lastBackup = { at: 0, later: 0 };
+  try {
+    const b = JSON.parse(localStorage.getItem(BACKUP_KEY));
+    if (b) lastBackup = { at: Number(b.at) || 0, later: Number(b.later) || 0 };
+  } catch (e) {}
+  function keepBackupNote(note) {
+    lastBackup = note;
+    try { localStorage.setItem(BACKUP_KEY, JSON.stringify(note)); } catch (e) {}
+    backupUi();
+  }
+  const backedUp = () => keepBackupNote({ at: Date.now(), later: 0 });
+  function backupUi() {
+    const days = Math.floor((Date.now() - lastBackup.at) / 864e5);
+    const ago = days < 1 ? "today" : days === 1 ? "yesterday" : days + " days ago";
+    const items = data.tx.length + data.goals.length + data.holdings.length;
+    $("backupDue").hidden = inViewer || items < 5 || Date.now() < lastBackup.later || (lastBackup.at > 0 && days < 30);
+    $("backupDueText").textContent = lastBackup.at ? `Last backup ${ago}. Save a new one so you don't lose anything since.` : "Your entries are only on this device. Save a backup so you can't lose them.";
+    $("lastBackup").textContent = lastBackup.at ? `Last backup ${ago}.` : "";
+    let kept = false;
+    try { kept = !!localStorage.getItem(DAMAGED_KEY); } catch (e) {}
+    $("damagedBox").hidden = !kept;
+  }
+  $("backupNow").addEventListener("click", backUp);
+  $("backupLater").addEventListener("click", () => keepBackupNote({ ...lastBackup, later: Date.now() + 7 * 864e5 }));
+  $("damagedGet").addEventListener("click", async () => {
+    const ok = await saveFile(`my-money-unreadable-${todayStr()}.txt`, localStorage.getItem(DAMAGED_KEY) || "");
+    say(ok ? "File created." : "The file wasn't saved.");
+  });
+  twoTap($("damagedDel"), "Delete the unreadable copy", () => {
+    try { localStorage.removeItem(DAMAGED_KEY); } catch (e) {}
+    backupUi();
   });
 
   $("exportText").addEventListener("click", async () => {
@@ -1577,6 +1873,7 @@
     box.hidden = false;
     try {
       await navigator.clipboard.writeText(box.value);
+      backedUp();
       say("Copied. Paste it somewhere safe, such as a note or an email to yourself.");
     } catch (e) {
       box.focus();
@@ -1585,36 +1882,12 @@
     }
   });
 
-  // Returns clean data, or null if the text isn't a valid backup.
+  // Gives the clean data and how much was left out, or null if the text isn't a backup
   function parseBackup(text) {
     try {
-      const raw = JSON.parse(text);
-      const d = raw && raw.data ? raw.data : raw;
-      if (!d || !Array.isArray(d.tx)) return null;
-      const ids = new Set();
-      let nextId = Date.now();
-      const tx = d.tx.map(t => {
-        const ok = t && (t.type === "expense" || t.type === "saving")
-          && Number.isFinite(t.amount) && t.amount > 0
-          && typeof t.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(t.date);
-        if (!ok) throw new Error("bad entry");
-        let id = Number.isSafeInteger(t.id) ? t.id : nextId++;
-        while (ids.has(id)) id = nextId++;
-        ids.add(id);
-        return {
-          id,
-          type: t.type,
-          amount: t.amount,
-          category: t.type === "expense" ? String(t.category || "Other") : null,
-          note: typeof t.note === "string" ? t.note : "",
-          date: t.date,
-          ...(Number.isSafeInteger(t.goalId) && { goalId: t.goalId }),
-        };
-      });
-      return finish(d, tx);
-    } catch (e) {
-      return null;
-    }
+      const r = readData(JSON.parse(text));
+      return r && (r.data.tx.length || !r.lost) ? r : null;
+    } catch (e) { return null; }
   }
 
   // Restoring takes two taps: the first checks the backup, the second replaces the data.
@@ -1625,12 +1898,11 @@
     $("restoreBtn").textContent = "Check backup";
     $("restoreBtn").classList.remove("danger");
   }
-  function closeRestore() { $("restoreSheet").classList.remove("open"); }
 
   $("openRestore").addEventListener("click", () => {
     $("restoreForm").reset();
     resetRestore();
-    $("restoreSheet").classList.add("open");
+    openBg("restoreSheet");
   });
   $("rText").addEventListener("input", resetRestore);
   $("rFile").addEventListener("change", async () => {
@@ -1652,17 +1924,21 @@
         $("restoreMsg").textContent = "That isn't a valid My Money backup. Nothing was changed.";
         return;
       }
-      $("restoreMsg").textContent = `Backup has ${entries(pendingRestore.tx.length)}. Restoring replaces the ${entries(data.tx.length)}, goals and holdings on this device.`;
+      const count = (d) => [entries(d.tx.length), d.goals.length + (d.goals.length === 1 ? " goal" : " goals"), d.holdings.length + (d.holdings.length === 1 ? " holding" : " holdings")].join(", ");
+      const { data: next, lost } = pendingRestore;
+      $("restoreMsg").textContent = `In the backup: ${count(next)}.${lost ? ` ${lost} more couldn't be read and would be left out.` : ""} Restoring replaces what is on this device: ${count(data)}.`;
       $("restoreBtn").textContent = "Replace my data";
       $("restoreBtn").classList.add("danger");
       return;
     }
-    data = pendingRestore;
-    save();
-    say(`Restored ${entries(data.tx.length)}.`);
+    const next = pendingRestore.data;
+    damaged = false;
+    say("");
     $("backupText").hidden = true;
-    closeRestore();
-    render();
+    closeBg("restoreSheet", true);
+    change(() => { data = next; }, `Restored ${entries(next.tx.length)}`, 20000);
+    refreshPrices();
+    refreshRates();
   });
 
   // ---- Month navigation ----
@@ -1678,8 +1954,23 @@
   applyTheme();
   show("home");
   render();
+  if (needsStamp()) save();
   refreshPrices();
   refreshRates();
+
+  // Back in the app: take in what another tab saved, and a new day or month if one has started
+  let today = todayStr();
+  function wake() {
+    if (document.hidden) return;
+    const fresh = sync(), now = todayStr();
+    if (!fresh && now === today) return;
+    if (now !== today && monthKey() === today.slice(0, 7)) { viewYear = Number(now.slice(0, 4)); viewMonth = Number(now.slice(5, 7)) - 1; }
+    today = now;
+    if (needsStamp()) save();
+    render();
+  }
+  document.addEventListener("visibilitychange", wake);
+  ["focus", "pageshow"].forEach(n => addEventListener(n, wake));
 
   // ---- Install and offline (only when the app runs from its own website, e.g. GitHub Pages) ----
   if (!blocked() && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
