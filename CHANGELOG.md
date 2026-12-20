@@ -2,6 +2,16 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.13.0
+- Repeating bills, weekly, monthly or yearly. Home shows what is overdue or due in the next 7 days. Mark paid adds the bill to your spending and moves it to its next date, with Undo
+- A Bills page lists every bill and what they come to in an average month. Open a bill to change it, pay it early, skip it once or delete it
+- A new expense can be set to repeat, which also makes it a bill
+- A bill due on the 31st moves to the last day in shorter months, then back to the 31st
+- Add entry shows up to four things you entered at least twice in the last 90 days. Tap one to fill in its amount, category or goal, and note
+- Home compares spending with the same day last month, or a past month with the one before. It stays hidden until there is a full enough month to compare with
+- On short screens the Save button of an entry stays in view
+- Bills are part of backups, search and currency conversion. Older saved data and backups still open
+
 ## 1.12.0
 - Tap any entry to edit it: amount, category or goal, note, date. Every add, edit and delete shows a short message with Undo, also for goals, holdings, categories, the main currency and a restore
 - After adding an entry the app stays on the screen you were on

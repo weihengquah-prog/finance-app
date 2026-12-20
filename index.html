@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="nunito.woff2" as="font" type="font/woff2" crossorigin>
 <title>My Money</title>
-<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category and savings deposits, see the month's spending as one big number and as a pie chart by category, top categories, progress toward several savings goals, and investments with gain or loss: stocks and ETFs, fixed deposits with interest and maturity date, and bank savings. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
+<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category and savings deposits, with one tap for things bought often, keep track of repeating bills and what is due this week, see the month's spending as one big number compared with the month before and as a pie chart by category, top categories, progress toward several savings goals, and investments with gain or loss: stocks and ETFs, fixed deposits with interest and maturity date, and bank savings. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
 <style>
   /* Nunito (SIL Open Font License, see nunito-OFL.txt), stored with the app so it works offline */
   @font-face {
@@ -139,6 +139,12 @@
   .item .share { color: var(--muted); font-size: 13px; margin-right: 12px; }
   .empty { color: var(--muted); padding: 8px 0; }
   .card.empty { padding: 16px 20px; }
+  .bill { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); }
+  .bill:first-child, .bill > .item { border-top: 0; }
+  .bill > .item { flex: 1; min-width: 0; }
+  .pay { min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--chip); color: var(--on-chip); font-size: 14px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+  .pay:active { opacity: .8; }
+  .bill .s.loss { color: var(--loss); }
   .more { display: block; width: 100%; min-height: 44px; margin-bottom: -8px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--save); }
 
   .goal { display: block; width: 100%; }
@@ -208,6 +214,11 @@
   .chips span { display: block; padding: 10px 16px; border-radius: 20px; background: var(--surface); font-size: 14px; overflow-wrap: anywhere; }
   .chips input:checked + span { background: var(--chip); color: var(--on-chip); font-weight: 600; }
   .chips input:focus-visible + span { outline: 2px solid var(--fill); outline-offset: 2px; }
+  .quick { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+  .quick button { display: flex; gap: 6px; min-height: 40px; max-width: 100%; align-items: center; padding: 0 14px; border-radius: 20px; background: var(--surface); font-size: 14px; }
+  .quick button:hover { background: var(--press); }
+  .quick span { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .quick b { font-weight: 400; color: var(--muted); }
   .terms { margin: 12px 0; }
   .sheet .searchbar { margin: 0; }
   .found { margin: 4px 16px 0; }
@@ -231,6 +242,9 @@
   .alert .text-btn { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
   .acts { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0 -8px -8px; }
   .choice .btn { margin-top: 20px; }
+  /* Save stays in reach on short screens */
+  #addForm .btn[type="submit"] { position: sticky; bottom: calc(4px + env(safe-area-inset-bottom)); box-shadow: 0 0 0 8px var(--bg); }
+  .pair { display: flex; gap: 8px; }
   .choice .btn:disabled { opacity: .45; cursor: default; }
 
   /* A short message after each change, with Undo */
@@ -286,12 +300,18 @@
     <div class="hero">
       <div class="num" id="spentMonth">0</div>
       <div class="small">Spent this month</div>
+      <div class="small" id="pace"></div>
       <div class="tag" id="savedMonth">0</div>
     </div>
     <div class="card" id="backupDue" hidden>
       <div id="backupDueText"></div>
       <div class="acts"><button type="button" class="text-btn" id="backupNow">Back up now</button><button type="button" class="text-btn" id="backupLater">Not now</button></div>
     </div>
+    <div class="card" id="billCard" hidden>
+      <div class="card-head"><h2>Bills due</h2><button type="button" class="text-btn" data-goto="bills">All bills</button></div>
+      <ul id="billDue"></ul>
+    </div>
+    <button type="button" class="card goal" data-goto="bills" id="billSlot"></button>
     <button type="button" class="card goal" data-goto="goals" id="goalSlot"></button>
     <div class="card" id="catCard">
       <h2>Top categories</h2>
@@ -355,6 +375,14 @@
     </div>
     <div class="small note" id="rateMsg" role="status"></div>
     <p class="small note">This page only shows your own numbers. It is not financial advice.</p>
+  </section>
+
+  <section data-section="bills" hidden>
+    <div class="hero" id="billHero"></div>
+    <div class="card" id="dueCard"><h2>Due in the next 7 days</h2><ul id="dueList"></ul></div>
+    <div class="card" id="laterCard"><h2>Later</h2><ul id="laterList"></ul></div>
+    <button class="btn outline add" type="button" id="newBill">Add bill</button>
+    <p class="small note">Mark paid adds the bill to your spending and moves it to its next date. Nothing is paid for you.</p>
   </section>
 
   <section data-section="search" hidden>
@@ -424,6 +452,7 @@
   <button type="button" class="tab plus" id="openAdd" aria-label="Add entry"><span class="dot"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span><span class="tab-text">Add entry</span></button>
   <button type="button" class="tab" data-view="goals"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h8l1 2h6v9h-7l-1-2H5"/></svg><span>Goals</span></button>
   <button type="button" class="tab" data-view="invest"><svg class="ic open" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Invest</span></button>
+  <button type="button" class="tab wide" data-view="bills"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M4 10h16"/></svg><span>Bills</span></button>
   <button type="button" class="tab wide" data-view="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9"/><path d="M19 7h1"/><circle cx="16" cy="7" r="2.5"/><path d="M4 17h1"/><path d="M11 17h9"/><circle cx="8" cy="17" r="2.5"/></svg><span>Settings</span></button>
 </nav>
 
@@ -434,6 +463,7 @@
       <button type="button" data-type="expense" class="on">Expense</button>
       <button type="button" data-type="saving">Saving</button>
     </div>
+    <div class="quick" id="quick" role="group" aria-label="Fill in something you add often" hidden></div>
     <div class="amount">
       <div class="in"><span class="cur"></span><input id="fAmount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required></div>
       <label for="fAmount">Amount</label>
@@ -442,6 +472,7 @@
     <fieldset id="goalWrap"><legend>Goal</legend><div class="chips" id="goalChips"></div></fieldset>
     <div class="field"><label for="fNote">Note</label><input id="fNote" type="text" maxlength="60" placeholder="Optional"></div>
     <div class="field"><label for="fDate">Date</label><input id="fDate" type="date" max="9999-12-31" required></div>
+    <div class="field" id="repeatWrap"><label for="fRepeat">Repeats</label><select id="fRepeat"></select></div>
     <button class="btn" type="submit">Save entry</button>
     <button class="btn quiet" type="button" id="delEntry" hidden>Delete entry</button>
   </form>
@@ -458,6 +489,26 @@
     <div class="field"><label for="gDeadline">Finish by (optional)</label><input id="gDeadline" type="date" max="9999-12-31"></div>
     <button class="btn" type="submit">Save goal</button>
     <button class="btn quiet" type="button" id="delGoal" hidden>Delete goal</button>
+  </form>
+</div>
+
+<div class="sheet-bg" id="billSheet" role="dialog" aria-modal="true" aria-labelledby="billTitle">
+  <form class="sheet" id="billForm">
+    <div class="sheet-head"><h2 id="billTitle">Add bill</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
+    <div class="amount">
+      <div class="in"><span class="cur"></span><input id="bAmount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required></div>
+      <label for="bAmount">Amount each time</label>
+    </div>
+    <div class="field"><label for="bName">Name</label><input id="bName" type="text" maxlength="40" placeholder="e.g. Rent" required></div>
+    <div class="field"><label for="bCat">Category</label><select id="bCat"></select></div>
+    <div class="field"><label for="bEvery">Repeats</label><select id="bEvery"></select></div>
+    <div class="field"><label for="bNext">Next due</label><input id="bNext" type="date" max="2999-12-31" required></div>
+    <button class="btn" type="submit">Save bill</button>
+    <div class="pair" id="billActs" hidden>
+      <button class="btn outline" type="button" id="payBill">Mark paid</button>
+      <button class="btn outline" type="button" id="skipBill">Skip this time</button>
+    </div>
+    <button class="btn quiet" type="button" id="delBill" hidden>Delete bill</button>
   </form>
 </div>
 
@@ -521,7 +572,7 @@
 <div class="toast-at" role="status"><div class="toast" id="toast" hidden><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
 
 <script>
-  const APP_VERSION = "1.12.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.13.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
@@ -589,6 +640,20 @@
         return { id, name: h.name.trim().slice(0, 30), type: HOLD_TYPES.includes(h.type) ? h.type : "Other", invested: h.invested, value: h.value, updated: typeof h.updated === "string" && DATE_RE.test(h.updated) ? h.updated : "", ...(!liveFields(h).ticker && typeof h.cur === "string" && cleanCurrency(h.cur) === h.cur && { cur: h.cur }), ...(h.type === FD ? depositFields(h) : liveFields(h)) };
       });
   }
+  // Repeating bills. "day" is the day of the month it belongs to, so a bill due on the 31st goes back to the 31st after February.
+  const EVERY = { week: "Every week", month: "Every month", year: "Every year" };
+  const dayOf = (d) => Number(d.slice(8));
+  function cleanBills(list) {
+    const ids = new Set();
+    return (Array.isArray(list) ? list : [])
+      .filter(b => b && typeof b.name === "string" && b.name.trim() && Number.isFinite(b.amount) && b.amount > 0 && Object.prototype.hasOwnProperty.call(EVERY, b.every) && Number.isFinite(dayNum(b.next)))
+      .map(b => {
+        let id = Number.isSafeInteger(b.id) ? b.id : uid();
+        while (ids.has(id)) id = uid();
+        ids.add(id);
+        return { id, name: b.name.trim().slice(0, 40), amount: b.amount, category: String(b.category || "Other"), every: b.every, next: b.next, day: Number.isInteger(b.day) && b.day >= dayOf(b.next) && b.day <= 31 ? b.day : dayOf(b.next) };
+      });
+  }
   // Builds the clean data object. Older data had one number, "goal": it becomes the first goal.
   function finish(d, tx) {
     let goals = cleanGoals(d.goals);
@@ -599,7 +664,7 @@
     }
     const known = new Set(goals.map(g => g.id));
     tx = tx.map(t => { if (t.goalId !== undefined && !known.has(t.goalId)) { const { goalId, ...rest } = t; return rest; } return t; });
-    return { tx, goals, holdings: cleanHoldings(d.holdings), categories: cleanCategories(d.categories), currency: cleanCurrency(d.currency), history: cleanHistory(d.history) };
+    return { tx, goals, holdings: cleanHoldings(d.holdings), bills: cleanBills(d.bills), categories: cleanCategories(d.categories), currency: cleanCurrency(d.currency), history: cleanHistory(d.history) };
   }
   // Entries that make sense, each with its own id. Anything else is left out, and counted by readData.
   function cleanTx(list) {
@@ -636,7 +701,7 @@
     if (!d || !Array.isArray(d.tx)) return null;
     const tx = cleanTx(d.tx), clean = finish(d, tx);
     const lost = (list, kept) => Array.isArray(list) ? list.length - kept.length : 0;
-    return { data: clean, lost: lost(d.tx, tx) + lost(d.goals, clean.goals) + lost(d.holdings, clean.holdings) };
+    return { data: clean, lost: lost(d.tx, tx) + lost(d.goals, clean.goals) + lost(d.holdings, clean.holdings) + lost(d.bills, clean.bills) };
   }
 
   // ---- Data ----
@@ -664,7 +729,7 @@
       if (!r || r.lost) setAside(text);
       if (r) return r.data;
     }
-    return { tx: [], goals: [], holdings: [], categories: [], currency: "USD", history: [] };
+    return { tx: [], goals: [], holdings: [], bills: [], categories: [], currency: "USD", history: [] };
   }
   let data = load();
 
@@ -763,6 +828,8 @@
     $("spentMonth").className = "num " + sizeOf(money(spent));
     $("savedMonth").textContent = money(sum(inMonth, "saving")) + " saved";
     renderSavings();
+    paceUi();
+    renderBills();
     renderInvest();
 
     // Category breakdown (no prototype, so any category name is safe as a key)
@@ -795,6 +862,58 @@
       : `<div class="small">Add your own on top of the built-in ones.</div>`;
   }
 
+  // How this month compares with the one before. The current month is compared up to the same day, a past one as a whole.
+  // Says nothing when you weren't using the app yet for most of the month before: that would look like a jump in spending.
+  function paceUi() {
+    const now = todayStr(), cur = monthKey() === now.slice(0, 7);
+    const prev = addMonths(monthKey() + "-01", -1);
+    const all = data.tx.filter(t => t.type === "expense");
+    const known = all.some(t => t.date <= prev.slice(0, 8) + "07");
+    let text = "";
+    if (known && monthKey() <= now.slice(0, 7)) {
+      const upTo = (key, day) => sum(all.filter(t => t.date.startsWith(key) && t.date <= key + day), "expense");
+      const day = cur ? now.slice(7) : "-31";
+      const mine = upTo(monthKey(), day), then = upTo(prev.slice(0, 7), day);
+      const diff = Math.round((mine - then) * 100) / 100;
+      const than = cur ? "this time last month" : new Date(prev + "T00:00").toLocaleDateString(undefined, { month: "long" });
+      if (mine || then) text = diff ? `${money(Math.abs(diff))} ${diff < 0 ? "less" : "more"} than ${than}` : `Same as ${than}`;
+    }
+    $("pace").textContent = text;
+  }
+
+  // ---- Repeating bills ----
+  const SOON = 7;
+  const daysTo = (d) => dayNum(d) - dayNum(todayStr());
+  const byDue = (a, b) => a.next.localeCompare(b.next) || a.id - b.id;
+  const nextDue = (b) => b.every === "week" ? new Date(Date.parse(b.next) + 7 * 864e5).toISOString().slice(0, 10) : addMonths(b.next, b.every === "year" ? 12 : 1, b.day);
+  const sameYear = (d) => d.slice(0, 4) === todayStr().slice(0, 4);
+  function dueText(d) {
+    const n = daysTo(d);
+    return n === 0 ? "due today" : n === 1 ? "due tomorrow" : n === -1 ? "was due yesterday" : n > 1 && n <= SOON ? `due in ${n} days` : `${n < 0 ? "was due" : "due"} ${dateText({ date: d }, !sameYear(d))}`;
+  }
+  const dueRow = (b) => `
+    <li class="bill"><button type="button" class="item" data-bill="${b.id}"><span class="info"><span class="t">${esc(b.name)}</span><span class="s${daysTo(b.next) < 0 ? " loss" : ""}">${money(b.amount)} · ${esc(dueText(b.next))}</span></span></button>
+      <button type="button" class="pay" data-pay="${b.id}" aria-label="Mark ${esc(b.name)} paid">Mark paid</button></li>`;
+  const laterRow = (b) => row({ title: b.name, sub: `${EVERY[b.every]} · ${dueText(b.next)}`, val: money(b.amount), attr: `data-bill="${b.id}"` });
+  function renderBills() {
+    const all = [...data.bills].sort(byDue);
+    const due = all.filter(b => daysTo(b.next) <= SOON), later = all.filter(b => daysTo(b.next) > SOON);
+    $("billCard").hidden = !due.length;
+    $("billDue").innerHTML = due.slice(0, 4).map(dueRow).join("") + (due.length > 4 ? `<li class="empty small">${due.length - 4} more in All bills</li>` : "");
+    $("billSlot").hidden = !!due.length;
+    $("billSlot").innerHTML = all.length
+      ? `<span class="top"><span class="name">Bills</span><span class="of">Nothing due this week</span></span><span class="small">Next: ${esc(all[0].name)}, ${dateText({ date: all[0].next }, !sameYear(all[0].next))}</span>`
+      : `<span class="top"><span class="name">Repeating bills</span><span class="of">Add your first one</span></span>`;
+    const month = all.reduce((a, b) => a + b.amount * { week: 52 / 12, month: 1, year: 1 / 12 }[b.every], 0);
+    $("billHero").innerHTML = `
+      <div class="num ${sizeOf(money(month))}">${money(month)}</div>
+      <div class="small">${all.length ? "Bills in an average month" : "Add rent, phone or subscriptions to see what is due and what they cost a month"}</div>`;
+    $("dueCard").hidden = !due.length;
+    $("dueList").innerHTML = due.map(dueRow).join("");
+    $("laterCard").hidden = !later.length;
+    $("laterList").innerHTML = later.map(laterRow).join("");
+  }
+
   // ---- Search ----
   // Every word typed has to appear somewhere in the fields, in any order
   const matches = (q, fields) => {
@@ -810,6 +929,7 @@
     { title: "Activity", sub: "Every entry, by day", words: "transactions history pie chart breakdown", goto: "activity" },
     { title: "Goals", sub: "Savings goals and deposits", words: "target", goto: "goals" },
     { title: "Investments", sub: "Holdings and gain or loss", words: "stocks shares funds etf fixed deposit bank savings", goto: "invest" },
+    { title: "Bills", sub: "What is due, and repeating bills", words: "subscriptions rent monthly weekly yearly", goto: "bills" },
     { title: "Currency and theme", sub: "Settings", words: "display dark light mode symbol exchange rate conversion", goto: "settings", at: "setDisplay" },
     { title: "Your categories", sub: "Settings", words: "custom", goto: "settings", at: "setCats" },
     { title: "Live prices", sub: "Settings", words: "finnhub key ticker", goto: "settings", at: "setLive" },
@@ -826,14 +946,16 @@
     const tx = findTx(q);
     const goals = data.goals.filter(g => matches(q, [g.name, "goal", ...nums(g.target)]));
     const holds = findHold(q);
+    const bills = [...data.bills].sort(byDue).filter(b => matches(q, [b.name, b.category, "repeating bill", EVERY[b.every], ...nums(b.amount)]));
     const pages = PAGES.filter(p => matches(q, [p.title, p.sub, p.words]));
-    const n = tx.length + goals.length + holds.length + pages.length;
+    const n = tx.length + goals.length + holds.length + bills.length + pages.length;
     $("findMsg").textContent = n ? `${n} ${n === 1 ? "result" : "results"}` : `Nothing matches “${q}”`;
     const group = (name, rows, extra = "") => rows.length ? `<div class="card"><h2>${name}</h2><ul>${rows.join("")}</ul>${extra}</div>` : "";
     $("findResults").innerHTML =
       group("Entries", tx.slice(0, MAX_FOUND).map(t => txRow(t, true)), tx.length > MAX_FOUND ? `<button type="button" class="more" id="allFound">Show all ${tx.length} in Activity</button>` : "")
       + group("Goals", goals.map(g => row({ title: g.name, val: `${money(savedOf(g))} of ${money(g.target)}`, attr: `data-goal="${g.id}"` })))
       + group("Holdings", holds.map(holdRow))
+      + group("Bills", bills.map(laterRow))
       + group("Pages and settings", pages.map(p => row({ title: p.title, sub: p.sub, attr: `data-goto="${p.goto}"${p.at ? ` data-at="${p.at}"` : ""}` })));
   }
 
@@ -1070,7 +1192,7 @@
   }
 
   // ---- Screens and tabs ----
-  const TITLES = { home: "My Money", activity: "Activity", goals: "Goals", invest: "Investments", search: "Search", settings: "Settings" };
+  const TITLES = { home: "My Money", activity: "Activity", goals: "Goals", invest: "Investments", bills: "Bills", search: "Search", settings: "Settings" };
   let view = "home";
   let beforeSearch = "home";
   function show(next) {
@@ -1144,13 +1266,13 @@
   }
   // Back to what was tapped. Lists are redrawn after a change, so look for the same row again.
   function refocus() {
-    const same = opener && ["tx", "goal", "hold"].filter(k => opener.dataset[k]).map(k => `[data-section]:not([hidden]) [data-${k}="${opener.dataset[k]}"]`)[0];
+    const same = opener && ["tx", "goal", "hold", "bill"].filter(k => opener.dataset[k]).map(k => `[data-section]:not([hidden]) [data-${k}="${opener.dataset[k]}"]`)[0];
     const back = opener && opener.isConnected && opener !== document.body ? opener : (same && document.querySelector(same)) || $("viewTitle");
     back.focus({ preventScroll: true });
   }
   document.querySelectorAll(".sheet").forEach(el => { el.tabIndex = -1; });
   $("viewTitle").tabIndex = -1;
-  ["addForm", "goalForm", "holdForm"].forEach(id => $(id).addEventListener("input", e => { if (e.target.id !== "hFind") typed = true; }));
+  ["addForm", "goalForm", "holdForm", "billForm"].forEach(id => $(id).addEventListener("input", e => { if (e.target.id !== "hFind") typed = true; }));
   document.querySelectorAll(".sheet-bg").forEach(bg => bg.addEventListener("click", e => { if (e.target === bg || e.target.closest("[data-close]")) closeBg(bg.id); }));
   addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
@@ -1203,14 +1325,14 @@
     el.style.width = n + 0.5 + "ch";
     el.parentNode.classList.toggle("long", n > 8);
   }
-  ["fAmount", "gAmount"].forEach(id => $(id).addEventListener("input", () => fitAmount($(id))));
+  ["fAmount", "gAmount", "bAmount"].forEach(id => $(id).addEventListener("input", () => fitAmount($(id))));
 
   // ---- Settings ----
   $("currency").innerHTML = Object.entries(CURRENCIES).map(([code, sym]) => `<option value="${code}">${code} (${sym})</option>`).join("");
   let nextCur = ""; // waiting for an answer in the sheet
   $("currency").addEventListener("change", () => {
     const to = $("currency").value;
-    if (!data.tx.length && !data.goals.length && !data.holdings.some(h => !h.ticker)) return switchCurrency(to, false);
+    if (!data.tx.length && !data.goals.length && !data.bills.length && !data.holdings.some(h => !h.ticker)) return switchCurrency(to, false);
     $("currency").value = data.currency;
     openBg("curSheet");
     nextCur = to;
@@ -1234,6 +1356,7 @@
         const conv = (n) => Math.max(.01, Math.round(n * r * 100) / 100);
         data.tx = data.tx.map(t => ({ ...t, amount: conv(t.amount) }));
         data.goals = data.goals.map(g => ({ ...g, target: conv(g.target) }));
+        data.bills = data.bills.map(b => ({ ...b, amount: conv(b.amount) }));
         data.holdings = data.holdings.map(h => h.ticker || h.cur ? h : { ...h, cur: from });
         data.history = data.history.map(({ date, sums: { main, ...sums } }) => {
           if (main) sums[from] = main.map((n, i) => Math.round((n + (sums[from] || [0, 0])[i]) * 100) / 100);
@@ -1295,6 +1418,8 @@
     });
     $("catWrap").hidden = type !== "expense";
     $("goalWrap").hidden = type !== "saving";
+    $("repeatWrap").hidden = type !== "expense" || editingTx !== null;
+    quickUi();
   }
   document.querySelectorAll("#addForm .toggle button").forEach(b => b.addEventListener("click", () => setType(b.dataset.type)));
 
@@ -1302,14 +1427,54 @@
     `<label><input type="radio" name="${name}" value="${esc(String(value))}"${value === picked ? " checked" : ""}><span>${esc(text)}</span></label>`).join("");
   const pickedIn = (id) => ($(id).querySelector("input:checked") || { value: "" }).value;
 
+  // ---- Quick add: things entered at least twice in the last 90 days, most often first ----
+  const MAX_QUICK = 4;
+  let quicks = [];
+  function quickUi() {
+    const from = new Date(Date.parse(todayStr()) - 90 * 864e5).toISOString().slice(0, 10);
+    const isBill = new Set(data.bills.map(b => b.name.toLowerCase()));
+    const seen = new Map();
+    // Newest first, so each one keeps its latest amount. Without a note only the same amount counts as the same thing.
+    if (editingTx === null) newest(data.tx).forEach(t => {
+      const name = t.note || titleOf(t);
+      if (t.type !== formType || t.date < from || t.date > todayStr() || isBill.has(name.toLowerCase())) return;
+      const key = JSON.stringify([t.note.toLowerCase(), partKey(t), t.note ? "" : t.amount]);
+      if (seen.has(key)) seen.get(key).n++;
+      else seen.set(key, { t, name, n: 1 });
+    });
+    quicks = [...seen.values()].filter(q => q.n > 1).sort((a, b) => b.n - a.n).slice(0, MAX_QUICK);
+    $("quick").hidden = !quicks.length;
+    $("quick").innerHTML = quicks.map((q, i) => `<button type="button" data-quick="${i}"><span>${esc(q.name)}</span><b>${money(q.t.amount)}</b></button>`).join("");
+  }
+  $("quick").addEventListener("click", e => {
+    const b = e.target.closest("[data-quick]");
+    if (!b) return;
+    const { t } = quicks[b.dataset.quick];
+    $("fAmount").value = t.amount.toFixed(2);
+    fitAmount($("fAmount"));
+    $("fNote").value = t.note;
+    if (t.type === "expense") $("catChips").innerHTML = catChips(t.category);
+    else $("goalChips").innerHTML = goalChips(partKey(t));
+    typed = true;
+    b.focus({ preventScroll: true }); // also puts the phone keyboard away, so Save is in reach
+  });
+
+  const catNames = (keep) => {
+    const names = [...CATEGORIES.filter(n => n !== "Other"), ...data.categories, "Other"];
+    return keep && !names.includes(keep) ? [...names, keep] : names; // a category removed since
+  };
+  const catChips = (picked) => chips("cat", catNames(picked).map(n => [n, n]), picked);
+  const goalChips = (picked) => chips("goal", [...data.goals.map(g => [String(g.id), g.name]), ["", "No specific goal"]], picked);
+  const everyOptions = Object.entries(EVERY).map(([k, text]) => `<option value="${k}">${text}</option>`).join("");
+  $("fRepeat").innerHTML = `<option value="">Never</option>` + everyOptions;
+  $("bEvery").innerHTML = everyOptions;
+
   function openSheet(t) {
     editingTx = t ? t.id : null;
     $("addForm").reset();
     $("addTitle").textContent = t ? "Edit entry" : "Add entry";
-    const names = [...CATEGORIES.filter(n => n !== "Other"), ...data.categories, "Other"];
-    if (t && t.category && !names.includes(t.category)) names.push(t.category); // a category removed since
-    $("catChips").innerHTML = chips("cat", names.map(n => [n, n]), (t && t.category) || "Food");
-    $("goalChips").innerHTML = chips("goal", [...data.goals.map(g => [g.id, g.name]), ["", "No specific goal"]], t && t.type === "saving" ? t.goalId || "" : data.goals.length ? data.goals[0].id : "");
+    $("catChips").innerHTML = catChips((t && t.category) || "Food");
+    $("goalChips").innerHTML = goalChips(t && t.type === "saving" ? partKey(t) : data.goals.length ? String(data.goals[0].id) : "");
     setType(t ? t.type : view === "goals" ? "saving" : "expense");
     $("fAmount").value = t ? t.amount.toFixed(2) : "";
     $("fNote").value = t ? t.note : "";
@@ -1341,6 +1506,12 @@
       date: $("fDate").value,
     };
     const goalId = formType === "saving" ? Number(pickedIn("goalChips")) : 0;
+    const every = editingTx === null && formType === "expense" ? $("fRepeat").value : "";
+    let bill = null;
+    if (every) {
+      bill = { id: uid(), name: entry.note || entry.category, amount, category: entry.category, every, next: entry.date, day: dayOf(entry.date) };
+      do bill.next = nextDue(bill); while (bill.next < todayStr());
+    }
     if (editingTx === null) piePick = ""; // a picked slice could hide the new entry
     closeBg("addSheet", true);
     change(() => {
@@ -1348,7 +1519,8 @@
       const i = data.tx.findIndex(t => t.id === entry.id);
       if (i < 0) data.tx.push(entry);
       else data.tx[i] = entry;
-    }, "Saved " + entryText({ ...entry, ...(goalId && { goalId }) }));
+      if (bill) data.bills.push(bill);
+    }, "Saved " + entryText({ ...entry, ...(goalId && { goalId }) }) + (bill ? `. Next one ${dateText({ date: bill.next }, !sameYear(bill.next))}` : ""));
   });
   $("delEntry").addEventListener("click", () => {
     const t = data.tx.find(x => x.id === editingTx);
@@ -1410,11 +1582,85 @@
     }, `Deleted ${g ? g.name : "goal"}. Its deposits are kept`, 15000);
   });
 
+  // ---- Bills ----
+  let editingBill = null;
+  function openBill(id) {
+    editingBill = id;
+    const b = data.bills.find(x => x.id === id);
+    $("billTitle").textContent = b ? "Edit bill" : "Add bill";
+    $("bAmount").value = b ? b.amount.toFixed(2) : "";
+    $("bName").value = b ? b.name : "";
+    $("bCat").innerHTML = catNames(b && b.category).map(n => `<option>${esc(n)}</option>`).join("");
+    $("bCat").value = b ? b.category : "Bills";
+    $("bEvery").value = b ? b.every : "month";
+    $("bNext").value = b ? b.next : todayStr();
+    $("billActs").hidden = $("delBill").hidden = !b;
+    disarm($("delBill"), "Delete bill");
+    openBg("billSheet");
+    $("billForm").scrollTop = 0;
+    fitAmount($("bAmount"));
+    if (!b) setTimeout(() => $("bAmount").focus(), 50);
+  }
+  // What is in the form, or nothing if something is missing
+  function typedBill() {
+    const amount = Math.round(parseFloat($("bAmount").value) * 100) / 100, name = $("bName").value.trim(), next = $("bNext").value;
+    if (!$("billForm").reportValidity() || !name || !(amount > 0)) return null;
+    const old = data.bills.find(x => x.id === editingBill), every = $("bEvery").value;
+    const same = old && old.next === next && old.every === every;
+    return { id: old ? old.id : uid(), name, amount, category: $("bCat").value || "Other", every, next, day: same ? old.day : dayOf(next) };
+  }
+  function putBill(b) {
+    const i = data.bills.findIndex(x => x.id === b.id);
+    if (i < 0) data.bills.push(b);
+    else data.bills[i] = b;
+  }
+  // Adds a bill to spending on its due date, or today when paid early, and moves it to its next date
+  function pay(b) {
+    const entry = { id: uid(), type: "expense", amount: b.amount, category: b.category, note: b.name === b.category ? "" : b.name, date: b.next < todayStr() ? b.next : todayStr() };
+    piePick = "";
+    change(() => { data.tx.push(entry); putBill({ ...b, next: nextDue(b) }); },
+      `Paid ${b.name} −${money(b.amount)}${entry.date === todayStr() ? "" : ", " + dateText(entry, !sameYear(entry.date))}. Next ${dateText({ date: nextDue(b) }, !sameYear(nextDue(b)))}`);
+  }
+  $("newBill").addEventListener("click", () => openBill(null));
+  $("billForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const b = typedBill();
+    if (!b) return;
+    closeBg("billSheet", true);
+    change(() => putBill(b), "Saved " + b.name);
+  });
+  $("payBill").addEventListener("click", () => {
+    const b = typedBill();
+    if (b) { closeBg("billSheet", true); pay(b); }
+  });
+  $("skipBill").addEventListener("click", () => {
+    const b = typedBill();
+    if (!b) return;
+    closeBg("billSheet", true);
+    change(() => putBill({ ...b, next: nextDue(b) }), `Skipped ${b.name}. Next ${dateText({ date: nextDue(b) }, !sameYear(nextDue(b)))}`);
+  });
+  twoTap($("delBill"), "Delete bill", () => {
+    const b = data.bills.find(x => x.id === editingBill);
+    closeBg("billSheet", true);
+    change(() => { data.bills = data.bills.filter(x => x.id !== editingBill); }, `Deleted ${b ? b.name : "bill"}. Entries already paid are kept`, 15000);
+  });
+  let lastPay = 0;
+  function payRow(btn) {
+    // The list moves up after a payment, so a quick second tap would land on the next bill
+    if (Date.now() - lastPay < 900) return;
+    sync();
+    const b = data.bills.find(x => x.id === Number(btn.dataset.pay));
+    if (!b) return render();
+    lastPay = Date.now();
+    opener = btn.parentNode.querySelector("[data-bill]");
+    pay(b);
+  }
+
   // ---- Holdings ----
   const TERMS = [3, 6, 12, 24];
   $("hTerm").innerHTML = TERMS.map(n => `<label><input type="radio" name="term" value="${n}"><span aria-label="${n} months">${n} mo</span></label>`).join("");
-  function addMonths(date, n) {
-    const [y, m, d] = date.split("-").map(Number);
+  function addMonths(date, n, day) {
+    const [y, m, d0] = date.split("-").map(Number), d = day || d0;
     const last = new Date(Date.UTC(y, m + n, 0)).getUTCDate();
     return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
   }
@@ -1781,6 +2027,10 @@
     }
     const t = e.target.closest("[data-tx]");
     if (t) return openEntry(Number(t.dataset.tx));
+    const paid = e.target.closest("[data-pay]");
+    if (paid) return payRow(paid);
+    const b = e.target.closest("[data-bill]");
+    if (b) return openBill(Number(b.dataset.bill));
     const g = e.target.closest("[data-goal]");
     if (g) return openGoal(Number(g.dataset.goal));
     const p = e.target.closest("[data-pick]");
@@ -1848,7 +2098,7 @@
   function backupUi() {
     const days = Math.floor((Date.now() - lastBackup.at) / 864e5);
     const ago = days < 1 ? "today" : days === 1 ? "yesterday" : days + " days ago";
-    const items = data.tx.length + data.goals.length + data.holdings.length;
+    const items = data.tx.length + data.goals.length + data.holdings.length + data.bills.length;
     $("backupDue").hidden = inViewer || items < 5 || Date.now() < lastBackup.later || (lastBackup.at > 0 && days < 30);
     $("backupDueText").textContent = lastBackup.at ? `Last backup ${ago}. Save a new one so you don't lose anything since.` : "Your entries are only on this device. Save a backup so you can't lose them.";
     $("lastBackup").textContent = lastBackup.at ? `Last backup ${ago}.` : "";
@@ -1924,7 +2174,7 @@
         $("restoreMsg").textContent = "That isn't a valid My Money backup. Nothing was changed.";
         return;
       }
-      const count = (d) => [entries(d.tx.length), d.goals.length + (d.goals.length === 1 ? " goal" : " goals"), d.holdings.length + (d.holdings.length === 1 ? " holding" : " holdings")].join(", ");
+      const count = (d) => [entries(d.tx.length), d.goals.length + (d.goals.length === 1 ? " goal" : " goals"), d.holdings.length + (d.holdings.length === 1 ? " holding" : " holdings"), d.bills.length + (d.bills.length === 1 ? " bill" : " bills")].join(", ");
       const { data: next, lost } = pendingRestore;
       $("restoreMsg").textContent = `In the backup: ${count(next)}.${lost ? ` ${lost} more couldn't be read and would be left out.` : ""} Restoring replaces what is on this device: ${count(data)}.`;
       $("restoreBtn").textContent = "Replace my data";
