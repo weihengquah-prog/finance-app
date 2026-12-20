@@ -2,6 +2,12 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.16.0
+- Price graph for every stock and ETF: tap one in Investments or in search to see 1 day to all years, with its price and change since the last close, what you own and the gain so far. With a Finnhub key the price updates every 15 seconds while it is open
+- Tapping a stock or ETF used to open its form. That is now the Edit holding button under the graph
+- The graph comes from TradingView and works without a key, but can run behind the live price. It is shown in a sealed frame that can't read your data or key. TradingView gets the ticker, the page's address and your IP address
+- Saved data and backups are unchanged
+
 ## 1.15.1
 - Fixed: on shorter screens the Save button of an entry covered the date, so tapping the date could press Save. Save is now at the end of the form and covers nothing
 - Date comes before Note, so it shows without scrolling on most phones

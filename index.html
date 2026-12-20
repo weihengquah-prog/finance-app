@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<!-- The page may only contact its own site, Finnhub and the exchange rate service -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://finnhub.io https://api.frankfurter.dev; base-uri 'none'; form-action 'none'">
+<!-- The page may only contact its own site, Finnhub and the exchange rate service, and show TradingView's graph in a frame of its own -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://finnhub.io https://api.frankfurter.dev; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fcf7ef">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="nunito.woff2" as="font" type="font/woff2" crossorigin>
 <title>My Money</title>
-<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category and savings deposits, with one tap for things bought often, keep track of repeating bills and what is due this week, see the month's spending as one big number compared with the month before and as a pie chart by category, top categories, progress toward several savings goals with a forecast of when each is ready, money taken out of savings, how many months of spending the savings would cover, and investments with gain or loss: stocks and ETFs, fixed deposits with interest, a countdown to maturity and a calendar reminder, and bank savings, with a chart of what they were worth over time and a growth calculator. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
+<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category and savings deposits, with one tap for things bought often, keep track of repeating bills and what is due this week, see the month's spending as one big number compared with the month before and as a pie chart by category, top categories, progress toward several savings goals with a forecast of when each is ready, money taken out of savings, how many months of spending the savings would cover, and investments with gain or loss: stocks and ETFs each with a price graph, fixed deposits with interest, a countdown to maturity and a calendar reminder, and bank savings, with a chart of what they were worth over time and a growth calculator. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
 <style>
   /* Nunito (SIL Open Font License, see nunito-OFL.txt), stored with the app so it works offline */
   @font-face {
@@ -253,6 +253,11 @@
   .line circle.put { fill: var(--muted); }
   #calcSheet .line circle { stroke: var(--bg); }
   #chartRange { margin: 12px 0 0; }
+  .graph { position: relative; height: 340px; margin: 12px 0 4px; border-radius: 18px; overflow: hidden; background: var(--surface); }
+  .graph iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .graph p { padding: 16px; }
+  #stockRows { margin: 12px 0 0; }
+  #stockSheet a { color: inherit; }
   summary { min-height: 44px; display: flex; align-items: center; margin-bottom: -8px; font-size: 14px; font-weight: 600; color: var(--save); cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }
   .nums { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 13px; }
@@ -466,7 +471,7 @@
     </div>
     <div class="card" id="setLive">
       <h2>Live prices</h2>
-      <div class="small">Optional. Search and prices for US stocks and ETFs come from Finnhub, using your own free key from finnhub.io. The key stays on this device and is never part of a backup. What you type in the Investments search is sent to Finnhub; your amounts are not. Prices are in US dollars, converted to your currency with the European Central Bank's daily rates from frankfurter.dev.</div>
+      <div class="small">Optional. Search and prices for US stocks and ETFs come from Finnhub, using your own free key from finnhub.io. The key stays on this device and is never part of a backup. What you type in the Investments search is sent to Finnhub; your amounts are not. Opening a stock or ETF shows a graph from TradingView, which works without a key. TradingView gets the ticker, this page's address and your IP address, never your amounts or key. Prices are in US dollars, converted to your currency with the European Central Bank's daily rates from frankfurter.dev.</div>
       <div class="small" id="liveBlocked" style="margin-top:8px" hidden>Live prices can't work on this page. The Claude artifact page blocks calls to other websites, including Finnhub. They work when the app runs from its own website, such as GitHub Pages. Here, type each holding's worth yourself.</div>
       <div id="keyFields" style="margin-top:12px">
         <input class="plain" id="apiKey" type="password" aria-label="Finnhub key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your key">
@@ -602,6 +607,21 @@
   </form>
 </div>
 
+<div class="sheet-bg" id="stockSheet" role="dialog" aria-modal="true" aria-labelledby="stockTitle">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="stockTitle"></h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
+    <div class="hero" style="padding:0">
+      <div class="num" id="stockNum"></div>
+      <div class="small" id="stockSub"></div>
+      <div class="tag" id="stockTag"></div>
+    </div>
+    <div class="graph" id="stockGraph"></div>
+    <div class="small hint">Graph by <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView</a>. It can run behind the live price.</div>
+    <ul id="stockRows"></ul>
+    <button class="btn" type="button" id="stockEdit"></button>
+  </div>
+</div>
+
 <div class="sheet-bg" id="calcSheet" role="dialog" aria-modal="true" aria-labelledby="calcTitle">
   <div class="sheet">
     <div class="sheet-head"><h2 id="calcTitle">Growth calculator</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
@@ -647,7 +667,7 @@
 <div class="toast-at" role="status"><div class="toast" id="toast" hidden><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
 
 <script>
-  const APP_VERSION = "1.15.1"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.16.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
@@ -1557,6 +1577,7 @@
   // done: saved or deleted. Otherwise what was typed is still in the form, so offer to go back to it.
   function closeBg(id, done) {
     $(id).classList.remove("open");
+    if (id === "stockSheet") leaveStock();
     behind(false);
     refocus();
     if (typed && !done) toast("Not saved", "Keep editing", () => { openBg(id); typed = true; });
@@ -2280,7 +2301,7 @@
           val: data.holdings.some(h => h.ticker === x.ticker) ? "You own this" : "", cls: "small", attr: `data-pick="${x.ticker}"`,
         })).join("");
         msg.textContent = bad ? { key: "Finnhub rejected the key. Check it in Settings.", plan: "Your Finnhub plan doesn't include this search.", limit: "Too many searches. Try again in a minute." }[r] || "Couldn't reach Finnhub. Check your connection."
-          : !r.length ? `No US stock or ETF matches “${q}”` : r.length > MAX_SYMBOLS ? `Top ${MAX_SYMBOLS} of ${r.length}. Type more to narrow it down.` : "Tap one to add it";
+          : !r.length ? `No US stock or ETF matches “${q}”` : r.length > MAX_SYMBOLS ? `Top ${MAX_SYMBOLS} of ${r.length}. Type more to narrow it down.` : card ? "Tap one to see its graph or add it" : "Tap one to add it";
       }, 400);
     };
   }
@@ -2309,6 +2330,102 @@
     $("hUnits").focus();
   });
 
+  // ---- One stock or ETF: live price, graph and what you own of it ----
+  // The graph runs in TradingView's own frame, so it can't read this page, its saved data or the key.
+  const GRAPH_HOST = "https://www.tradingview-widget.com";
+  const LIVE_EVERY = 15000;
+  let stock = null; // { ticker, name, id (when you own it), quote, err }
+  let stockTimer = 0;
+  function openStock(x) {
+    const own = data.holdings.includes(x);
+    if (blocked()) return own ? openHold(x.id) : openHold(null, x); // no frames on the Claude page
+    stock = { ticker: x.ticker, name: x.name, id: own ? x.id : null, quote: null, err: "", found: own ? null : x };
+    $("stockTitle").textContent = x.name;
+    $("stockEdit").textContent = own ? "Edit holding" : "Add to holdings";
+    stockUi();
+    openBg("stockSheet");
+    $("stockSheet").querySelector(".sheet").scrollTop = 0;
+    drawGraph();
+    stockTick();
+  }
+  function leaveStock() {
+    clearTimeout(stockTimer);
+    $("stockGraph").textContent = "";
+    const { quote, id, ticker } = stock;
+    stock = null;
+    if (!quote || id === null) return;
+    sync();
+    const h = data.holdings.find(x => x.id === id);
+    if (!h || h.ticker !== ticker || h.price === quote.c) return;
+    takePrice(h, quote); // so the list shows the price just seen
+    save();
+    render();
+  }
+  function drawGraph() {
+    const el = $("stockGraph");
+    if (!navigator.onLine) { el.innerHTML = `<p class="small">The graph needs a connection.</p>`; return; }
+    const css = getComputedStyle(document.documentElement), color = (name) => css.getPropertyValue(name).trim();
+    const f = document.createElement("iframe");
+    f.title = `Price graph of ${stock.name}`;
+    f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox");
+    // TradingView reads BRK-B as one price less another, so share classes need a dot
+    f.src = `${GRAPH_HOST}/embed-widget/symbol-overview/?locale=en#` + encodeURIComponent(JSON.stringify({
+      symbols: [[stock.ticker.replace(/-/g, ".") + "|1D"]],
+      dateRanges: ["1d|1", "1m|30", "3m|60", "12m|1D", "60m|1W", "all|1M"],
+      width: "100%", height: "100%", autosize: true, chartType: "area", chartOnly: false, hideDateRanges: false, hideSymbolLogo: true, headerFontSize: "small",
+      colorTheme: document.documentElement.dataset.mode, backgroundColor: color("--surface"), fontColor: color("--muted"), gridLineColor: color("--line"),
+    }));
+    el.innerHTML = `<p class="small">Loading the graph…</p>`; // sits behind the frame until it draws
+    el.append(f);
+  }
+  async function stockTick() {
+    clearTimeout(stockTimer);
+    if (!live()) return;
+    const mine = stock;
+    if (!document.hidden) {
+      const q = await finnhub("quote", { symbol: mine.ticker });
+      if (stock !== mine) return; // closed, or another one opened
+      if (typeof q === "object" && q.c > 0) { mine.quote = q; mine.err = ""; }
+      else mine.err = typeof q === "string" ? q : "none";
+      stockUi();
+    }
+    if (!["key", "plan", "none"].includes(mine.err)) stockTimer = setTimeout(stockTick, LIVE_EVERY);
+  }
+  function stockUi() {
+    const q = stock.quote, h = data.holdings.find(x => x.id === stock.id);
+    const price = q ? q.c : h && h.price, at = q ? (q.t > 0 ? q.t * 1000 : Date.now()) : h && h.priceAt;
+    const wrong = { key: "Finnhub rejected the key. Check it in Settings.", plan: "Your Finnhub plan doesn't include this price.", none: "Finnhub has no price for this ticker.", limit: "Too many requests, trying again soon.", fail: "Couldn't get the live price, trying again." }[stock.err];
+    $("stockNum").hidden = !price;
+    if (price) {
+      $("stockNum").textContent = money(price, "USD");
+      $("stockNum").className = "num " + sizeOf(money(price, "USD"));
+    }
+    $("stockSub").textContent = (price ? `${stock.ticker} · ${q ? "price" : "last price"} at ${atText(at)}` : stock.ticker)
+      + (wrong ? ". " + wrong : !live() ? ". Add a free Finnhub key in Settings for the live price." : !q ? ". Getting the live price…" : "");
+    const moved = q && Number.isFinite(q.d) && Number.isFinite(q.dp);
+    $("stockTag").hidden = !moved;
+    if (moved) {
+      $("stockTag").className = "tag " + (q.d < 0 ? "down" : "up");
+      $("stockTag").textContent = `${signed(q.d, "USD")} (${q.dp < 0 ? "−" : "+"}${Math.abs(q.dp).toFixed(2)}%) since the last close`;
+    }
+    const rows = [];
+    if (h) {
+      const worth = q ? Math.round(q.c * h.units * 100) / 100 : h.value, main = isForeign(h) && hasRate(h);
+      rows.push(row({ title: "You own", val: `${h.units} ${h.units === 1 ? "unit" : "units"}` }));
+      if (worth > 0) {
+        const g = worth - h.invested;
+        rows.push(row({ title: "Worth", val: money(worth, "USD"), valSub: main ? money(inMain(h, worth)) : "" }));
+        rows.push(row({ title: g < 0 ? "Loss so far" : "Gain so far", val: signed(g, "USD"), valSub: pctText(g, h.invested), subCls: g < 0 ? "loss" : "" }));
+      }
+    }
+    $("stockRows").innerHTML = rows.join("");
+  }
+  $("stockEdit").addEventListener("click", () => {
+    const { id, found } = stock;
+    closeBg("stockSheet", true);
+    openHold(id, found);
+  });
+
   function priceUi() {
     const has = data.holdings.some(h => h.ticker);
     $("refreshPrices").hidden = !(live() && has);
@@ -2321,6 +2438,13 @@
     else if (!apiKey) setPriceMsg("Add a free Finnhub key in Settings to search stocks and get live prices.");
   }
 
+  function takePrice(h, quote) {
+    delete priceErr[h.id];
+    h.price = quote.c;
+    h.priceAt = quote.t > 0 ? quote.t * 1000 : Date.now();
+    h.value = Math.round(quote.c * h.units * 100) / 100;
+    h.updated = todayStr();
+  }
   async function refreshPrices() {
     const list = data.holdings.filter(h => h.ticker && h.units > 0);
     if (!live() || !list.length || priceBusy) return;
@@ -2336,11 +2460,7 @@
       const r = h.ticker && res[h.ticker];
       if (!r) return;
       if (typeof r === "object") {
-        delete priceErr[h.id];
-        h.price = r.c;
-        h.priceAt = r.t > 0 ? r.t * 1000 : Date.now();
-        h.value = Math.round(r.c * h.units * 100) / 100;
-        h.updated = todayStr();
+        takePrice(h, r);
       } else {
         priceErr[h.id] = r === "none" ? "ticker not found" : r === "plan" ? "not in your Finnhub plan" : "update failed";
       }
@@ -2398,10 +2518,13 @@
     const p = e.target.closest("[data-pick]");
     if (p) {
       const own = data.holdings.find(x => x.ticker === p.dataset.pick);
-      return own ? openHold(own.id) : openHold(null, foundBy[p.dataset.pick]);
+      return openStock(own || foundBy[p.dataset.pick]);
     }
     const h = e.target.closest("[data-hold]");
-    if (h) openHold(Number(h.dataset.hold));
+    if (h) {
+      const own = data.holdings.find(x => x.id === Number(h.dataset.hold));
+      return own && own.ticker ? openStock(own) : openHold(Number(h.dataset.hold));
+    }
   });
 
   // ---- Backup ----

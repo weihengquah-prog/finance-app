@@ -1,6 +1,6 @@
 # My Money
 
-A simple phone-friendly finance tracker. Log expenses by category and savings toward several goals with a forecast of when each is ready, keep track of repeating bills, track investments (US stocks and ETFs with search and live prices, fixed deposits with interest and a calendar reminder, bank savings, each in its own currency and converted for the total) with a chart of their worth over time, see monthly totals and a pie chart of where the money went, and search all of it from one box.
+A simple phone-friendly finance tracker. Log expenses by category and savings toward several goals with a forecast of when each is ready, keep track of repeating bills, track investments (US stocks and ETFs with search, live prices and a price graph each, fixed deposits with interest and a calendar reminder, bank savings, each in its own currency and converted for the total) with a chart of their worth over time, see monthly totals and a pie chart of where the money went, and search all of it from one box.
 
 No build step: `index.html` is the whole app. `manifest.webmanifest`, `sw.js` and the icons make it installable and let it work offline. Data is stored in the browser's localStorage, on that device only.
 
@@ -15,7 +15,7 @@ Use the Backup card in Settings to download or copy your data as JSON, and to re
 5. Move your entries over: in the old copy, Settings → Copy backup as text; in the new one, Settings → Restore from backup.
 6. For live prices, paste your Finnhub key in Settings → Live prices. Each device needs the key once.
 
-The key is stored only in that device's browser and sent only to Finnhub. Browser storage is shared by everything at `weihengquah-prog.github.io`, so don't publish other people's code as another Pages site on the same account.
+The key is stored only in that device's browser and sent only to Finnhub. The price graph of a stock or ETF comes from TradingView, in a sealed frame that can't read the app's data or the key. TradingView gets the ticker, the page's address and your IP address. Browser storage is shared by everything at `weihengquah-prog.github.io`, so don't publish other people's code as another Pages site on the same account.
 
 ## Releasing a new version
 
