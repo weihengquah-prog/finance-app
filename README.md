@@ -1,6 +1,6 @@
 # My Money
 
-A simple phone-friendly finance tracker. Log expenses by category and savings toward several goals, keep track of repeating bills, track investments (US stocks and ETFs with search and live prices, fixed deposits with interest, bank savings, each in its own currency and converted for the total), see monthly totals and a pie chart of where the money went, and search all of it from one box.
+A simple phone-friendly finance tracker. Log expenses by category and savings toward several goals with a forecast of when each is ready, keep track of repeating bills, track investments (US stocks and ETFs with search and live prices, fixed deposits with interest, bank savings, each in its own currency and converted for the total), see monthly totals and a pie chart of where the money went, and search all of it from one box.
 
 No build step: `index.html` is the whole app. `manifest.webmanifest`, `sw.js` and the icons make it installable and let it work offline. Data is stored in the browser's localStorage, on that device only.
 

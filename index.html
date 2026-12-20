@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="nunito.woff2" as="font" type="font/woff2" crossorigin>
 <title>My Money</title>
-<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category and savings deposits, with one tap for things bought often, keep track of repeating bills and what is due this week, see the month's spending as one big number compared with the month before and as a pie chart by category, top categories, progress toward several savings goals, and investments with gain or loss: stocks and ETFs, fixed deposits with interest and maturity date, and bank savings. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
+<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category and savings deposits, with one tap for things bought often, keep track of repeating bills and what is due this week, see the month's spending as one big number compared with the month before and as a pie chart by category, top categories, progress toward several savings goals with a forecast of when each is ready, money taken out of savings, how many months of spending the savings would cover, and investments with gain or loss: stocks and ETFs, fixed deposits with interest and maturity date, and bank savings. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
 <style>
   /* Nunito (SIL Open Font License, see nunito-OFL.txt), stored with the app so it works offline */
   @font-face {
@@ -242,6 +242,12 @@
   .alert .text-btn { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
   .acts { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0 -8px -8px; }
   .choice .btn { margin-top: 20px; }
+  #addForm .toggle { margin-bottom: 0; }
+  .forecast { margin-top: 16px; padding: 16px; border-radius: 18px; background: var(--surface); }
+  .forecast label { display: flex; justify-content: space-between; gap: 12px; }
+  .forecast output { font-weight: 600; }
+  .forecast input { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--fill); cursor: pointer; }
+  .cushion { font-size: 22px; line-height: 28px; font-weight: 400; margin: 4px 0; }
   /* Save stays in reach on short screens */
   #addForm .btn[type="submit"] { position: sticky; bottom: calc(4px + env(safe-area-inset-bottom)); box-shadow: 0 0 0 8px var(--bg); }
   .pair { display: flex; gap: 8px; }
@@ -349,8 +355,13 @@
     <div class="small lead" id="savedAll"></div>
     <div id="goalList"></div>
     <button class="btn outline add" type="button" id="newGoal">New goal</button>
+    <div class="card" id="cushionCard" hidden>
+      <h2>Safety cushion</h2>
+      <div class="cushion" id="cushion"></div>
+      <div class="small" id="cushionHow"></div>
+    </div>
     <div class="card">
-      <h2>All deposits</h2>
+      <h2>In and out of savings</h2>
       <ul id="savingsList"></ul>
     </div>
   </section>
@@ -459,9 +470,10 @@
 <div class="sheet-bg" id="addSheet" role="dialog" aria-modal="true" aria-labelledby="addTitle">
   <form class="sheet" id="addForm">
     <div class="sheet-head"><h2 id="addTitle">Add entry</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
-    <div class="toggle">
+    <div class="toggle three">
       <button type="button" data-type="expense" class="on">Expense</button>
       <button type="button" data-type="saving">Saving</button>
+      <button type="button" data-type="withdraw">Take out</button>
     </div>
     <div class="quick" id="quick" role="group" aria-label="Fill in something you add often" hidden></div>
     <div class="amount">
@@ -469,7 +481,7 @@
       <label for="fAmount">Amount</label>
     </div>
     <fieldset id="catWrap"><legend>Category</legend><div class="chips" id="catChips"></div></fieldset>
-    <fieldset id="goalWrap"><legend>Goal</legend><div class="chips" id="goalChips"></div></fieldset>
+    <fieldset id="goalWrap"><legend id="goalLegend">Goal</legend><div class="chips" id="goalChips"></div><div class="small hint" id="outHint" role="status"></div></fieldset>
     <div class="field"><label for="fNote">Note</label><input id="fNote" type="text" maxlength="60" placeholder="Optional"></div>
     <div class="field"><label for="fDate">Date</label><input id="fDate" type="date" max="9999-12-31" required></div>
     <div class="field" id="repeatWrap"><label for="fRepeat">Repeats</label><select id="fRepeat"></select></div>
@@ -487,6 +499,12 @@
     </div>
     <div class="field"><label for="gName">Name</label><input id="gName" type="text" maxlength="30" placeholder="e.g. Holiday" required></div>
     <div class="field"><label for="gDeadline">Finish by (optional)</label><input id="gDeadline" type="date" max="9999-12-31"></div>
+    <div class="forecast" id="forecast" hidden>
+      <label for="gMonthly"><span>If you save each month</span><output id="gMonthlyText" for="gMonthly"></output></label>
+      <input id="gMonthly" type="range">
+      <div id="gReady" role="status"></div>
+      <div class="small">Slide to try other amounts. Nothing is saved from this, and interest isn't counted.</div>
+    </div>
     <button class="btn" type="submit">Save goal</button>
     <button class="btn quiet" type="button" id="delGoal" hidden>Delete goal</button>
   </form>
@@ -572,7 +590,7 @@
 <div class="toast-at" role="status"><div class="toast" id="toast" hidden><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
 
 <script>
-  const APP_VERSION = "1.13.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.14.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
@@ -669,7 +687,7 @@
   // Entries that make sense, each with its own id. Anything else is left out, and counted by readData.
   function cleanTx(list) {
     const ids = new Set();
-    return list.filter(t => t && (t.type === "expense" || t.type === "saving") && Number.isFinite(t.amount) && t.amount > 0 && typeof t.date === "string" && t.date)
+    return list.filter(t => t && ["expense", "saving", "withdraw"].includes(t.type) && Number.isFinite(t.amount) && t.amount > 0 && typeof t.date === "string" && t.date)
       .map(t => {
         let id = Number.isSafeInteger(t.id) ? t.id : uid();
         while (ids.has(id)) id = uid();
@@ -679,7 +697,7 @@
           category: t.type === "expense" ? String(t.category || "Other") : null,
           note: typeof t.note === "string" ? t.note : "",
           date: t.date,
-          ...(t.type === "saving" && Number.isSafeInteger(t.goalId) && { goalId: t.goalId }),
+          ...(t.type !== "expense" && Number.isSafeInteger(t.goalId) && { goalId: t.goalId }),
         };
       });
   }
@@ -796,7 +814,7 @@
   const $ = (id) => document.getElementById(id);
   // "$" alone always means the app's own currency, so US dollars get "US$" when that is something else
   const symbolOf = (cur) => cur === "USD" && data.currency !== "USD" ? "US$" : CURRENCIES[cur];
-  const money = (n, cur = data.currency) => symbolOf(cur) + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const money = (n, cur = data.currency) => (n < -.004 ? "−" : "") + symbolOf(cur) + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const todayStr = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-"); };
   const esc = (s) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -806,6 +824,8 @@
 
   // ---- Render ----
   const sum = (list, type) => Math.round(list.reduce((a, t) => a + (t.type === type ? t.amount : 0), 0) * 100) / 100;
+  // Savings: what was put in, less what was taken out
+  const net = (list) => Math.round((sum(list, "saving") - sum(list, "withdraw")) * 100) / 100;
   // Big figures step down in size so long amounts still fit a phone
   const sizeOf = (text) => text.length > 15 ? "xlong" : text.length > 10 ? "long" : "";
   // One row: a name on the left, a figure on the right. Anything tappable is a real button.
@@ -826,7 +846,8 @@
     const spent = sum(inMonth, "expense");
     $("spentMonth").textContent = money(spent);
     $("spentMonth").className = "num " + sizeOf(money(spent));
-    $("savedMonth").textContent = money(sum(inMonth, "saving")) + " saved";
+    const saved = net(inMonth);
+    $("savedMonth").textContent = saved < 0 ? money(-saved) + " taken out of savings" : money(saved) + " saved";
     renderSavings();
     paceUi();
     renderBills();
@@ -847,7 +868,7 @@
     $("recentList").innerHTML = recent.length ? recent.map(t => txRow(t, false)).join("") : `<li class="empty">Nothing yet. Tap + to add an entry</li>`;
     $("seeAll").hidden = !data.tx.length;
     renderActivity(inMonth);
-    const deposits = newest(data.tx.filter(t => t.type === "saving"));
+    const deposits = newest(data.tx.filter(t => t.type !== "expense"));
     $("savingsList").innerHTML = deposits.length ? deposits.map(t => txRow(t, true)).join("") : `<li class="empty">No deposits yet</li>`;
     renderSearch();
     backupUi();
@@ -921,13 +942,13 @@
     return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => all.includes(w));
   };
   const nums = (n, cur) => [money(n, cur), n.toFixed(2)];
-  const findTx = (q) => newest(data.tx.filter(t => matches(q, [titleOf(t), t.type, t.note, t.date, dateText(t, true),
+  const findTx = (q) => newest(data.tx.filter(t => matches(q, [titleOf(t), t.type === "withdraw" ? "taken out withdrawal saving" : t.type, t.note, t.date, dateText(t, true),
     new Date(t.date + "T00:00").toLocaleDateString(undefined, { month: "long" }), ...nums(t.amount)])));
   const findHold = (q) => data.holdings.filter(h => matches(q, [h.name, h.type, h.ticker, curOf(h), ...nums(h.value, curOf(h)), ...(hasRate(h) ? nums(inMain(h, h.value)) : []), ...(h.type === FD ? ["bank", h.rate + "%", h.end, dateText({ date: h.end }, true)] : h.type === "Cash" ? ["bank savings"] : [])]));
   const PAGES = [
     { title: "Home", sub: "Month, categories, recent entries", words: "overview spent", goto: "home" },
     { title: "Activity", sub: "Every entry, by day", words: "transactions history pie chart breakdown", goto: "activity" },
-    { title: "Goals", sub: "Savings goals and deposits", words: "target", goto: "goals" },
+    { title: "Goals", sub: "Savings goals, deposits and safety cushion", words: "target forecast withdraw take out", goto: "goals" },
     { title: "Investments", sub: "Holdings and gain or loss", words: "stocks shares funds etf fixed deposit bank savings", goto: "invest" },
     { title: "Bills", sub: "What is due, and repeating bills", words: "subscriptions rent monthly weekly yearly", goto: "bills" },
     { title: "Currency and theme", sub: "Settings", words: "display dark light mode symbol exchange rate conversion", goto: "settings", at: "setDisplay" },
@@ -1041,8 +1062,9 @@
   // Draws the chart and gives back the filter for the list, if a part is picked
   function renderPie(inMonth) {
     const has = (type) => inMonth.some(t => t.type === type);
-    $("pieCard").hidden = !inMonth.length;
-    if (!inMonth.length) { piePick = ""; return null; }
+    const any = has("expense") || has("saving");
+    $("pieCard").hidden = !any;
+    if (!any) { piePick = ""; return null; }
     const both = has("expense") && has("saving");
     const type = both ? pieType : has("expense") ? "expense" : "saving";
     $("pieKind").hidden = !both;
@@ -1063,7 +1085,7 @@
       p.text = `<b>${esc(p.name)} ${money(p.sum)}</b>${pctOfAll(p.sum / total)} of ${type === "expense" ? "spending" : "saving"}, ${n} ${n === 1 ? "entry" : "entries"}`;
     });
     const picked = pieParts.find(p => p.id === piePick);
-    pieRest = picked ? picked.text.replace(/, (\d+ entr\w+)$/, ' · <button type="button" id="pieGo">See $1</button>') : `<b>${money(total)} ${type === "expense" ? "spent" : "saved"}</b>Tap a part to see its entries`;
+    pieRest = picked ? picked.text.replace(/, (\d+ entr\w+)$/, ' · <button type="button" id="pieGo">See $1</button>') : `<b>${money(total)} ${type === "expense" ? "spent" : "put into savings"}</b>Tap a part to see its entries`;
     $("pieMsg").innerHTML = pieRest;
     return picked ? (t) => t.type === type && picked.keys.includes(partKey(t)) : null;
   }
@@ -1071,8 +1093,8 @@
 
   const goalName = (t) => (data.goals.find(g => g.id === t.goalId) || {}).name;
   const titleOf = (t) => t.type === "expense" ? t.category : (goalName(t) || "Savings");
-  const savedOf = (g) => sum(data.tx.filter(t => t.goalId === g.id), "saving");
-  const pctOf = (g) => Math.round(Math.min(1, savedOf(g) / g.target) * 100);
+  const savedOf = (g) => net(data.tx.filter(t => t.goalId === g.id));
+  const pctOf = (g) => Math.round(Math.max(0, Math.min(1, savedOf(g) / g.target)) * 100);
   const signed = (n, cur) => (n < 0 ? "−" : "+") + money(Math.abs(n), cur);
   const daysAgo = (d) => {
     if (!d) return "not dated";
@@ -1080,6 +1102,8 @@
     return n <= 0 ? "today" : n === 1 ? "yesterday" : n + " days ago";
   };
 
+  const monthNo = (d) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));
+  const monthsTo = (d) => Math.max(1, monthNo(d) - monthNo(todayStr())); // same count as the forecast uses
   function plan(g, saved) {
     const left = g.target - saved;
     if (left <= 0) return "Goal reached";
@@ -1088,7 +1112,50 @@
     const by = end.toLocaleDateString(undefined, { month: "short", year: "numeric" });
     const days = Math.round((end - new Date(todayStr() + "T00:00")) / 864e5);
     if (days <= 0) return `Deadline ${by} has passed, ${money(left)} to go`;
-    return `Save ${money(left / Math.max(1, Math.round(days / 30.4375)))} a month to finish by ${by}`;
+    return `Save ${money(left / monthsTo(g.deadline))} a month to finish by ${by}`;
+  }
+
+  // The last three whole months, starting no earlier than a given one (as "2026-09")
+  const wholeMonths = (first) => [1, 2, 3].map(n => addMonths(todayStr().slice(0, 8) + "01", -n).slice(0, 7)).filter(m => m >= first);
+  // What went into a goal in an average month. Nothing in its first month: one deposit isn't a habit yet.
+  function paceOf(g) {
+    const list = data.tx.filter(t => t.goalId === g.id);
+    if (!list.length) return 0;
+    const months = wholeMonths(list.reduce((a, t) => t.date < a ? t.date : a, "9999").slice(0, 7));
+    return net(list.filter(t => months.includes(t.date.slice(0, 7)))) / (months.length || 1);
+  }
+  const MAX_MONTHS = 600;
+  // The month a goal is ready, counting a first payment next month. Nothing if it is more than 50 years away.
+  function readyBy(left, monthly) {
+    const n = monthly > 0 ? Math.max(1, Math.ceil(left / monthly - 1e-9)) : Infinity;
+    return n > MAX_MONTHS ? "" : addMonths(todayStr().slice(0, 8) + "01", n);
+  }
+  const monthText = (d, month = "long") => new Date(d + "T00:00").toLocaleDateString(undefined, { month, year: "numeric" });
+  function paceText(g) {
+    const left = g.target - savedOf(g), pace = paceOf(g);
+    if (left <= 0 || !(pace >= .01)) return "";
+    const ready = readyBy(left, pace);
+    return `At your usual ${money(pace)} a month, ${ready ? "ready " + monthText(ready, "short") : "it takes more than 50 years"}`;
+  }
+
+  // How long the savings would last at your usual spending
+  function cushionUi() {
+    const spent = data.tx.filter(t => t.type === "expense"), saved = net(data.tx);
+    $("cushionCard").hidden = !(saved > 0);
+    if (!(saved > 0)) return;
+    // The month you started counts only if you started in its first week
+    const first = spent.reduce((a, t) => t.date < a ? t.date : a, "9999-12-31");
+    const from = first.slice(8) <= "07" ? first.slice(0, 7) : addMonths(first.slice(0, 8) + "01", 1).slice(0, 7);
+    const months = spent.length ? wholeMonths(from) : [];
+    const avg = sum(spent.filter(t => months.includes(t.date.slice(0, 7))), "expense") / (months.length || 1);
+    if (!(avg > 0)) {
+      $("cushion").textContent = "Not enough spending yet";
+      $("cushionHow").textContent = "After a whole month of expenses, this shows how long your savings would last.";
+      return;
+    }
+    const n = saved / avg, days = Math.max(1, Math.round(n * 30.4)), tenths = Math.round(n * 10) / 10;
+    $("cushion").textContent = n < .95 ? `About ${days} ${days === 1 ? "day" : "days"}` : n > 24 ? "More than 2 years" : `About ${tenths} ${tenths === 1 ? "month" : "months"}`;
+    $("cushionHow").textContent = `How long ${money(saved)} in savings would cover your usual spending, ${money(avg)} a month (${months.length > 1 ? `average of the last ${months.length} months` : "from last month"}). A common aim is 3 to 6 months. Invest isn't counted.`;
   }
 
   const goalBar = (g, tag, more = "") => `
@@ -1099,9 +1166,10 @@
     $("goalSlot").innerHTML = gs.length
       ? gs.slice(0, 3).map(g => goalBar(g, 'span class="goal"')).join("")
       : `<span class="top"><span class="name">Savings goals</span><span class="of">Set your first one</span></span>`;
-    $("savedAll").textContent = money(sum(data.tx, "saving")) + " saved in total";
+    $("savedAll").textContent = money(net(data.tx)) + " saved in total";
     $("goalList").innerHTML = gs.map(g =>
-      goalBar(g, `button type="button" class="card goal" data-goal="${g.id}"`, `<span class="small">${esc(plan(g, savedOf(g)))}</span>`)).join("");
+      goalBar(g, `button type="button" class="card goal" data-goal="${g.id}"`, `<span class="small">${esc(plan(g, savedOf(g)))}</span>${paceText(g) ? `<span class="small">${esc(paceText(g))}</span>` : ""}`)).join("");
+    cushionUi();
   }
 
   // A holding with a ticker but no price and no typed value has no worth yet: leave it out of totals
@@ -1184,11 +1252,11 @@
   }
   // withDate: true adds the date, false shows the name only, left out shows the category (the day is already the heading)
   function txRow(t, withDate) {
-    const isE = t.type === "expense";
+    const isE = t.type === "expense", isOut = t.type === "withdraw";
     const title = isE ? (t.note || t.category) : titleOf(t);
-    const about = isE ? (t.note ? t.category : "") : [goalName(t) ? "Saving" : "", t.note].filter(Boolean).join(" · ");
-    const sub = withDate === false ? "" : [withDate ? dateText(t, true) : "", about].filter(Boolean).join(" · ");
-    return row({ title, sub, val: (isE ? "−" : "+") + money(t.amount), cls: isE ? "" : "save", attr: `data-tx="${t.id}"` });
+    const about = isE ? (t.note ? t.category : "") : [isOut ? "Taken out" : goalName(t) ? "Saving" : "", t.note].filter(Boolean).join(" · ");
+    const sub = withDate === false ? (isOut ? "Taken out" : "") : [withDate ? dateText(t, true) : "", about].filter(Boolean).join(" · ");
+    return row({ title, sub, val: (isE || isOut ? "−" : "+") + money(t.amount), cls: isE || isOut ? "" : "save", attr: `data-tx="${t.id}"` });
   }
 
   // ---- Screens and tabs ----
@@ -1272,7 +1340,7 @@
   }
   document.querySelectorAll(".sheet").forEach(el => { el.tabIndex = -1; });
   $("viewTitle").tabIndex = -1;
-  ["addForm", "goalForm", "holdForm", "billForm"].forEach(id => $(id).addEventListener("input", e => { if (e.target.id !== "hFind") typed = true; }));
+  ["addForm", "goalForm", "holdForm", "billForm"].forEach(id => $(id).addEventListener("input", e => { if (e.target.id !== "hFind" && e.target.id !== "gMonthly") typed = true; }));
   document.querySelectorAll(".sheet-bg").forEach(bg => bg.addEventListener("click", e => { if (e.target === bg || e.target.closest("[data-close]")) closeBg(bg.id); }));
   addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
@@ -1417,7 +1485,10 @@
       b.setAttribute("aria-pressed", String(b.dataset.type === type));
     });
     $("catWrap").hidden = type !== "expense";
-    $("goalWrap").hidden = type !== "saving";
+    $("goalWrap").hidden = type === "expense";
+    $("goalLegend").textContent = type === "withdraw" ? "Take from" : "Goal";
+    $("goalChips").innerHTML = goalChips(pickedIn("goalChips"));
+    outUi();
     $("repeatWrap").hidden = type !== "expense" || editingTx !== null;
     quickUi();
   }
@@ -1427,6 +1498,22 @@
     `<label><input type="radio" name="${name}" value="${esc(String(value))}"${value === picked ? " checked" : ""}><span>${esc(text)}</span></label>`).join("");
   const pickedIn = (id) => ($(id).querySelector("input:checked") || { value: "" }).value;
 
+  // What a goal holds, or the savings without one (""), leaving out the entry being edited
+  const heldIn = (key) => net(data.tx.filter(t => t.type !== "expense" && t.id !== editingTx && partKey(t) === key));
+  function outUi() {
+    const key = pickedIn("goalChips"), held = heldIn(key), amount = parseFloat($("fAmount").value) || 0;
+    const name = key ? "This goal" : "Savings without a goal";
+    const over = formType === "withdraw" && amount > held + .004;
+    $("outHint").textContent = formType !== "withdraw" ? ""
+      : !$("goalChips").children.length ? "There is nothing in your savings to take out yet."
+      : over ? `${name} only ${key ? "has" : "have"} ${money(Math.max(0, held))} in ${key ? "it" : "them"}.`
+      : "This lowers your savings. If you spent the money, add the expense too.";
+    $("outHint").classList.toggle("loss", over);
+    return !over;
+  }
+  $("goalChips").addEventListener("change", outUi);
+  $("fAmount").addEventListener("input", outUi);
+
   // ---- Quick add: things entered at least twice in the last 90 days, most often first ----
   const MAX_QUICK = 4;
   let quicks = [];
@@ -1435,7 +1522,7 @@
     const isBill = new Set(data.bills.map(b => b.name.toLowerCase()));
     const seen = new Map();
     // Newest first, so each one keeps its latest amount. Without a note only the same amount counts as the same thing.
-    if (editingTx === null) newest(data.tx).forEach(t => {
+    if (editingTx === null && formType !== "withdraw") newest(data.tx).forEach(t => {
       const name = t.note || titleOf(t);
       if (t.type !== formType || t.date < from || t.date > todayStr() || isBill.has(name.toLowerCase())) return;
       const key = JSON.stringify([t.note.toLowerCase(), partKey(t), t.note ? "" : t.amount]);
@@ -1464,7 +1551,13 @@
     return keep && !names.includes(keep) ? [...names, keep] : names; // a category removed since
   };
   const catChips = (picked) => chips("cat", catNames(picked).map(n => [n, n]), picked);
-  const goalChips = (picked) => chips("goal", [...data.goals.map(g => [String(g.id), g.name]), ["", "No specific goal"]], picked);
+  // Taking out only offers places with money in them, and says how much
+  function goalChips(picked) {
+    const all = [...data.goals.map(g => [String(g.id), g.name]), ["", "No specific goal"]];
+    if (formType !== "withdraw") return chips("goal", all, picked);
+    const list = all.filter(([key]) => heldIn(key) > 0);
+    return chips("goal", list.map(([key, name]) => [key, `${name} ${money(heldIn(key))}`]), list.some(([key]) => key === picked) ? picked : (list[0] || [])[0]);
+  }
   const everyOptions = Object.entries(EVERY).map(([k, text]) => `<option value="${k}">${text}</option>`).join("");
   $("fRepeat").innerHTML = `<option value="">Never</option>` + everyOptions;
   $("bEvery").innerHTML = everyOptions;
@@ -1473,10 +1566,11 @@
     editingTx = t ? t.id : null;
     $("addForm").reset();
     $("addTitle").textContent = t ? "Edit entry" : "Add entry";
+    formType = t ? t.type : "expense"; // the goal list depends on it
     $("catChips").innerHTML = catChips((t && t.category) || "Food");
-    $("goalChips").innerHTML = goalChips(t && t.type === "saving" ? partKey(t) : data.goals.length ? String(data.goals[0].id) : "");
-    setType(t ? t.type : view === "goals" ? "saving" : "expense");
+    $("goalChips").innerHTML = goalChips(t && t.type !== "expense" ? partKey(t) : data.goals.length ? String(data.goals[0].id) : "");
     $("fAmount").value = t ? t.amount.toFixed(2) : "";
+    setType(t ? t.type : view === "goals" ? "saving" : "expense");
     $("fNote").value = t ? t.note : "";
     $("fDate").value = t ? t.date : todayStr();
     $("delEntry").hidden = !t;
@@ -1491,7 +1585,7 @@
     const t = data.tx.find(x => x.id === id);
     if (t) openSheet(t);
   }
-  const entryText = (t) => `${titleOf(t)} ${t.type === "expense" ? "−" : "+"}${money(t.amount)}${t.date === todayStr() ? "" : ", " + dateText(t, true)}`;
+  const entryText = (t) => `${t.type === "withdraw" ? "withdrawal from " : ""}${titleOf(t)} ${t.type === "saving" ? "+" : "−"}${money(t.amount)}${t.date === todayStr() ? "" : ", " + dateText(t, true)}`;
 
   $("addForm").addEventListener("submit", e => {
     e.preventDefault();
@@ -1505,7 +1599,8 @@
       note: $("fNote").value.trim(),
       date: $("fDate").value,
     };
-    const goalId = formType === "saving" ? Number(pickedIn("goalChips")) : 0;
+    if (formType === "withdraw" && (!$("goalChips").children.length || !outUi())) return $("outHint").scrollIntoView({ block: "center" });
+    const goalId = formType === "expense" ? 0 : Number(pickedIn("goalChips"));
     const every = editingTx === null && formType === "expense" ? $("fRepeat").value : "";
     let bill = null;
     if (every) {
@@ -1555,10 +1650,46 @@
     $("gDeadline").value = g ? g.deadline : "";
     $("delGoal").hidden = !g;
     disarm($("delGoal"), "Delete goal");
+    setSlider();
     openBg("goalSheet");
     fitAmount($("gAmount"));
     if (!g) setTimeout(() => $("gAmount").focus(), 50);
   }
+  // The slider: steps of 1, 2 or 5 (times ten, a hundred and so on), up to finishing in about three months
+  const typedGoal = () => {
+    const g = data.goals.find(x => x.id === editingGoal);
+    return { g, left: (parseFloat($("gAmount").value) || 0) - (g ? savedOf(g) : 0), deadline: $("gDeadline").value };
+  };
+  let slid = false; // moved by hand, so typing elsewhere in the form leaves it alone
+  function setSlider() {
+    slid = false;
+    fitSlider();
+  }
+  function fitSlider() {
+    const { g, left, deadline } = typedGoal();
+    $("forecast").hidden = !(left >= 1);
+    if (!(left >= 1)) return;
+    const el = $("gMonthly"), was = Number(el.value);
+    const months = deadline > todayStr() ? monthsTo(deadline) : 12;
+    const pace = g ? paceOf(g) : 0, start = slid ? was : pace >= .01 ? pace : left / months;
+    const max = Math.max(left / 3, Math.min(start * 1.5, left)), ten = 10 ** Math.floor(Math.log10(max / 60));
+    const step = Math.max(.01, [1, 2, 5, 10].map(n => n * ten).find(n => n >= max / 60 - 1e-9));
+    el.min = el.step = Number(step.toFixed(2));
+    el.max = Math.ceil(max / step - 1e-9) * el.step;
+    // Rounded up, so the amount shown is never too little for the deadline
+    el.value = (pace >= .01 || slid ? Math.max(1, Math.round(start / step)) : Math.ceil(start / step - 1e-9)) * el.step;
+    sliderUi();
+  }
+  function sliderUi() {
+    const { left, deadline } = typedGoal(), monthly = Number($("gMonthly").value), ready = readyBy(left, monthly);
+    $("gMonthlyText").textContent = money(monthly);
+    $("gMonthly").setAttribute("aria-valuetext", money(monthly) + " a month");
+    const late = ready && deadline ? monthNo(ready) - monthNo(deadline) : 0, n = Math.abs(late);
+    $("gReady").textContent = !ready ? "Ready in more than 50 years"
+      : `Ready around ${monthText(ready)}${!deadline ? "" : late ? `, ${n} ${n === 1 ? "month" : "months"} ${late > 0 ? "after" : "before"} your deadline` : ", the month of your deadline"}`;
+  }
+  $("gMonthly").addEventListener("input", () => { slid = true; sliderUi(); });
+  ["gAmount", "gDeadline"].forEach(id => $(id).addEventListener("input", fitSlider));
   $("newGoal").addEventListener("click", () => openGoal(null));
   $("goalForm").addEventListener("submit", e => {
     e.preventDefault();

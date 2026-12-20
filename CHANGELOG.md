@@ -2,6 +2,15 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.14.0
+- Take out: record money taken out of a goal or of savings without one. It lowers the goal and the savings total, and you can't take out more than is there. It is not counted as spending
+- Each goal shows when it would be ready at your usual monthly saving, the average of up to the last three whole months
+- A slider in each goal tries other monthly amounts and says how that compares with the deadline. It changes nothing
+- Safety cushion on Goals: how long your savings would cover your usual spending, from up to the last three whole months. Holdings in Invest aren't counted
+- The amount to save a month for a deadline now counts calendar months, the same way as the forecast
+- Savings for a month or in total are what you put in less what you took out. The saving pie chart shows only what you put in
+- Older saved data and backups still open. Versions before this one leave out withdrawals when restoring a newer backup
+
 ## 1.13.0
 - Repeating bills, weekly, monthly or yearly. Home shows what is overdue or due in the next 7 days. Mark paid adds the bill to your spending and moves it to its next date, with Undo
 - A Bills page lists every bill and what they come to in an average month. Open a bill to change it, pay it early, skip it once or delete it
