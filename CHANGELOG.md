@@ -2,6 +2,13 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.15.0
+- Worth over time: a chart on Investments of what you put in against what it is worth, from the daily notes kept since 1.12.0. Drag or point to read a day, or open the list of numbers. Past three months it can show 3 months, 1 year or all
+- The chart needs two days on which the app was opened. Other currencies use today's exchange rate for every day
+- Fixed deposits have their own list with the days left and what comes back. Remind me creates a calendar file with alerts three days before and on the day
+- Growth calculator: an example with your own starting amount, monthly amount, yearly rate and years, also shown for 2% less and 2% more. Nothing is saved from it
+- Saved data and backups are unchanged
+
 ## 1.14.0
 - Take out: record money taken out of a goal or of savings without one. It lowers the goal and the savings total, and you can't take out more than is there. It is not counted as spending
 - Each goal shows when it would be ready at your usual monthly saving, the average of up to the last three whole months

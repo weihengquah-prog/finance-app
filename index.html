@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="nunito.woff2" as="font" type="font/woff2" crossorigin>
 <title>My Money</title>
-<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category and savings deposits, with one tap for things bought often, keep track of repeating bills and what is due this week, see the month's spending as one big number compared with the month before and as a pie chart by category, top categories, progress toward several savings goals with a forecast of when each is ready, money taken out of savings, how many months of spending the savings would cover, and investments with gain or loss: stocks and ETFs, fixed deposits with interest and maturity date, and bank savings. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
+<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category and savings deposits, with one tap for things bought often, keep track of repeating bills and what is due this week, see the month's spending as one big number compared with the month before and as a pie chart by category, top categories, progress toward several savings goals with a forecast of when each is ready, money taken out of savings, how many months of spending the savings would cover, and investments with gain or loss: stocks and ETFs, fixed deposits with interest, a countdown to maturity and a calendar reminder, and bank savings, with a chart of what they were worth over time and a growth calculator. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
 <style>
   /* Nunito (SIL Open Font License, see nunito-OFL.txt), stored with the app so it works offline */
   @font-face {
@@ -238,6 +238,27 @@
   .key button:hover { background: var(--press); }
   .key button[aria-pressed="true"] { background: var(--chip); color: var(--on-chip); }
   .key i { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; }
+  .read { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 4px 0 8px; font-size: 14px; }
+  .read .when { flex-basis: 100%; font-size: 13px; color: var(--muted); }
+  .read i { display: inline-block; width: 16px; margin-right: 8px; vertical-align: 4px; border-top: 2px solid var(--fill); }
+  .read i.put { border-top: 2px dashed var(--muted); }
+  .line { display: block; width: 100%; overflow: visible; touch-action: pan-y; cursor: crosshair; border-radius: 8px; }
+  .line:focus:not(:focus-visible) { outline: none; }
+  .line text { fill: var(--muted); font-size: 12px; }
+  .line .grid { stroke: var(--line); stroke-width: 1; }
+  .line path { fill: none; stroke: var(--fill); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .line path.put { stroke: var(--muted); stroke-dasharray: 5 5; }
+  .line .cross { stroke: var(--muted); stroke-width: 1; }
+  .line circle { fill: var(--fill); stroke: var(--surface); stroke-width: 2; }
+  .line circle.put { fill: var(--muted); }
+  #calcSheet .line circle { stroke: var(--bg); }
+  #chartRange { margin: 12px 0 0; }
+  summary { min-height: 44px; display: flex; align-items: center; margin-bottom: -8px; font-size: 14px; font-weight: 600; color: var(--save); cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  .nums { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 13px; }
+  .nums th { font-weight: 400; color: var(--muted); }
+  .nums th, .nums td { padding: 8px 0; text-align: right; border-top: 1px solid var(--line); }
+  .nums th:first-child, .nums td:first-child { text-align: left; }
   .alert { background: var(--chip-loss); color: var(--on-chip-loss); }
   .alert .text-btn { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
   .acts { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0 -8px -8px; }
@@ -368,6 +389,17 @@
 
   <section data-section="invest" hidden>
     <div class="hero" id="holdHero"></div>
+    <div class="card" id="chartCard" hidden>
+      <h2>Worth over time</h2>
+      <div id="worthChart"></div>
+      <div class="toggle three" id="chartRange">
+        <button type="button" data-range="92">3 months</button>
+        <button type="button" data-range="366">1 year</button>
+        <button type="button" data-range="0">All</button>
+      </div>
+      <details><summary>See the numbers</summary><table class="nums"><thead><tr><th scope="col">Last day noted</th><th scope="col">Put in</th><th scope="col">Worth</th></tr></thead><tbody id="chartNums"></tbody></table></details>
+      <div class="small" id="chartNote" style="margin-top:8px"></div>
+    </div>
     <div class="searchbar" id="holdSearchBar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="holdSearch" type="search" placeholder="Search holdings" aria-label="Search holdings" autocomplete="off"></div>
     <div class="small note" id="priceMsg" role="status"></div>
     <div class="card" id="holdCard" hidden>
@@ -380,10 +412,16 @@
       <ul id="marketList"></ul>
     </div>
     <button class="btn outline add" type="button" id="newHold">Add holding</button>
+    <div class="card" id="fdCard" hidden>
+      <h2>Fixed deposits</h2>
+      <ul id="fdList"></ul>
+    </div>
     <div class="card" id="allocCard" hidden>
       <h2>By type</h2>
       <ul id="holdAlloc"></ul>
     </div>
+    <button type="button" class="card goal" id="openCalc"><span class="top"><span class="name">Growth calculator</span><span class="of">Try an example</span></span></button>
+    <p class="small note" id="chartSoon" hidden>A chart of what your holdings are worth starts once you have opened the app on two different days.</p>
     <div class="small note" id="rateMsg" role="status"></div>
     <p class="small note">This page only shows your own numbers. It is not financial advice.</p>
   </section>
@@ -565,6 +603,26 @@
   </form>
 </div>
 
+<div class="sheet-bg" id="calcSheet" role="dialog" aria-modal="true" aria-labelledby="calcTitle">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="calcTitle">Growth calculator</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
+    <div class="hero" style="padding:0 0 12px">
+      <div class="num" id="calcNum"></div>
+      <div class="small" id="calcSub" role="status"></div>
+    </div>
+    <div id="calcChart"></div>
+    <div class="forecast">
+      <label for="cYears"><span>Years</span><output id="cYearsText" for="cYears"></output></label>
+      <input id="cYears" type="range" min="1" max="40" step="1">
+    </div>
+    <div class="field"><label for="cStart">Start with</label><input id="cStart" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></div>
+    <div class="field"><label for="cMonthly">Add each month</label><input id="cMonthly" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></div>
+    <div class="field"><label for="cRate">Growth, % a year</label><input id="cRate" type="number" inputmode="decimal" step="any" min="-50" max="50" placeholder="0"></div>
+    <ul id="calcRows" style="margin:12px 16px 0"></ul>
+    <div class="small hint">This is an example, not a forecast or advice. The growth rate is your own guess. Real investments go up and down, can lose money, and have fees. Rising prices also make future money buy less.</div>
+  </div>
+</div>
+
 <div class="sheet-bg" id="restoreSheet" role="dialog" aria-modal="true" aria-labelledby="restoreTitle">
   <form class="sheet" id="restoreForm">
     <div class="sheet-head"><h2 id="restoreTitle">Restore from backup</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
@@ -590,7 +648,7 @@
 <div class="toast-at" role="status"><div class="toast" id="toast" hidden><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
 
 <script>
-  const APP_VERSION = "1.14.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.15.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
@@ -949,8 +1007,9 @@
     { title: "Home", sub: "Month, categories, recent entries", words: "overview spent", goto: "home" },
     { title: "Activity", sub: "Every entry, by day", words: "transactions history pie chart breakdown", goto: "activity" },
     { title: "Goals", sub: "Savings goals, deposits and safety cushion", words: "target forecast withdraw take out", goto: "goals" },
-    { title: "Investments", sub: "Holdings and gain or loss", words: "stocks shares funds etf fixed deposit bank savings", goto: "invest" },
+    { title: "Investments", sub: "Holdings and gain or loss", words: "stocks shares funds etf fixed deposit bank savings chart worth over time maturity", goto: "invest" },
     { title: "Bills", sub: "What is due, and repeating bills", words: "subscriptions rent monthly weekly yearly", goto: "bills" },
+    { title: "Growth calculator", sub: "Investments", words: "compound interest example future", goto: "invest", at: "openCalc" },
     { title: "Currency and theme", sub: "Settings", words: "display dark light mode symbol exchange rate conversion", goto: "settings", at: "setDisplay" },
     { title: "Your categories", sub: "Settings", words: "custom", goto: "settings", at: "setCats" },
     { title: "Live prices", sub: "Settings", words: "finnhub key ticker", goto: "settings", at: "setLive" },
@@ -1236,9 +1295,180 @@
     counted.forEach(h => byType[h.type] = (byType[h.type] || 0) + inMain(h, h.value));
     $("holdAlloc").innerHTML = Object.entries(byType).sort((a, b) => b[1] - a[1])
       .map(([type, v]) => row({ title: type, share: (value ? Math.round(v / value * 100) : 0) + "%", val: money(v) })).join("");
+    worthUi();
+    fdUi();
+    $("openCalc").hidden = !!q;
     priceUi();
     rateUi();
   }
+
+  // ---- Line chart: what was put in against what it is worth ----
+  // points: { x, put, worth, when } with x rising. Drag, point or use the arrow keys to read any point.
+  const charts = new Map(); // element -> what is drawn in it
+  const niceStep = (n) => { const ten = 10 ** Math.floor(Math.log10(n)); return [1, 2, 2.5, 5, 10].map(k => k * ten).find(k => k >= n * (1 - 1e-9)); };
+  function drawChart(el, points, label, from, to) {
+    const W = el.clientWidth;
+    if (!W || points.length < 2) { el.innerHTML = ""; charts.delete(el); return; }
+    const all = points.flatMap(p => [p.put, p.worth]), lo = Math.min(...all), hi = Math.max(...all);
+    const step = niceStep(Math.max(hi - lo, hi * .01, .03) / 3);
+    const low = Math.floor(lo / step + 1e-9) * step, n = Math.max(1, Math.ceil((hi - low) / step - 1e-9)), high = low + n * step;
+    const tick = (v) => v.toLocaleString(undefined, high >= 1e6 && step >= high / 100 ? { notation: "compact", maximumFractionDigits: 2 } : { maximumFractionDigits: step < 1 ? 2 : step < 10 ? 1 : 0 });
+    const ticks = Array.from({ length: n + 1 }, (_, i) => low + i * step);
+    const H = 184, left = Math.max(...ticks.map(v => tick(v).length)) * 7 + 8, right = W - 6, top = 10, bottom = H - 26;
+    const x0 = points[0].x, x1 = points[points.length - 1].x;
+    const X = (p) => left + (p.x - x0) / (x1 - x0) * (right - left), Y = (v) => bottom - (v - low) / (high - low) * (bottom - top);
+    const path = (key) => points.map((p, i) => `${i ? "L" : "M"}${X(p).toFixed(1)} ${Y(p[key]).toFixed(1)}`).join("");
+    el.innerHTML = `<div class="read"><span class="when"></span><span><i></i>Worth <span class="w"></span></span><span><i class="put"></i>Put in <span class="p"></span></span></div>
+      <svg class="line" viewBox="0 0 ${W} ${H}" height="${H}" tabindex="0" role="slider" aria-label="${esc(label)}" aria-valuemin="1" aria-valuemax="${points.length}">
+        ${ticks.map(v => `<line class="grid" x1="${left}" x2="${right}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${left - 8}" y="${Y(v) + 4}" text-anchor="end">${esc(tick(v))}</text>`).join("")}
+        <text x="${left}" y="${H - 4}">${esc(from)}</text><text x="${right}" y="${H - 4}" text-anchor="end">${esc(to)}</text>
+        <path class="put" d="${path("put")}"/><path d="${path("worth")}"/>
+        <line class="cross" y1="${top}" y2="${bottom}"/><circle class="put" r="4"/><circle class="worth" r="5"/>
+      </svg>`;
+    charts.set(el, { points, X, Y, at: 0 });
+    pickPoint(el, points.length - 1);
+  }
+  function pickPoint(el, i) {
+    const c = charts.get(el);
+    if (!c) return;
+    c.at = Math.max(0, Math.min(c.points.length - 1, i));
+    const p = c.points[c.at], x = c.X(p), svg = el.querySelector("svg");
+    el.querySelector(".when").textContent = p.when;
+    el.querySelector(".w").textContent = money(p.worth);
+    el.querySelector(".p").textContent = money(p.put);
+    svg.querySelector(".cross").setAttribute("x1", x);
+    svg.querySelector(".cross").setAttribute("x2", x);
+    svg.querySelectorAll("circle").forEach(dot => { dot.setAttribute("cx", x); dot.setAttribute("cy", c.Y(dot.classList.contains("put") ? p.put : p.worth)); });
+    svg.setAttribute("aria-valuenow", c.at + 1);
+    svg.setAttribute("aria-valuetext", `${p.when}: worth ${money(p.worth)}, put in ${money(p.put)}`);
+  }
+  ["worthChart", "calcChart"].forEach(id => {
+    const el = $(id);
+    const follow = (e) => {
+      const c = charts.get(el), svg = e.target.closest("svg");
+      if (!c || !svg) return;
+      const x = e.clientX - svg.getBoundingClientRect().left;
+      let best = 0;
+      c.points.forEach((p, i) => { if (Math.abs(c.X(p) - x) < Math.abs(c.X(c.points[best]) - x)) best = i; });
+      pickPoint(el, best);
+    };
+    el.addEventListener("pointermove", follow);
+    el.addEventListener("pointerdown", follow);
+    el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && charts.has(el)) pickPoint(el, Infinity); });
+    el.addEventListener("keydown", e => {
+      const c = charts.get(el), to = c && { ArrowLeft: c.at - 1, ArrowDown: c.at - 1, ArrowRight: c.at + 1, ArrowUp: c.at + 1, Home: 0, End: Infinity }[e.key];
+      if (!c || to === undefined) return;
+      e.preventDefault();
+      pickPoint(el, to);
+    });
+  });
+
+  // The days noted so far, in the app's currency at today's rates. Amounts in a currency with no rate are left out, as in the total.
+  function worthPoints() {
+    return data.history.flatMap(({ date, sums }) => {
+      const list = Object.entries(sums).map(([c, v]) => [rateFor(c === "main" ? data.currency : c, data.currency), v]), known = list.filter(([rate]) => rate);
+      if (list.length && !known.length) return [];
+      const add = (i) => known.reduce((a, [rate, v]) => a + v[i] * rate, 0);
+      return [{ x: dayNum(date), date, when: dateText({ date }, true), put: add(0), worth: add(1) }];
+    });
+  }
+  let chartDays = 0; // 0 is everything
+  function worthUi() {
+    const all = data.holdings.length ? worthPoints() : [], searching = !!$("holdSearch").value.trim();
+    $("chartCard").hidden = all.length < 2 || searching;
+    $("chartSoon").hidden = !data.holdings.some(h => !unvalued(h)) || all.length > 1 || searching;
+    if (all.length < 2) return drawChart($("worthChart"), []);
+    const last = all[all.length - 1], long = last.x - all[0].x > 92;
+    $("chartRange").hidden = !long;
+    let points = long && chartDays ? all.filter(p => p.x >= last.x - chartDays) : all;
+    if (points.length < 2) points = all.slice(-2);
+    $("chartRange").querySelectorAll("button").forEach(b => {
+      const on = Number(b.dataset.range) === chartDays;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    drawChart($("worthChart"), points, "Worth over time", dateText(points[0], !sameYear(points[0].date)), dateText(last, !sameYear(points[0].date)));
+    const months = new Map(all.map(p => [p.date.slice(0, 7), p]));
+    $("chartNums").innerHTML = [...months.values()].reverse().map(p => `<tr><td>${esc(p.when)}</td><td>${money(p.put)}</td><td>${money(p.worth)}</td></tr>`).join("");
+    $("chartNote").textContent = `Drawn from the days you opened the app, starting ${all[0].when}.${data.history.some(x => Object.keys(x.sums).some(c => c !== "main" && c !== data.currency)) ? " Other currencies use today's exchange rate for every day." : ""}`;
+  }
+  $("chartRange").addEventListener("click", e => { const b = e.target.closest("[data-range]"); if (b) { chartDays = Number(b.dataset.range); worthUi(); } });
+
+  // ---- Fixed deposits: days left, what comes back, and a calendar reminder ----
+  function fdUi() {
+    const list = data.holdings.filter(h => h.type === FD).sort((a, b) => a.end.localeCompare(b.end));
+    $("fdCard").hidden = !list.length || !!$("holdSearch").value.trim();
+    $("fdList").innerHTML = list.map(h => {
+      const n = daysTo(h.end), on = dateText({ date: h.end }, true), get = money(depositWorth(h, h.end), curOf(h));
+      const when = n > 1 ? `Matures in ${n.toLocaleString()} days, ${on}` : n === 1 ? `Matures tomorrow, ${on}` : n === 0 ? "Matures today" : `Matured ${on}`;
+      return `<li class="bill"><button type="button" class="item" data-hold="${h.id}"><span class="info"><span class="t">${esc(h.name)}</span><span class="s">${esc(when)}</span><span class="s">${n > 0 ? "You get about" : "Ready to collect or renew:"} ${get}</span></span></button>
+        ${n > 0 ? `<button type="button" class="pay" data-cal="${h.id}" aria-label="Create a calendar reminder for ${esc(h.name)}">Remind me</button>` : ""}</li>`;
+    }).join("");
+  }
+  // An all-day event on the maturity date, with alerts at 9:00 three days before and on the day
+  function calendarFile(h) {
+    const day = (d) => d.replace(/-/g, ""), text = (t) => t.replace(/[\\;,]/g, "\\$&").replace(/\s+/g, " ");
+    const next = new Date(Date.parse(h.end) + 864e5).toISOString().slice(0, 10);
+    const alarm = (at) => ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + text(h.name + " matures"), "TRIGGER:" + at, "END:VALARM"];
+    // Lines in this format may hold at most 75 bytes; longer ones continue on the next line after a space
+    const fold = (line) => {
+      let out = "", size = 0;
+      for (const ch of line) {
+        const b = new TextEncoder().encode(ch).length;
+        if (size + b > 73) { out += "\r\n "; size = 1; }
+        out += ch;
+        size += b;
+      }
+      return out;
+    };
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//My Money//EN", "BEGIN:VEVENT", `UID:my-money-${h.id}-${day(h.end)}`,
+      "DTSTAMP:" + new Date().toISOString().slice(0, 19).replace(/[-:]/g, "") + "Z", "DTSTART;VALUE=DATE:" + day(h.end), "DTEND;VALUE=DATE:" + day(next),
+      "SUMMARY:" + text(h.name + " matures"), "DESCRIPTION:" + text(`About ${money(depositWorth(h, h.end), curOf(h))} with interest. Collect or renew it.`), "TRANSP:TRANSPARENT",
+      ...alarm("-P2DT15H"), ...alarm("PT9H"), "END:VEVENT", "END:VCALENDAR", ""].map(fold).join("\r\n");
+  }
+  async function remind(id) {
+    const h = data.holdings.find(x => x.id === id);
+    if (!h || h.type !== FD) return;
+    const ok = await saveFile(`${h.name.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "deposit"}-matures.ics`, calendarFile(h), "text/calendar");
+    toast(ok ? "Calendar file created. Open it to add the reminder to your calendar" : "The file wasn't saved", "", null, 12000);
+  }
+
+  // ---- Growth calculator: an example with your own numbers, nothing is saved ----
+  function growth(start, monthly, rate, years) {
+    const m = (1 + rate / 100) ** (1 / 12), points = [{ x: 0, put: start, worth: start }];
+    let put = start, worth = start;
+    for (let i = 1; i <= years * 12; i++) {
+      put += monthly;
+      worth = worth * m + monthly;
+      if (i % 12 === 0) points.push({ x: i / 12, put, worth });
+    }
+    return points.map(p => ({ ...p, when: p.x ? `After ${p.x} ${p.x === 1 ? "year" : "years"}` : "Today" }));
+  }
+  function calcUi() {
+    const num = (id, min, max) => Math.max(min, Math.min(max, parseFloat($(id).value) || 0));
+    const start = num("cStart", 0, 1e12), monthly = num("cMonthly", 0, 1e9), rate = num("cRate", -50, 50), years = Number($("cYears").value);
+    const points = growth(start, monthly, rate, years), end = points[points.length - 1], gain = end.worth - end.put;
+    const yearText = `${years} ${years === 1 ? "year" : "years"}`;
+    $("calcNum").textContent = money(end.worth);
+    $("calcNum").className = "num " + sizeOf(money(end.worth));
+    $("calcSub").textContent = `After ${yearText}: ${money(end.put)} put in, ${money(Math.abs(gain))} ${gain < 0 ? "lost" : "growth"}`;
+    $("cYearsText").textContent = years;
+    $("cYears").setAttribute("aria-valuetext", yearText);
+    $("calcRows").innerHTML = [rate - 2, rate + 2].map(x => row({ title: `If it grows ${x.toLocaleString(undefined, { maximumFractionDigits: 2 }).replace("-", "−")}% a year instead`, val: money(growth(start, monthly, x, years)[years].worth) })).join("");
+    drawChart($("calcChart"), points, "Example growth by year", "Today", yearText);
+  }
+  $("openCalc").addEventListener("click", () => {
+    const total = data.holdings.filter(h => !unvalued(h) && hasRate(h)).reduce((a, h) => a + inMain(h, h.value), 0);
+    $("cStart").value = Math.round(total) || "";
+    $("cMonthly").value = 100;
+    $("cRate").value = 5;
+    $("cYears").value = 10;
+    openBg("calcSheet");
+    calcUi();
+    $("calcSheet").querySelector(".sheet").scrollTop = 0;
+  });
+  ["cStart", "cMonthly", "cRate", "cYears"].forEach(id => $(id).addEventListener("input", calcUi));
+  addEventListener("resize", () => { worthUi(); if ($("calcSheet").classList.contains("open")) calcUi(); });
 
   const newest = (list) => [...list].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
   const dateText = (t, withYear) => new Date(t.date + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", ...(withYear && { year: "numeric" }) });
@@ -1273,7 +1503,7 @@
     $("viewTitle").textContent = TITLES[view];
     scrollTo(0, 0);
     if (view === "invest" && Date.now() - lastRefresh > 300000) refreshPrices();
-    if (view === "invest") refreshRates();
+    if (view === "invest") { worthUi(); refreshRates(); } // the chart needs the page on screen to know its width
   }
   document.querySelectorAll("button[data-view]").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
   $("openSearch").addEventListener("click", () => { $("findAll").value = ""; renderSearch(); show("search"); $("findAll").focus(); });
@@ -2162,6 +2392,8 @@
     if (paid) return payRow(paid);
     const b = e.target.closest("[data-bill]");
     if (b) return openBill(Number(b.dataset.bill));
+    const cal = e.target.closest("[data-cal]");
+    if (cal) return remind(Number(cal.dataset.cal));
     const g = e.target.closest("[data-goal]");
     if (g) return openGoal(Number(g.dataset.goal));
     const p = e.target.closest("[data-pick]");
@@ -2187,13 +2419,13 @@
   const say = (msg) => { $("backupMsg").textContent = msg; };
 
   // Saves a text file on the device. False if that didn't work.
-  async function saveFile(filename, text) {
+  async function saveFile(filename, text, type = "application/json") {
     try {
       if (inViewer) {
         await viewerDownloads.save({ filename, data: text });
       } else {
         const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+        a.href = URL.createObjectURL(new Blob([text], { type }));
         a.download = filename;
         document.body.appendChild(a);
         a.click();
