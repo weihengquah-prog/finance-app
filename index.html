@@ -519,7 +519,7 @@
     </div>
     <div class="quick" id="quick" role="group" aria-label="Fill in something you add often" hidden></div>
     <div class="amount">
-      <div class="in"><span class="cur"></span><input id="fAmount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required></div>
+      <div class="in"><span class="cur"></span><input id="fAmount" class="cents" type="text" inputmode="numeric" autocomplete="off" placeholder="0.00" required></div>
       <label for="fAmount">Amount</label>
     </div>
     <fieldset id="catWrap"><legend>Category</legend><div class="chips" id="catChips"></div></fieldset>
@@ -536,7 +536,7 @@
   <form class="sheet" id="goalForm">
     <div class="sheet-head"><h2 id="goalTitle">New goal</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
     <div class="amount">
-      <div class="in"><span class="cur"></span><input id="gAmount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required></div>
+      <div class="in"><span class="cur"></span><input id="gAmount" class="cents" type="text" inputmode="numeric" autocomplete="off" placeholder="0.00" required></div>
       <label for="gAmount">Target amount</label>
     </div>
     <div class="field"><label for="gName">Name</label><input id="gName" type="text" maxlength="30" placeholder="e.g. Holiday" required></div>
@@ -556,7 +556,7 @@
   <form class="sheet" id="billForm">
     <div class="sheet-head"><h2 id="billTitle">Add bill</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
     <div class="amount">
-      <div class="in"><span class="cur"></span><input id="bAmount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required></div>
+      <div class="in"><span class="cur"></span><input id="bAmount" class="cents" type="text" inputmode="numeric" autocomplete="off" placeholder="0.00" required></div>
       <label for="bAmount">Amount each time</label>
     </div>
     <div class="field"><label for="bName">Name</label><input id="bName" type="text" maxlength="40" placeholder="e.g. Rent" required></div>
@@ -595,8 +595,8 @@
     <div class="field" data-for="market"><label for="hUnits">Units you own</label><input id="hUnits" type="number" inputmode="decimal" step="any" min="0" placeholder="0" required></div>
     <div class="small hint" data-for="market" id="hHint" role="status"></div>
     <div class="field" data-for="bank other"><label for="hCur">Currency</label><select id="hCur"></select></div>
-    <div class="field"><label for="hInvested" id="hInvestedLabel">Amount you put in</label><input id="hInvested" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required></div>
-    <div class="field" data-for="market other cash"><label for="hValue" id="hValueLabel">Worth now</label><input id="hValue" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required></div>
+    <div class="field"><label for="hInvested" id="hInvestedLabel">Amount you put in</label><input id="hInvested" class="cents" type="text" inputmode="numeric" autocomplete="off" placeholder="0.00" required></div>
+    <div class="field" data-for="market other cash"><label for="hValue" id="hValueLabel">Worth now</label><input id="hValue" class="cents" type="text" inputmode="numeric" autocomplete="off" placeholder="0.00" required></div>
     <div class="field" data-for="fd"><label for="hRate">Interest, % a year</label><input id="hRate" type="number" inputmode="decimal" step="any" min="0" max="100" placeholder="0.00" required></div>
     <div class="field" data-for="fd"><label for="hStart">Start date</label><input id="hStart" type="date" max="9999-12-31" required></div>
     <div class="chips terms" data-for="fd" id="hTerm" role="group" aria-label="Length"></div>
@@ -667,7 +667,7 @@
 <div class="toast-at" role="status"><div class="toast" id="toast" hidden><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
 
 <script>
-  const APP_VERSION = "1.16.1"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.16.2"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
@@ -1645,6 +1645,27 @@
   }
   ["fAmount", "gAmount", "bAmount"].forEach(id => $(id).addEventListener("input", () => fitAmount($(id))));
 
+  // Money is typed like a till: digits fill in from the cents, so 1234 reads 12.34 and no point is needed.
+  // A pasted number such as 12.5 keeps its own point.
+  const MAX_DIGITS = 12;
+  function typeCents(e) {
+    const el = e.target, pasted = /^insertFrom(Paste|Drop)$|ReplacementText/.test(e.inputType || "");
+    if (pasted && /^\s*\d*[.,]?\d*\s*$/.test(el.value) && parseFloat(el.value.replace(",", ".")) >= 0) {
+      el.value = (Math.round(parseFloat(el.value.replace(",", ".")) * 100) / 100).toFixed(2);
+    } else {
+      const digits = el.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, MAX_DIGITS);
+      const n = Number(digits);
+      el.value = !digits || (n === 0 && /^delete/.test(e.inputType || "")) ? "" : (n / 100).toFixed(2);
+    }
+    toEnd(el);
+  }
+  const toEnd = (el) => { try { el.setSelectionRange(el.value.length, el.value.length); } catch (err) {} };
+  document.querySelectorAll("input.cents").forEach(el => {
+    el.addEventListener("input", typeCents, true); // before the field's other listeners read it
+    // New digits always go on the end, wherever the caret was put
+    ["focus", "click"].forEach(t => el.addEventListener(t, () => setTimeout(() => { if (el.selectionStart === el.selectionEnd) toEnd(el); }), true));
+  });
+
   // ---- Settings ----
   $("currency").innerHTML = Object.entries(CURRENCIES).map(([code, sym]) => `<option value="${code}">${code} (${sym})</option>`).join("");
   let nextCur = ""; // waiting for an answer in the sheet
@@ -1896,7 +1917,7 @@
     const g = data.goals.find(x => x.id === id);
     $("goalTitle").textContent = g ? "Edit goal" : "New goal";
     $("gName").value = g ? g.name : "";
-    $("gAmount").value = g ? g.target : "";
+    $("gAmount").value = g ? g.target.toFixed(2) : "";
     $("gDeadline").value = g ? g.deadline : "";
     $("delGoal").hidden = !g;
     disarm($("delGoal"), "Delete goal");
@@ -2106,8 +2127,8 @@
     $("hCur").innerHTML = Object.keys(CURRENCIES).map(c => `<option value="${c}">${c} (${symbolOf(c)})</option>`).join("");
     $("hCur").value = h && !h.ticker ? curOf(h) : data.currency;
     $("hName").value = h ? h.name : "";
-    $("hInvested").value = h ? h.invested : "";
-    $("hValue").value = h ? h.value : "";
+    $("hInvested").value = h ? h.invested.toFixed(2) : "";
+    $("hValue").value = h ? h.value.toFixed(2) : "";
     $("hTicker").value = h && h.ticker ? h.ticker : "";
     $("hUnits").value = h && h.units ? h.units : "";
     $("hRate").value = h && h.type === FD ? h.rate : "";

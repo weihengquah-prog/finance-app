@@ -2,6 +2,11 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.16.2
+- Amounts are typed like a till, with no decimal point: 1234 reads 12.34, 5 reads 0.05, and deleting a digit moves it back. Phones show the number pad without the point
+- Works in entries, goal targets, bills, and Amount you put in and Worth now of holdings. A pasted amount like 12.5 keeps its own point
+- Saved data and backups are unchanged
+
 ## 1.16.1
 - Fixed: some ETFs, such as VT, could be missing from the stock search. 198 popular ETFs are now built into the app with their full names, so "VT", "total world" and "sp500" all find them
 - Any other US ticker typed in full is checked directly against Finnhub's prices, even when Finnhub's search leaves it out
