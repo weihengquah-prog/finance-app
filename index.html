@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="nunito.woff2" as="font" type="font/woff2" crossorigin>
 <title>My Money</title>
-<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category and savings deposits, with one tap for things bought often, keep track of repeating bills and what is due this week, see the month's spending as one big number compared with the month before and as a pie chart by category, top categories, progress toward several savings goals with a forecast of when each is ready, money taken out of savings, how many months of spending the savings would cover, and investments with gain or loss: stocks and ETFs each with a price graph, fixed deposits with interest, a countdown to maturity and a calendar reminder, and bank savings, with a chart of what they were worth over time and a growth calculator. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
+<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category, income and savings deposits, see what is left to spend this month, set monthly budgets by category, keep balances for cash, cards and e-wallets, with one tap for things bought often, keep track of repeating bills and what is due this week, see the month's spending as one big number compared with the month before and as a pie chart by category, top categories, progress toward several savings goals with a forecast of when each is ready, money taken out of savings, how many months of spending the savings would cover, and investments with gain or loss: stocks and ETFs each with a price graph, fixed deposits with interest, a countdown to maturity and a calendar reminder, and bank savings, with a chart of what they were worth over time and a growth calculator. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
 <style>
   /* Nunito (SIL Open Font License, see nunito-OFL.txt), stored with the app so it works offline */
   @font-face {
@@ -198,6 +198,7 @@
   .sheet-head h2 { font-size: 17px; color: var(--text); }
   .toggle { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border-radius: 24px; padding: 4px; }
   .toggle.three { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
+  .toggle.four { grid-template-columns: repeat(4, 1fr); }
   .toggle button { min-height: 40px; border-radius: 20px; text-align: center; font-size: 14px; color: var(--muted); }
   .toggle button.on { background: var(--bg); color: var(--text); font-weight: 600; }
   .amount { text-align: center; padding: 20px 0 16px; }
@@ -276,6 +277,19 @@
   .cushion { font-size: 22px; line-height: 28px; font-weight: 400; margin: 4px 0; }
   #addForm .amount { padding: 12px 0; }
   .pair { display: flex; gap: 8px; }
+  /* A bar of how much is used: amber near the limit, red past it, always with words beside it */
+  .meter { display: block; height: 6px; border-radius: 3px; background: var(--track); margin: 8px 0 4px; overflow: hidden; }
+  .meter > span { display: block; height: 100%; border-radius: 3px; background: var(--fill); }
+  .meter > span.warn { background: var(--c4); }
+  .meter > span.over { background: var(--loss); }
+  .meter-row { display: block; width: 100%; padding: 12px 0 8px; border-top: 1px solid var(--line); }
+  li:first-child > .meter-row { border-top: 0; }
+  .meter-row .top { display: flex; justify-content: space-between; gap: 12px; }
+  .meter-row .of { font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .meter-row .s { font-size: 13px; color: var(--muted); }
+  .meter-row .s.loss { color: var(--loss); }
+  button.meter-row:hover .name { color: var(--save); }
+  .left-num { font-size: 22px; line-height: 28px; margin: 4px 0 0; }
   .choice .btn:disabled { opacity: .45; cursor: default; }
 
   /* A short message after each change, with Undo */
@@ -334,6 +348,13 @@
       <div class="small" id="pace"></div>
       <div class="tag" id="savedMonth">0</div>
     </div>
+    <div class="card" id="leftCard" hidden>
+      <h2>Left to spend</h2>
+      <div class="left-num" id="leftNum"></div>
+      <span class="meter" aria-hidden="true"><span id="leftBar"></span></span>
+      <div class="small" id="leftHow"></div>
+      <div class="small" id="leftDay"></div>
+    </div>
     <div class="card" id="backupDue" hidden>
       <div id="backupDueText"></div>
       <div class="acts"><button type="button" class="text-btn" id="backupNow">Back up now</button><button type="button" class="text-btn" id="backupLater">Not now</button></div>
@@ -344,6 +365,14 @@
     </div>
     <button type="button" class="card goal" data-goto="bills" id="billSlot"></button>
     <button type="button" class="card goal" data-goto="goals" id="goalSlot"></button>
+    <div class="card" id="budgetCard" hidden>
+      <div class="card-head"><h2>Budgets</h2><button type="button" class="text-btn" data-more="budgets">Edit</button></div>
+      <ul id="budgetList"></ul>
+    </div>
+    <div class="card" id="walletCard" hidden>
+      <div class="card-head"><h2>Wallets</h2><button type="button" class="text-btn" data-more="wallet">Add</button></div>
+      <ul id="walletList"></ul>
+    </div>
     <div class="card" id="catCard">
       <h2>Top categories</h2>
       <ul id="breakdown"></ul>
@@ -354,6 +383,7 @@
       <ul id="recentList"></ul>
       <button type="button" class="more" data-goto="activity" id="seeAll">See all activity</button>
     </div>
+    <div class="card" id="moreCard"><h2>More</h2><ul id="moreList"></ul></div>
   </section>
 
   <section data-section="activity" hidden>
@@ -367,6 +397,7 @@
     <div class="card" id="pieCard" hidden>
       <div class="toggle" id="pieKind">
         <button type="button" data-pie="expense">Spending</button>
+        <button type="button" data-pie="income">Money in</button>
         <button type="button" data-pie="saving">Saving</button>
       </div>
       <div id="pie"></div>
@@ -512,8 +543,9 @@
 <div class="sheet-bg" id="addSheet" role="dialog" aria-modal="true" aria-labelledby="addTitle">
   <form class="sheet" id="addForm">
     <div class="sheet-head"><h2 id="addTitle">Add entry</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
-    <div class="toggle three">
+    <div class="toggle three four" id="addKind">
       <button type="button" data-type="expense" class="on">Expense</button>
+      <button type="button" data-type="income">Income</button>
       <button type="button" data-type="saving">Saving</button>
       <button type="button" data-type="withdraw">Take out</button>
     </div>
@@ -522,10 +554,11 @@
       <div class="in"><span class="cur"></span><input id="fAmount" class="cents" type="text" inputmode="numeric" autocomplete="off" placeholder="0.00" required></div>
       <label for="fAmount">Amount</label>
     </div>
-    <fieldset id="catWrap"><legend>Category</legend><div class="chips" id="catChips"></div></fieldset>
+    <fieldset id="catWrap"><legend>Category</legend><div class="chips" id="catChips"></div><div class="small hint" id="budgetHint" role="status"></div></fieldset>
     <fieldset id="goalWrap"><legend id="goalLegend">Goal</legend><div class="chips" id="goalChips"></div><div class="small hint" id="outHint" role="status"></div></fieldset>
     <div class="field"><label for="fDate">Date</label><input id="fDate" type="date" max="9999-12-31" required></div>
     <div class="field"><label for="fNote">Note</label><input id="fNote" type="text" maxlength="60" placeholder="Optional"></div>
+    <div class="field" id="walletWrap"><label for="fWallet" id="walletLabel">Wallet</label><select id="fWallet"></select></div>
     <div class="field" id="repeatWrap"><label for="fRepeat">Repeats</label><select id="fRepeat"></select></div>
     <button class="btn" type="submit">Save entry</button>
     <button class="btn quiet" type="button" id="delEntry" hidden>Delete entry</button>
@@ -569,6 +602,29 @@
       <button class="btn outline" type="button" id="skipBill">Skip this time</button>
     </div>
     <button class="btn quiet" type="button" id="delBill" hidden>Delete bill</button>
+  </form>
+</div>
+
+<div class="sheet-bg" id="budgetSheet" role="dialog" aria-modal="true" aria-labelledby="budgetTitle">
+  <form class="sheet" id="budgetForm">
+    <div class="sheet-head"><h2 id="budgetTitle">Monthly budgets</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
+    <div class="small">The most you want to spend on each category in a month. Leave one blank for no budget.</div>
+    <div id="budgetFields"></div>
+    <button class="btn" type="submit">Save budgets</button>
+  </form>
+</div>
+
+<div class="sheet-bg" id="walletSheet" role="dialog" aria-modal="true" aria-labelledby="walletTitle">
+  <form class="sheet" id="walletForm">
+    <div class="sheet-head"><h2 id="walletTitle">Add wallet</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
+    <div class="amount">
+      <div class="in"><span class="cur"></span><input id="wAmount" class="cents" type="text" inputmode="numeric" autocomplete="off" placeholder="0.00" required></div>
+      <label for="wAmount">Balance now</label>
+    </div>
+    <div class="field"><label for="wName">Name</label><input id="wName" type="text" maxlength="20" placeholder="e.g. Cash, Touch 'n Go" required></div>
+    <div class="small hint" id="wHint">Type what is in it now. Entries you add with this wallet then move its balance.</div>
+    <button class="btn" type="submit">Save wallet</button>
+    <button class="btn quiet" type="button" id="delWallet" hidden>Delete wallet</button>
   </form>
 </div>
 
@@ -667,10 +723,13 @@
 <div class="toast-at" role="status"><div class="toast" id="toast" hidden><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
 
 <script>
-  const APP_VERSION = "1.16.2"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.17.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
+  const INCOME_CATS = ["Salary", "Side income", "Dividends", "Gift", "Refund", "Other"];
+  const TYPES = ["expense", "income", "saving", "withdraw"];
+  const isSaving = (t) => t.type === "saving" || t.type === "withdraw";
   const STORE_KEY = "myMoney.v1";
   const THEME_KEY = "myMoney.theme";
   const CURRENCIES = { USD: "$", SGD: "S$", MYR: "RM", EUR: "€", GBP: "£", JPY: "¥", CNY: "CN¥", INR: "₹", IDR: "Rp", AUD: "A$" };
@@ -749,6 +808,26 @@
         return { id, name: b.name.trim().slice(0, 40), amount: b.amount, category: String(b.category || "Other"), every: b.every, next: b.next, day: Number.isInteger(b.day) && b.day >= dayOf(b.next) && b.day <= 31 ? b.day : dayOf(b.next) };
       });
   }
+  // Monthly limits by category: [{ category, amount }]
+  function cleanBudgets(list) {
+    const seen = new Set();
+    return (Array.isArray(list) ? list : [])
+      .filter(b => b && typeof b.category === "string" && b.category.trim() && Number.isFinite(b.amount) && b.amount > 0)
+      .map(b => ({ category: b.category.trim().slice(0, 20), amount: Math.round(b.amount * 100) / 100 }))
+      .filter(b => !seen.has(b.category) && seen.add(b.category));
+  }
+  // Cash, cards and e-wallets. "start" is the balance before any entry with this wallet.
+  function cleanWallets(list) {
+    const ids = new Set();
+    return (Array.isArray(list) ? list : [])
+      .filter(w => w && typeof w.name === "string" && w.name.trim() && Number.isFinite(w.start))
+      .map(w => {
+        let id = Number.isSafeInteger(w.id) ? w.id : uid();
+        while (ids.has(id)) id = uid();
+        ids.add(id);
+        return { id, name: w.name.trim().slice(0, 20), start: Math.round(w.start * 100) / 100 };
+      });
+  }
   // Builds the clean data object. Older data had one number, "goal": it becomes the first goal.
   function finish(d, tx) {
     let goals = cleanGoals(d.goals);
@@ -759,22 +838,26 @@
     }
     const known = new Set(goals.map(g => g.id));
     tx = tx.map(t => { if (t.goalId !== undefined && !known.has(t.goalId)) { const { goalId, ...rest } = t; return rest; } return t; });
-    return { tx, goals, holdings: cleanHoldings(d.holdings), bills: cleanBills(d.bills), categories: cleanCategories(d.categories), currency: cleanCurrency(d.currency), history: cleanHistory(d.history) };
+    const wallets = cleanWallets(d.wallets), purses = new Set(wallets.map(w => w.id));
+    tx = tx.map(t => { if (t.walletId !== undefined && !purses.has(t.walletId)) { const { walletId, ...rest } = t; return rest; } return t; });
+    return { tx, goals, holdings: cleanHoldings(d.holdings), bills: cleanBills(d.bills), categories: cleanCategories(d.categories), currency: cleanCurrency(d.currency), history: cleanHistory(d.history),
+      budgets: cleanBudgets(d.budgets), wallets };
   }
   // Entries that make sense, each with its own id. Anything else is left out, and counted by readData.
   function cleanTx(list) {
     const ids = new Set();
-    return list.filter(t => t && ["expense", "saving", "withdraw"].includes(t.type) && Number.isFinite(t.amount) && t.amount > 0 && typeof t.date === "string" && t.date)
+    return list.filter(t => t && TYPES.includes(t.type) && Number.isFinite(t.amount) && t.amount > 0 && typeof t.date === "string" && t.date)
       .map(t => {
         let id = Number.isSafeInteger(t.id) ? t.id : uid();
         while (ids.has(id)) id = uid();
         ids.add(id);
         return {
           id, type: t.type, amount: t.amount,
-          category: t.type === "expense" ? String(t.category || "Other") : null,
+          category: t.type === "expense" ? String(t.category || "Other") : t.type === "income" ? (INCOME_CATS.includes(t.category) ? t.category : "Other") : null,
           note: typeof t.note === "string" ? t.note : "",
           date: t.date,
-          ...(t.type !== "expense" && Number.isSafeInteger(t.goalId) && { goalId: t.goalId }),
+          ...(isSaving(t) && Number.isSafeInteger(t.goalId) && { goalId: t.goalId }),
+          ...(Number.isSafeInteger(t.walletId) && { walletId: t.walletId }),
         };
       });
   }
@@ -796,7 +879,7 @@
     if (!d || !Array.isArray(d.tx)) return null;
     const tx = cleanTx(d.tx), clean = finish(d, tx);
     const lost = (list, kept) => Array.isArray(list) ? list.length - kept.length : 0;
-    return { data: clean, lost: lost(d.tx, tx) + lost(d.goals, clean.goals) + lost(d.holdings, clean.holdings) + lost(d.bills, clean.bills) };
+    return { data: clean, lost: lost(d.tx, tx) + lost(d.goals, clean.goals) + lost(d.holdings, clean.holdings) + lost(d.bills, clean.bills) + lost(d.wallets, clean.wallets) };
   }
 
   // ---- Data ----
@@ -824,7 +907,7 @@
       if (!r || r.lost) setAside(text);
       if (r) return r.data;
     }
-    return { tx: [], goals: [], holdings: [], bills: [], categories: [], currency: "USD", history: [] };
+    return { tx: [], goals: [], holdings: [], bills: [], categories: [], currency: "USD", history: [], budgets: [], wallets: [] };
   }
   let data = load();
 
@@ -927,6 +1010,10 @@
     $("savedMonth").textContent = saved < 0 ? money(-saved) + " taken out of savings" : money(saved) + " saved";
     renderSavings();
     paceUi();
+    leftUi(inMonth);
+    budgetUi();
+    walletUi();
+    moreUi();
     renderBills();
     renderInvest();
 
@@ -945,7 +1032,7 @@
     $("recentList").innerHTML = recent.length ? recent.map(t => txRow(t, false)).join("") : `<li class="empty">Nothing yet. Tap + to add an entry</li>`;
     $("seeAll").hidden = !data.tx.length;
     renderActivity(inMonth);
-    const deposits = newest(data.tx.filter(t => t.type !== "expense"));
+    const deposits = newest(data.tx.filter(isSaving));
     $("savingsList").innerHTML = deposits.length ? deposits.map(t => txRow(t, true)).join("") : `<li class="empty">No deposits yet</li>`;
     renderSearch();
     backupUi();
@@ -958,6 +1045,127 @@
       ? data.categories.map((name, i) => `
           <div class="cat-row"><span>${esc(name)}</span><button type="button" data-cat="${i}" aria-label="Remove ${esc(name)}">${svg(CLOSE)}</button></div>`).join("")
       : `<div class="small">Add your own on top of the built-in ones.</div>`;
+  }
+
+  // ---- Money in, and what is left of it this month ----
+  function leftUi(inMonth) {
+    const income = sum(inMonth, "income");
+    $("leftCard").hidden = !(income > 0);
+    if (!(income > 0)) return;
+    const spent = sum(inMonth, "expense"), saved = net(inMonth), left = Math.round((income - spent - saved) * 100) / 100;
+    $("leftNum").textContent = left >= 0 ? `${money(left)} left` : `${money(-left)} more than came in`;
+    $("leftNum").classList.toggle("loss", left < 0);
+    const used = (spent + Math.max(0, saved)) / income;
+    $("leftBar").style.width = Math.min(100, used * 100) + "%";
+    $("leftBar").className = used > 1 ? "over" : used > .9 ? "warn" : "";
+    $("leftHow").textContent = `${money(income)} came in, ${money(spent)} spent, ${saved < 0 ? money(-saved) + " taken out of savings" : money(saved) + " saved"}`;
+    const now = todayStr(), cur = monthKey() === now.slice(0, 7);
+    const days = new Date(viewYear, viewMonth + 1, 0).getDate() - Number(now.slice(8)) + 1;
+    $("leftDay").textContent = cur && left > 0 ? `About ${money(left / days)} a day for the ${days} ${days === 1 ? "day" : "days"} left this month` : "";
+  }
+
+  // ---- Budgets: the most to spend on a category in a month ----
+  const budgetOf = (cat) => (data.budgets.find(b => b.category === cat) || {}).amount || 0;
+  const spentOn = (cat, month, skip) => sum(data.tx.filter(t => t.type === "expense" && t.category === cat && t.date.startsWith(month) && t.id !== skip), "expense");
+  function meterRow(r) {
+    const f = r.limit > 0 ? r.used / r.limit : 0, state = f > 1 + 1e-9 ? "over" : f >= .9 ? "warn" : "";
+    const left = Math.round((r.limit - r.used) * 100) / 100;
+    const say = state === "over" ? `${money(-left)} over` : `${money(left)} left${state ? ", " + Math.round(f * 100) + "% used" : ""}`;
+    return `<li><${r.attr ? `button type="button" ${r.attr}` : "div"} class="meter-row">
+      <span class="top"><span class="name">${esc(r.name)}</span><span class="of">${money(r.used)} of ${money(r.limit)}</span></span>
+      <span class="meter" aria-hidden="true"><span class="${state}" style="width:${Math.min(100, f * 100)}%"></span></span>
+      <span class="s${state === "over" ? " loss" : ""}">${esc(say)}</span></${r.attr ? "button" : "div"}></li>`;
+  }
+  function budgetUi() {
+    const list = data.budgets.filter(b => b.amount > 0);
+    $("budgetCard").hidden = !list.length;
+    // Fullest first, so the ones to watch are on top
+    $("budgetList").innerHTML = list.map(b => ({ name: b.category, used: spentOn(b.category, monthKey()), limit: b.amount, attr: 'data-more="budgets"' }))
+      .sort((a, b) => b.used / b.limit - a.used / a.limit).map(meterRow).join("");
+  }
+  function openBudgets() {
+    const names = [...catNames(), ...data.budgets.map(b => b.category).filter(n => !catNames().includes(n))];
+    $("budgetFields").innerHTML = names.map((n, i) => `<div class="field"><label for="bud${i}">${esc(n)}</label><input id="bud${i}" class="cents" type="text" inputmode="numeric" autocomplete="off" placeholder="No budget" data-cat="${esc(n)}" value="${budgetOf(n) ? budgetOf(n).toFixed(2) : ""}"></div>`).join("");
+    openBg("budgetSheet");
+    $("budgetForm").scrollTop = 0;
+  }
+  $("budgetForm").addEventListener("input", () => { typed = true; });
+  $("budgetForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const next = [...$("budgetFields").querySelectorAll("input")].map(i => ({ category: i.dataset.cat, amount: Math.round(parseFloat(i.value) * 100) / 100 })).filter(b => b.amount > 0);
+    closeBg("budgetSheet", true);
+    change(() => { data.budgets = cleanBudgets(next); }, next.length ? `Saved ${next.length} ${next.length === 1 ? "budget" : "budgets"}` : "Budgets removed");
+  });
+  // In the entry form: what is left of the category's budget once this is added
+  function budgetHintUi() {
+    const cat = pickedIn("catChips"), limit = formType === "expense" ? budgetOf(cat) : 0;
+    $("budgetHint").classList.remove("loss");
+    if (!limit) return $("budgetHint").textContent = "";
+    const date = $("fDate").value || todayStr(), month = date.slice(0, 7), name = monthText(month + "-01").split(" ")[0];
+    const left = Math.round((limit - spentOn(cat, month, editingTx) - (parseFloat($("fAmount").value) || 0)) * 100) / 100;
+    $("budgetHint").textContent = left >= 0 ? `${money(left)} left of your ${cat} budget for ${name} after this` : `This takes ${cat} ${money(-left)} over its budget for ${name}`;
+    $("budgetHint").classList.toggle("loss", left < 0);
+  }
+
+  // ---- Wallets: cash, cards and e-wallets, each with its balance ----
+  const walletMoves = (w, skip) => data.tx.reduce((a, t) => t.walletId !== w.id || t.id === skip ? a : a + (t.type === "income" || t.type === "withdraw" ? t.amount : -t.amount), 0);
+  const walletBal = (w) => Math.round((w.start + walletMoves(w)) * 100) / 100;
+  const walletName = (t) => (data.wallets.find(w => w.id === t.walletId) || {}).name || "";
+  function walletUi() {
+    $("walletCard").hidden = !data.wallets.length;
+    $("walletList").innerHTML = data.wallets.map(w => {
+      const n = data.tx.filter(t => t.walletId === w.id).length;
+      return row({ title: w.name, sub: n ? `${n} ${n === 1 ? "entry" : "entries"}` : "No entries yet", val: money(walletBal(w)), cls: walletBal(w) < 0 ? "loss" : "", attr: `data-wallet="${w.id}"` });
+    }).join("");
+  }
+  let editingWallet = null;
+  function openWallet(id) {
+    editingWallet = id;
+    const w = data.wallets.find(x => x.id === id);
+    $("walletTitle").textContent = w ? "Edit wallet" : "Add wallet";
+    $("wName").value = w ? w.name : "";
+    $("wAmount").value = w ? Math.max(0, walletBal(w)).toFixed(2) : "";
+    $("wHint").textContent = w ? "If this doesn't match what is really in it, type the right balance. Your entries stay as they are." : "Type what is in it now. Entries you add with this wallet then move its balance.";
+    $("delWallet").hidden = !w;
+    disarm($("delWallet"), "Delete wallet");
+    openBg("walletSheet");
+    fitAmount($("wAmount"));
+    if (!w) setTimeout(() => $("wAmount").focus(), 50);
+  }
+  $("walletForm").addEventListener("input", () => { typed = true; });
+  $("walletForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const name = $("wName").value.trim().slice(0, 20), now = Math.round((parseFloat($("wAmount").value) || 0) * 100) / 100;
+    if (!name) return;
+    closeBg("walletSheet", true);
+    change(() => {
+      const w = data.wallets.find(x => x.id === editingWallet);
+      if (w) Object.assign(w, { name, start: Math.round((now - walletMoves(w)) * 100) / 100 });
+      else data.wallets.push({ id: uid(), name, start: now });
+    }, `Saved ${name}, ${money(now)}`);
+  });
+  twoTap($("delWallet"), "Delete wallet", () => {
+    const w = data.wallets.find(x => x.id === editingWallet);
+    closeBg("walletSheet", true);
+    change(() => {
+      data.wallets = data.wallets.filter(x => x.id !== editingWallet);
+      data.tx = data.tx.map(t => { if (t.walletId === editingWallet) { const { walletId, ...rest } = t; return rest; } return t; });
+    }, `Deleted ${w ? w.name : "wallet"}. Its entries are kept`, 15000);
+  });
+  // The wallet a new entry starts with: the one used last
+  const lastWallet = () => { const t = newest(data.tx).find(x => data.wallets.some(w => w.id === x.walletId)); return t ? String(t.walletId) : ""; };
+
+  // ---- More: everything that isn't set up yet, or doesn't need its own card ----
+  function moreUi() {
+    const rows = [];
+    if (!data.budgets.length) rows.push({ title: "Budgets", sub: "Set the most to spend on each category in a month", attr: 'data-more="budgets"' });
+    if (!data.wallets.length) rows.push({ title: "Wallets", sub: "Track cash, cards and e-wallets with their balances", attr: 'data-more="wallet"' });
+    $("moreCard").hidden = !rows.length;
+    $("moreList").innerHTML = rows.map(row).join("");
+  }
+  function runMore(what) {
+    if (what === "budgets") openBudgets();
+    if (what === "wallet") openWallet(null);
   }
 
   // How this month compares with the one before. The current month is compared up to the same day, a past one as a whole.
@@ -1019,7 +1227,7 @@
     return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => all.includes(w));
   };
   const nums = (n, cur) => [money(n, cur), n.toFixed(2)];
-  const findTx = (q) => newest(data.tx.filter(t => matches(q, [titleOf(t), t.type === "withdraw" ? "taken out withdrawal saving" : t.type, t.note, t.date, dateText(t, true),
+  const findTx = (q) => newest(data.tx.filter(t => matches(q, [titleOf(t), t.type === "withdraw" ? "taken out withdrawal saving" : t.type === "income" ? "income money in" : t.type, t.note, walletName(t), t.date, dateText(t, true),
     new Date(t.date + "T00:00").toLocaleDateString(undefined, { month: "long" }), ...nums(t.amount)])));
   const findHold = (q) => data.holdings.filter(h => matches(q, [h.name, h.type, h.ticker, curOf(h), ...nums(h.value, curOf(h)), ...(hasRate(h) ? nums(inMain(h, h.value)) : []), ...(h.type === FD ? ["bank", h.rate + "%", h.end, dateText({ date: h.end }, true)] : h.type === "Cash" ? ["bank savings"] : [])]));
   const PAGES = [
@@ -1033,6 +1241,8 @@
     { title: "Your categories", sub: "Settings", words: "custom", goto: "settings", at: "setCats" },
     { title: "Live prices", sub: "Settings", words: "finnhub key ticker", goto: "settings", at: "setLive" },
     { title: "Backup and restore", sub: "Settings", words: "export import download copy file", goto: "settings", at: "setBackup" },
+    { title: "Budgets", sub: "Monthly limits by category", words: "budget limit spending plan", more: "budgets" },
+    { title: "Wallets", sub: "Cash, cards and e-wallets", words: "wallet cash card ewallet e-wallet touch n go grabpay balance", more: "wallet" },
   ];
   const MAX_FOUND = 20;
   function renderSearch() {
@@ -1055,7 +1265,7 @@
       + group("Goals", goals.map(g => row({ title: g.name, val: `${money(savedOf(g))} of ${money(g.target)}`, attr: `data-goal="${g.id}"` })))
       + group("Holdings", holds.map(holdRow))
       + group("Bills", bills.map(laterRow))
-      + group("Pages and settings", pages.map(p => row({ title: p.title, sub: p.sub, attr: `data-goto="${p.goto}"${p.at ? ` data-at="${p.at}"` : ""}` })));
+      + group("Pages and settings", pages.map(p => row({ title: p.title, sub: p.sub, attr: p.more ? `data-more="${p.more}"` : `data-goto="${p.goto}"${p.at ? ` data-at="${p.at}"` : ""}` })));
   }
 
   // Activity: entries grouped by day
@@ -1078,16 +1288,17 @@
   let piePick = ""; // the part tapped, which also filters the list below
   let pieParts = [];
   const MAX_PARTS = 7;
-  const partKey = (t) => t.type === "expense" ? t.category : data.goals.some(g => g.id === t.goalId) ? String(t.goalId) : "";
+  const partKey = (t) => t.type === "expense" || t.type === "income" ? t.category : data.goals.some(g => g.id === t.goalId) ? String(t.goalId) : "";
 
   // Biggest first. Each category or goal keeps its own colour from month to month; small ones past the limit are joined.
-  function partsOf(list, isE) {
+  function partsOf(list, type) {
+    const isE = type !== "saving"; // parts are categories, not goals
     const sums = new Map();
     list.forEach(t => sums.set(partKey(t), (sums.get(partKey(t)) || 0) + t.amount));
     const plain = isE ? "Other" : "";
     const named = [...sums].filter(([k]) => k !== plain).sort((a, b) => b[1] - a[1]);
     const shown = named.slice(0, MAX_PARTS), rest = named.slice(MAX_PARTS);
-    const order = isE ? [...CATEGORIES.filter(n => n !== "Other"), ...data.categories] : data.goals.map(g => String(g.id));
+    const order = type === "income" ? INCOME_CATS.filter(n => n !== "Other") : isE ? [...CATEGORIES.filter(n => n !== "Other"), ...data.categories] : data.goals.map(g => String(g.id));
     const place = (k) => order.indexOf(k) < 0 ? order.length : order.indexOf(k);
     const color = new Map(), taken = new Set();
     [...shown].sort((a, b) => place(a[0]) - place(b[0])).forEach(([k]) => {
@@ -1140,19 +1351,20 @@
   // Draws the chart and gives back the filter for the list, if a part is picked
   function renderPie(inMonth) {
     const has = (type) => inMonth.some(t => t.type === type);
-    const any = has("expense") || has("saving");
-    $("pieCard").hidden = !any;
-    if (!any) { piePick = ""; return null; }
-    const both = has("expense") && has("saving");
-    const type = both ? pieType : has("expense") ? "expense" : "saving";
-    $("pieKind").hidden = !both;
+    const types = ["expense", "income", "saving"].filter(has);
+    $("pieCard").hidden = !types.length;
+    if (!types.length) { piePick = ""; return null; }
+    const type = types.includes(pieType) ? pieType : types[0];
+    $("pieKind").hidden = types.length < 2;
+    $("pieKind").classList.toggle("three", types.length > 2);
     $("pieKind").querySelectorAll("button").forEach(b => {
+      b.hidden = !types.includes(b.dataset.pie);
       b.classList.toggle("on", b.dataset.pie === type);
       b.setAttribute("aria-pressed", String(b.dataset.pie === type));
     });
     const list = inMonth.filter(t => t.type === type);
     const total = sum(list, type);
-    pieParts = partsOf(list, type === "expense");
+    pieParts = partsOf(list, type);
     if (!pieParts.some(p => p.id === piePick)) piePick = "";
     $("pie").innerHTML = pieSvg(pieParts, total);
     $("pieKey").innerHTML = pieParts.map((p, i) =>
@@ -1160,17 +1372,17 @@
     const inPart = (p) => list.filter(t => p.keys.includes(partKey(t)));
     pieParts.forEach(p => {
       const n = inPart(p).length;
-      p.text = `<b>${esc(p.name)} ${money(p.sum)}</b>${pctOfAll(p.sum / total)} of ${type === "expense" ? "spending" : "saving"}, ${n} ${n === 1 ? "entry" : "entries"}`;
+      p.text = `<b>${esc(p.name)} ${money(p.sum)}</b>${pctOfAll(p.sum / total)} of ${{ expense: "spending", income: "money in", saving: "saving" }[type]}, ${n} ${n === 1 ? "entry" : "entries"}`;
     });
     const picked = pieParts.find(p => p.id === piePick);
-    pieRest = picked ? picked.text.replace(/, (\d+ entr\w+)$/, ' · <button type="button" id="pieGo">See $1</button>') : `<b>${money(total)} ${type === "expense" ? "spent" : "put into savings"}</b>Tap a part to see its entries`;
+    pieRest = picked ? picked.text.replace(/, (\d+ entr\w+)$/, ' · <button type="button" id="pieGo">See $1</button>') : `<b>${money(total)} ${{ expense: "spent", income: "came in", saving: "put into savings" }[type]}</b>Tap a part to see its entries`;
     $("pieMsg").innerHTML = pieRest;
     return picked ? (t) => t.type === type && picked.keys.includes(partKey(t)) : null;
   }
   let pieRest = "";
 
   const goalName = (t) => (data.goals.find(g => g.id === t.goalId) || {}).name;
-  const titleOf = (t) => t.type === "expense" ? t.category : (goalName(t) || "Savings");
+  const titleOf = (t) => t.type === "expense" || t.type === "income" ? t.category : (goalName(t) || "Savings");
   const savedOf = (g) => net(data.tx.filter(t => t.goalId === g.id));
   const pctOf = (g) => Math.round(Math.max(0, Math.min(1, savedOf(g) / g.target)) * 100);
   const signed = (n, cur) => (n < 0 ? "−" : "+") + money(Math.abs(n), cur);
@@ -1501,10 +1713,10 @@
   }
   // withDate: true adds the date, false shows the name only, left out shows the category (the day is already the heading)
   function txRow(t, withDate) {
-    const isE = t.type === "expense", isOut = t.type === "withdraw";
-    const title = isE ? (t.note || t.category) : titleOf(t);
-    const about = isE ? (t.note ? t.category : "") : [isOut ? "Taken out" : goalName(t) ? "Saving" : "", t.note].filter(Boolean).join(" · ");
-    const sub = withDate === false ? (isOut ? "Taken out" : "") : [withDate ? dateText(t, true) : "", about].filter(Boolean).join(" · ");
+    const isE = t.type === "expense", isOut = t.type === "withdraw", isIn = t.type === "income";
+    const title = isE || isIn ? (t.note || t.category) : titleOf(t);
+    const about = isE || isIn ? (t.note ? t.category : isIn ? "Money in" : "") : [isOut ? "Taken out" : goalName(t) ? "Saving" : "", t.note].filter(Boolean).join(" · ");
+    const sub = withDate === false ? (isOut ? "Taken out" : "") : [withDate ? dateText(t, true) : "", about, walletName(t)].filter(Boolean).join(" · ");
     return row({ title, sub, val: (isE || isOut ? "−" : "+") + money(t.amount), cls: isE || isOut ? "" : "save", attr: `data-tx="${t.id}"` });
   }
 
@@ -1643,7 +1855,7 @@
     el.style.width = n + 0.5 + "ch";
     el.parentNode.classList.toggle("long", n > 8);
   }
-  ["fAmount", "gAmount", "bAmount"].forEach(id => $(id).addEventListener("input", () => fitAmount($(id))));
+  ["fAmount", "gAmount", "bAmount", "wAmount"].forEach(id => $(id).addEventListener("input", () => fitAmount($(id))));
 
   // Money is typed like a till: digits fill in from the cents, so 1234 reads 12.34 and no point is needed.
   // A pasted number such as 12.5 keeps its own point.
@@ -1660,18 +1872,20 @@
     toEnd(el);
   }
   const toEnd = (el) => { try { el.setSelectionRange(el.value.length, el.value.length); } catch (err) {} };
-  document.querySelectorAll("input.cents").forEach(el => {
-    el.addEventListener("input", typeCents, true); // before the field's other listeners read it
-    // New digits always go on the end, wherever the caret was put
-    ["focus", "click"].forEach(t => el.addEventListener(t, () => setTimeout(() => { if (el.selectionStart === el.selectionEnd) toEnd(el); }), true));
-  });
+  // On the whole page, so fields drawn later work too. Capturing runs it before the field's own listeners read it.
+  document.addEventListener("input", e => { if (e.target.matches && e.target.matches("input.cents")) typeCents(e); }, true);
+  // New digits always go on the end, wherever the caret was put
+  ["focus", "click"].forEach(n => document.addEventListener(n, e => {
+    const el = e.target;
+    if (el.matches && el.matches("input.cents")) setTimeout(() => { if (el.selectionStart === el.selectionEnd) toEnd(el); });
+  }, true));
 
   // ---- Settings ----
   $("currency").innerHTML = Object.entries(CURRENCIES).map(([code, sym]) => `<option value="${code}">${code} (${sym})</option>`).join("");
   let nextCur = ""; // waiting for an answer in the sheet
   $("currency").addEventListener("change", () => {
     const to = $("currency").value;
-    if (!data.tx.length && !data.goals.length && !data.bills.length && !data.holdings.some(h => !h.ticker)) return switchCurrency(to, false);
+    if (!data.tx.length && !data.goals.length && !data.bills.length && !data.budgets.length && !data.wallets.length && !data.holdings.some(h => !h.ticker)) return switchCurrency(to, false);
     $("currency").value = data.currency;
     openBg("curSheet");
     nextCur = to;
@@ -1696,6 +1910,8 @@
         data.tx = data.tx.map(t => ({ ...t, amount: conv(t.amount) }));
         data.goals = data.goals.map(g => ({ ...g, target: conv(g.target) }));
         data.bills = data.bills.map(b => ({ ...b, amount: conv(b.amount) }));
+        data.budgets = data.budgets.map(b => ({ ...b, amount: conv(b.amount) }));
+        data.wallets = data.wallets.map(w => ({ ...w, start: Math.round(w.start * r * 100) / 100 }));
         data.holdings = data.holdings.map(h => h.ticker || h.cur ? h : { ...h, cur: from });
         data.history = data.history.map(({ date, sums: { main, ...sums } }) => {
           if (main) sums[from] = main.map((n, i) => Math.round((n + (sums[from] || [0, 0])[i]) * 100) / 100);
@@ -1749,14 +1965,22 @@
   let editingTx = null;
   let formType = "expense";
 
+  const catFor = { expense: "Food", income: "Salary" }; // the category last picked for each kind
   function setType(type) {
+    const was = formType;
+    if (was === "expense" || was === "income") catFor[was] = pickedIn("catChips") || catFor[was];
     formType = type;
     document.querySelectorAll("#addForm .toggle button").forEach(b => {
       b.classList.toggle("on", b.dataset.type === type);
       b.setAttribute("aria-pressed", String(b.dataset.type === type));
     });
-    $("catWrap").hidden = type !== "expense";
-    $("goalWrap").hidden = type === "expense";
+    $("catWrap").hidden = type !== "expense" && type !== "income";
+    if (type === "income") $("catChips").innerHTML = chips("cat", INCOME_CATS.map(n => [n, n]), catFor.income);
+    else if (type === "expense" && (was !== "expense" || !$("catChips").children.length)) $("catChips").innerHTML = catChips(catFor.expense);
+    $("goalWrap").hidden = !isSaving({ type });
+    $("walletWrap").hidden = !data.wallets.length;
+    $("walletLabel").textContent = type === "income" || type === "withdraw" ? "Into" : "Paid from";
+    budgetHintUi();
     $("goalLegend").textContent = type === "withdraw" ? "Take from" : "Goal";
     $("goalChips").innerHTML = goalChips(pickedIn("goalChips"));
     outUi();
@@ -1764,13 +1988,15 @@
     quickUi();
   }
   document.querySelectorAll("#addForm .toggle button").forEach(b => b.addEventListener("click", () => setType(b.dataset.type)));
+  $("catChips").addEventListener("change", budgetHintUi);
+  ["fAmount", "fDate"].forEach(id => $(id).addEventListener("input", budgetHintUi));
 
   const chips = (name, list, picked) => list.map(([value, text]) =>
     `<label><input type="radio" name="${name}" value="${esc(String(value))}"${value === picked ? " checked" : ""}><span>${esc(text)}</span></label>`).join("");
   const pickedIn = (id) => ($(id).querySelector("input:checked") || { value: "" }).value;
 
   // What a goal holds, or the savings without one (""), leaving out the entry being edited
-  const heldIn = (key) => net(data.tx.filter(t => t.type !== "expense" && t.id !== editingTx && partKey(t) === key));
+  const heldIn = (key) => net(data.tx.filter(t => isSaving(t) && t.id !== editingTx && partKey(t) === key));
   function outUi() {
     const key = pickedIn("goalChips"), held = heldIn(key), amount = parseFloat($("fAmount").value) || 0;
     const name = key ? "This goal" : "Savings without a goal";
@@ -1812,7 +2038,10 @@
     fitAmount($("fAmount"));
     $("fNote").value = t.note;
     if (t.type === "expense") $("catChips").innerHTML = catChips(t.category);
+    else if (t.type === "income") $("catChips").innerHTML = chips("cat", INCOME_CATS.map(n => [n, n]), t.category);
     else $("goalChips").innerHTML = goalChips(partKey(t));
+    if (data.wallets.some(w => w.id === t.walletId)) $("fWallet").value = String(t.walletId);
+    budgetHintUi();
     typed = true;
     b.focus({ preventScroll: true }); // also puts the phone keyboard away, so Save is in reach
   });
@@ -1838,9 +2067,12 @@
     $("addForm").reset();
     $("addTitle").textContent = t ? "Edit entry" : "Add entry";
     formType = t ? t.type : "expense"; // the goal list depends on it
-    $("catChips").innerHTML = catChips((t && t.category) || "Food");
-    $("goalChips").innerHTML = goalChips(t && t.type !== "expense" ? partKey(t) : data.goals.length ? String(data.goals[0].id) : "");
+    if (t && (t.type === "expense" || t.type === "income")) catFor[t.type] = t.category;
+    $("catChips").innerHTML = t && t.type === "income" ? chips("cat", INCOME_CATS.map(n => [n, n]), t.category) : catChips(catFor.expense);
+    $("goalChips").innerHTML = goalChips(t && isSaving(t) ? partKey(t) : data.goals.length ? String(data.goals[0].id) : "");
     $("fAmount").value = t ? t.amount.toFixed(2) : "";
+    $("fWallet").innerHTML = `<option value="">None</option>` + data.wallets.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join("");
+    $("fWallet").value = t ? (data.wallets.some(w => w.id === t.walletId) ? String(t.walletId) : "") : lastWallet();
     setType(t ? t.type : view === "goals" ? "saving" : "expense");
     $("fNote").value = t ? t.note : "";
     $("fDate").value = t ? t.date : todayStr();
@@ -1856,7 +2088,7 @@
     const t = data.tx.find(x => x.id === id);
     if (t) openSheet(t);
   }
-  const entryText = (t) => `${t.type === "withdraw" ? "withdrawal from " : ""}${titleOf(t)} ${t.type === "saving" ? "+" : "−"}${money(t.amount)}${t.date === todayStr() ? "" : ", " + dateText(t, true)}`;
+  const entryText = (t) => `${t.type === "withdraw" ? "withdrawal from " : ""}${titleOf(t)} ${t.type === "saving" || t.type === "income" ? "+" : "−"}${money(t.amount)}${t.date === todayStr() ? "" : ", " + dateText(t, true)}`;
 
   $("addForm").addEventListener("submit", e => {
     e.preventDefault();
@@ -1866,12 +2098,14 @@
       id: editingTx === null ? uid() : editingTx,
       type: formType,
       amount,
-      category: formType === "expense" ? pickedIn("catChips") || "Other" : null,
+      category: formType === "expense" || formType === "income" ? pickedIn("catChips") || "Other" : null,
       note: $("fNote").value.trim(),
       date: $("fDate").value,
     };
+    const walletId = Number($("fWallet").value);
+    if (data.wallets.some(w => w.id === walletId)) entry.walletId = walletId;
     if (formType === "withdraw" && (!$("goalChips").children.length || !outUi())) return $("outHint").scrollIntoView({ block: "center" });
-    const goalId = formType === "expense" ? 0 : Number(pickedIn("goalChips"));
+    const goalId = isSaving({ type: formType }) ? Number(pickedIn("goalChips")) : 0;
     const every = editingTx === null && formType === "expense" ? $("fRepeat").value : "";
     let bill = null;
     if (every) {
@@ -2749,6 +2983,10 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
   });
 
   document.querySelector("main").addEventListener("click", e => {
+    const more = e.target.closest("[data-more]");
+    if (more) return runMore(more.dataset.more);
+    const wal = e.target.closest("[data-wallet]");
+    if (wal) return openWallet(Number(wal.dataset.wallet));
     const go = e.target.closest("[data-goto]");
     if (go) {
       show(go.dataset.goto);
@@ -2909,7 +3147,7 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
         $("restoreMsg").textContent = "That isn't a valid My Money backup. Nothing was changed.";
         return;
       }
-      const count = (d) => [entries(d.tx.length), d.goals.length + (d.goals.length === 1 ? " goal" : " goals"), d.holdings.length + (d.holdings.length === 1 ? " holding" : " holdings"), d.bills.length + (d.bills.length === 1 ? " bill" : " bills")].join(", ");
+      const count = (d) => [entries(d.tx.length), d.goals.length + (d.goals.length === 1 ? " goal" : " goals"), d.holdings.length + (d.holdings.length === 1 ? " holding" : " holdings"), d.bills.length + (d.bills.length === 1 ? " bill" : " bills")].concat(d.wallets.length ? [d.wallets.length + (d.wallets.length === 1 ? " wallet" : " wallets")] : []).join(", ");
       const { data: next, lost } = pendingRestore;
       $("restoreMsg").textContent = `In the backup: ${count(next)}.${lost ? ` ${lost} more couldn't be read and would be left out.` : ""} Restoring replaces what is on this device: ${count(data)}.`;
       $("restoreBtn").textContent = "Replace my data";

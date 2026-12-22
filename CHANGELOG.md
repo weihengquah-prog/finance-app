@@ -2,6 +2,15 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.17.0
+- Income: a fourth kind of entry for salary, side income, dividends, gifts, refunds and other money coming in. It shows in green in your lists and has its own pie chart in Activity
+- Left to spend: in a month with income, Home shows what is left after spending and saving, with a bar and about how much a day that leaves for the rest of the month
+- Budgets: set the most to spend on each category in a month. Home shows how much of each is used, turning amber at 90% and red past it, always with the amount in words. Adding an expense says what is left of its budget
+- Wallets: cash, cards and e-wallets such as Touch 'n Go, each with its balance. Pick one when adding an entry: spending and saving take from it, income and money taken out of savings go into it. If a balance doesn't match, type the right one and your entries stay as they are
+- Budgets and wallets can be found from Search everything, and the new More card on Home shows what isn't set up yet
+- Converting to another currency also converts budgets and wallet balances
+- Older versions of the app can't read income entries in a backup made by this one, and leave them out
+
 ## 1.16.2
 - Amounts are typed like a till, with no decimal point: 1234 reads 12.34, 5 reads 0.05, and deleting a digit moves it back. Phones show the number pad without the point
 - Works in entries, goal targets, bills, and Amount you put in and Worth now of holdings. A pasted amount like 12.5 keeps its own point
