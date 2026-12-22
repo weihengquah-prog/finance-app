@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="nunito.woff2" as="font" type="font/woff2" crossorigin>
 <title>My Money</title>
-<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category, income and savings deposits, see what is left to spend this month, set monthly budgets by category, keep balances for cash, cards and e-wallets, with one tap for things bought often, keep track of repeating bills and what is due this week, see the month's spending as one big number compared with the month before and as a pie chart by category, top categories, progress toward several savings goals with a forecast of when each is ready, money taken out of savings, how many months of spending the savings would cover, and investments with gain or loss: stocks and ETFs each with a price graph, fixed deposits with interest, a countdown to maturity and a calendar reminder, and bank savings, with a chart of what they were worth over time and a growth calculator. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
+<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category, income and savings deposits, see what is left to spend this month, set monthly budgets by category, keep balances for cash, cards and e-wallets, remember who owes who, see when loans are paid off and what paying extra saves, with one tap for things bought often, keep track of repeating bills and what is due this week, see the month's spending as one big number compared with the month before and as a pie chart by category, top categories, progress toward several savings goals with a forecast of when each is ready, money taken out of savings, how many months of spending the savings would cover, and investments with gain or loss: stocks and ETFs each with a price graph, fixed deposits with interest, a countdown to maturity and a calendar reminder, and bank savings, with a chart of what they were worth over time and a growth calculator. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
 <style>
   /* Nunito (SIL Open Font License, see nunito-OFL.txt), stored with the app so it works offline */
   @font-face {
@@ -290,6 +290,8 @@
   .meter-row .s.loss { color: var(--loss); }
   button.meter-row:hover .name { color: var(--save); }
   .left-num { font-size: 22px; line-height: 28px; margin: 4px 0 0; }
+  #oweDir, #loanKind { margin-bottom: 12px; }
+  .loan .s { display: block; }
   .choice .btn:disabled { opacity: .45; cursor: default; }
 
   /* A short message after each change, with Undo */
@@ -469,6 +471,22 @@
     <p class="small note">Mark paid adds the bill to your spending and moves it to its next date. Nothing is paid for you.</p>
   </section>
 
+  <section data-section="owed" hidden>
+    <div class="hero" id="oweHero"></div>
+    <div class="card" id="oweInCard"><h2>Owed to you</h2><ul id="oweIn"></ul></div>
+    <div class="card" id="oweOutCard"><h2>You owe</h2><ul id="oweOut"></ul></div>
+    <button class="btn outline add" type="button" id="newOwe">Add who owes what</button>
+    <div class="card" id="oweDoneCard" hidden><details><summary id="oweDoneSum"></summary><ul id="oweDone"></ul></details></div>
+    <p class="small note">A list to remember who owes what. It doesn't change your spending or wallets. When money changes hands, add an entry too if you want it counted.</p>
+  </section>
+
+  <section data-section="loans" hidden>
+    <div class="hero" id="loanHero"></div>
+    <div id="loanList"></div>
+    <button class="btn outline add" type="button" id="newLoan">Add loan</button>
+    <p class="small note">Payoff dates and interest are estimates from what you typed, counted from the day you last updated each balance. Update the balance when you get a statement. This is not financial advice.</p>
+  </section>
+
   <section data-section="search" hidden>
     <div class="findbar">
       <div class="searchbar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="findAll" type="search" placeholder="Search everything" aria-label="Search everything" autocomplete="off"></div>
@@ -537,6 +555,8 @@
   <button type="button" class="tab" data-view="goals"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h8l1 2h6v9h-7l-1-2H5"/></svg><span>Goals</span></button>
   <button type="button" class="tab" data-view="invest"><svg class="ic open" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Invest</span></button>
   <button type="button" class="tab wide" data-view="bills"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M4 10h16"/></svg><span>Bills</span></button>
+  <button type="button" class="tab wide" data-view="owed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14"/><path d="m15 5 3 3-3 3"/><path d="M20 16H6"/><path d="m9 13-3 3 3 3"/></svg><span>Who owes who</span></button>
+  <button type="button" class="tab wide" data-view="loans"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6"/><path d="M5 10v8"/><path d="M10 10v8"/><path d="M14 10v8"/><path d="M19 10v8"/><path d="M3 20h18"/></svg><span>Loans</span></button>
   <button type="button" class="tab wide" data-view="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9"/><path d="M19 7h1"/><circle cx="16" cy="7" r="2.5"/><path d="M4 17h1"/><path d="M11 17h9"/><circle cx="8" cy="17" r="2.5"/></svg><span>Settings</span></button>
 </nav>
 
@@ -625,6 +645,54 @@
     <div class="small hint" id="wHint">Type what is in it now. Entries you add with this wallet then move its balance.</div>
     <button class="btn" type="submit">Save wallet</button>
     <button class="btn quiet" type="button" id="delWallet" hidden>Delete wallet</button>
+  </form>
+</div>
+
+<div class="sheet-bg" id="oweSheet" role="dialog" aria-modal="true" aria-labelledby="oweTitle">
+  <form class="sheet" id="oweForm">
+    <div class="sheet-head"><h2 id="oweTitle">Add who owes what</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
+    <div class="toggle" id="oweDir">
+      <button type="button" data-dir="in">They owe me</button>
+      <button type="button" data-dir="out">I owe them</button>
+    </div>
+    <div class="amount">
+      <div class="in"><span class="cur"></span><input id="oAmount" class="cents" type="text" inputmode="numeric" autocomplete="off" placeholder="0.00" required></div>
+      <label for="oAmount">Amount</label>
+    </div>
+    <div class="field"><label for="oName">Who</label><input id="oName" type="text" maxlength="30" placeholder="Name" list="oweNames" autocomplete="off" required></div>
+    <datalist id="oweNames"></datalist>
+    <div class="field"><label for="oNote">What for</label><input id="oNote" type="text" maxlength="60" placeholder="Optional"></div>
+    <div class="field"><label for="oDate">Date</label><input id="oDate" type="date" max="9999-12-31" required></div>
+    <button class="btn" type="submit">Save</button>
+    <button class="btn outline" type="button" id="oSettle" hidden></button>
+    <button class="btn quiet" type="button" id="delOwe" hidden>Delete</button>
+  </form>
+</div>
+
+<div class="sheet-bg" id="loanSheet" role="dialog" aria-modal="true" aria-labelledby="loanTitle">
+  <form class="sheet" id="loanForm">
+    <div class="sheet-head"><h2 id="loanTitle">Add loan</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
+    <div class="toggle" id="loanKind">
+      <button type="button" data-flat="0">Reducing balance</button>
+      <button type="button" data-flat="1">Flat rate</button>
+    </div>
+    <div class="small hint" id="lKindHint"></div>
+    <div class="amount">
+      <div class="in"><span class="cur"></span><input id="lAmount" class="cents" type="text" inputmode="numeric" autocomplete="off" placeholder="0.00" required></div>
+      <label for="lAmount">Balance owed now</label>
+    </div>
+    <div class="field"><label for="lName">Name</label><input id="lName" type="text" maxlength="30" placeholder="e.g. Car loan, PTPTN" required></div>
+    <div class="field" id="lRateWrap"><label for="lRate">Interest, % a year</label><input id="lRate" type="number" inputmode="decimal" step="any" min="0" max="100" placeholder="0.00" required></div>
+    <div class="field"><label for="lPay">Monthly payment</label><input id="lPay" class="cents" type="text" inputmode="numeric" autocomplete="off" placeholder="0.00" required></div>
+    <div class="forecast" id="loanCalc" hidden>
+      <div id="lResult" role="status"></div>
+      <label for="lExtra" style="margin-top:12px"><span>Pay extra each month</span><output id="lExtraText" for="lExtra"></output></label>
+      <input id="lExtra" type="range" min="0" step="10" value="0">
+      <div id="lExtraResult" role="status"></div>
+      <div class="small">Slide to try paying more. Nothing is saved from this. Check with your lender first: some charge for paying early.</div>
+    </div>
+    <button class="btn" type="submit">Save loan</button>
+    <button class="btn quiet" type="button" id="delLoan" hidden>Delete loan</button>
   </form>
 </div>
 
@@ -723,7 +791,7 @@
 <div class="toast-at" role="status"><div class="toast" id="toast" hidden><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
 
 <script>
-  const APP_VERSION = "1.17.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.18.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
@@ -828,6 +896,25 @@
         return { id, name: w.name.trim().slice(0, 20), start: Math.round(w.start * 100) / 100 };
       });
   }
+  const withIds = (list, ok, make) => {
+    const ids = new Set();
+    return (Array.isArray(list) ? list : []).filter(x => x && ok(x)).map(x => {
+      let id = Number.isSafeInteger(x.id) ? x.id : uid();
+      while (ids.has(id)) id = uid();
+      ids.add(id);
+      return { id, ...make(x) };
+    });
+  };
+  const cents = (n) => Math.round(n * 100) / 100;
+  // Who owes who: dir "in" is owed to you, "out" is what you owe. "settled" is the day it was paid back.
+  const cleanOwes = (list) => withIds(list,
+    o => typeof o.name === "string" && o.name.trim() && Number.isFinite(o.amount) && o.amount > 0 && (o.dir === "in" || o.dir === "out") && dayNum(o.date) > 0,
+    o => ({ name: o.name.trim().slice(0, 30), amount: cents(o.amount), dir: o.dir, note: typeof o.note === "string" ? o.note.slice(0, 60) : "", date: o.date, settled: dayNum(o.settled) > 0 ? o.settled : "" }));
+  // Loans: what is owed on the day it was typed (asOf), the yearly rate and the monthly payment.
+  // A flat-rate loan (common for cars) has its interest fixed at the start, so its balance already includes it.
+  const cleanLoans = (list) => withIds(list,
+    l => typeof l.name === "string" && l.name.trim() && Number.isFinite(l.balance) && l.balance >= 0 && Number.isFinite(l.payment) && l.payment > 0 && dayNum(l.asOf) > 0,
+    l => ({ name: l.name.trim().slice(0, 30), balance: cents(l.balance), rate: Number.isFinite(l.rate) && l.rate >= 0 && l.rate <= 100 ? l.rate : 0, payment: cents(l.payment), flat: !!l.flat, asOf: l.asOf }));
   // Builds the clean data object. Older data had one number, "goal": it becomes the first goal.
   function finish(d, tx) {
     let goals = cleanGoals(d.goals);
@@ -841,7 +928,7 @@
     const wallets = cleanWallets(d.wallets), purses = new Set(wallets.map(w => w.id));
     tx = tx.map(t => { if (t.walletId !== undefined && !purses.has(t.walletId)) { const { walletId, ...rest } = t; return rest; } return t; });
     return { tx, goals, holdings: cleanHoldings(d.holdings), bills: cleanBills(d.bills), categories: cleanCategories(d.categories), currency: cleanCurrency(d.currency), history: cleanHistory(d.history),
-      budgets: cleanBudgets(d.budgets), wallets };
+      budgets: cleanBudgets(d.budgets), wallets, owes: cleanOwes(d.owes), loans: cleanLoans(d.loans) };
   }
   // Entries that make sense, each with its own id. Anything else is left out, and counted by readData.
   function cleanTx(list) {
@@ -879,7 +966,7 @@
     if (!d || !Array.isArray(d.tx)) return null;
     const tx = cleanTx(d.tx), clean = finish(d, tx);
     const lost = (list, kept) => Array.isArray(list) ? list.length - kept.length : 0;
-    return { data: clean, lost: lost(d.tx, tx) + lost(d.goals, clean.goals) + lost(d.holdings, clean.holdings) + lost(d.bills, clean.bills) + lost(d.wallets, clean.wallets) };
+    return { data: clean, lost: lost(d.tx, tx) + lost(d.goals, clean.goals) + lost(d.holdings, clean.holdings) + lost(d.bills, clean.bills) + lost(d.wallets, clean.wallets) + lost(d.owes, clean.owes) + lost(d.loans, clean.loans) };
   }
 
   // ---- Data ----
@@ -907,7 +994,7 @@
       if (!r || r.lost) setAside(text);
       if (r) return r.data;
     }
-    return { tx: [], goals: [], holdings: [], bills: [], categories: [], currency: "USD", history: [], budgets: [], wallets: [] };
+    return { tx: [], goals: [], holdings: [], bills: [], categories: [], currency: "USD", history: [], budgets: [], wallets: [], owes: [], loans: [] };
   }
   let data = load();
 
@@ -1013,6 +1100,8 @@
     leftUi(inMonth);
     budgetUi();
     walletUi();
+    renderOwed();
+    renderLoans();
     moreUi();
     renderBills();
     renderInvest();
@@ -1155,11 +1244,211 @@
   // The wallet a new entry starts with: the one used last
   const lastWallet = () => { const t = newest(data.tx).find(x => data.wallets.some(w => w.id === x.walletId)); return t ? String(t.walletId) : ""; };
 
+  // ---- Who owes who ----
+  const owedSum = (dir) => cents(data.owes.reduce((a, o) => a + (!o.settled && o.dir === dir ? o.amount : 0), 0));
+  const oweAgo = (o) => [o.note, daysAgo(o.date) === "today" ? "today" : dateText(o, !sameYear(o.date))].filter(Boolean).join(" · ");
+  const oweRow = (o) => `
+    <li class="bill"><button type="button" class="item" data-owe="${o.id}"><span class="info"><span class="t">${esc(o.name)}</span><span class="s">${esc(oweAgo(o))}</span></span><span class="val">${money(o.amount)}</span></button>
+      <button type="button" class="pay" data-settle="${o.id}" aria-label="Mark ${esc(o.name)}, ${money(o.amount)}, as settled">Settled</button></li>`;
+  function renderOwed() {
+    const open = newest(data.owes.filter(o => !o.settled)), done = data.owes.filter(o => o.settled).sort((a, b) => b.settled.localeCompare(a.settled) || b.id - a.id);
+    const mine = owedSum("in"), theirs = owedSum("out");
+    $("oweHero").innerHTML = `<div class="num ${sizeOf(money(mine))}">${money(mine)}</div><div class="small">Owed to you</div><div class="tag">${theirs ? "You owe " + money(theirs) : "You owe nothing"}</div>`;
+    const ins = open.filter(o => o.dir === "in"), outs = open.filter(o => o.dir === "out");
+    $("oweInCard").hidden = !ins.length;
+    $("oweIn").innerHTML = ins.map(oweRow).join("");
+    $("oweOutCard").hidden = !outs.length;
+    $("oweOut").innerHTML = outs.map(oweRow).join("");
+    $("oweDoneCard").hidden = !done.length;
+    $("oweDoneSum").textContent = `Settled (${done.length})`;
+    $("oweDone").innerHTML = done.slice(0, 50).map(o => row({ title: o.name, sub: `${o.dir === "in" ? "Paid you back" : "You paid back"} ${dateText({ date: o.settled }, !sameYear(o.settled))}${o.note ? " · " + o.note : ""}`, val: money(o.amount), attr: `data-owe="${o.id}"` })).join("");
+  }
+  let editingOwe = null, oweDir = "in";
+  function setOweDir(dir) {
+    oweDir = dir;
+    $("oweDir").querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.dir === dir); b.setAttribute("aria-pressed", String(b.dataset.dir === dir)); });
+  }
+  $("oweDir").addEventListener("click", e => { const b = e.target.closest("[data-dir]"); if (b) { setOweDir(b.dataset.dir); typed = true; } });
+  function openOwe(id) {
+    editingOwe = id;
+    const o = data.owes.find(x => x.id === id);
+    $("oweTitle").textContent = o ? "Edit" : "Add who owes what";
+    setOweDir(o ? o.dir : "in");
+    $("oAmount").value = o ? o.amount.toFixed(2) : "";
+    $("oName").value = o ? o.name : "";
+    $("oNote").value = o ? o.note : "";
+    $("oDate").value = o ? o.date : todayStr();
+    $("oweNames").innerHTML = [...new Set(data.owes.map(x => x.name))].map(n => `<option value="${esc(n)}">`).join("");
+    $("oSettle").hidden = $("delOwe").hidden = !o;
+    $("oSettle").textContent = o && o.settled ? "Not settled yet" : "Mark settled";
+    disarm($("delOwe"), "Delete");
+    openBg("oweSheet");
+    fitAmount($("oAmount"));
+    if (!o) setTimeout(() => $("oAmount").focus(), 50);
+  }
+  function typedOwe() {
+    const amount = cents(parseFloat($("oAmount").value)), name = $("oName").value.trim().slice(0, 30);
+    if (!$("oweForm").reportValidity() || !name || !(amount > 0)) return null;
+    const old = data.owes.find(x => x.id === editingOwe);
+    return { id: old ? old.id : uid(), name, amount, dir: oweDir, note: $("oNote").value.trim().slice(0, 60), date: $("oDate").value, settled: old ? old.settled : "" };
+  }
+  const oweText = (o) => o.dir === "in" ? `${o.name} owes you ${money(o.amount)}` : `You owe ${o.name} ${money(o.amount)}`;
+  function putOwe(o, text) {
+    change(() => { const i = data.owes.findIndex(x => x.id === o.id); if (i < 0) data.owes.push(o); else data.owes[i] = o; }, text);
+  }
+  $("oweForm").addEventListener("input", () => { typed = true; });
+  $("oweForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const o = typedOwe();
+    if (!o) return;
+    closeBg("oweSheet", true);
+    putOwe(o, "Saved: " + oweText(o));
+  });
+  $("oSettle").addEventListener("click", () => {
+    const o = typedOwe();
+    if (!o) return;
+    closeBg("oweSheet", true);
+    o.settled = o.settled ? "" : todayStr();
+    putOwe(o, o.settled ? `Settled: ${o.name}, ${money(o.amount)}` : `${o.name}, ${money(o.amount)}, is open again`);
+  });
+  twoTap($("delOwe"), "Delete", () => {
+    const o = data.owes.find(x => x.id === editingOwe);
+    closeBg("oweSheet", true);
+    change(() => { data.owes = data.owes.filter(x => x.id !== editingOwe); }, "Deleted: " + (o ? oweText(o) : "item"), 15000);
+  });
+  $("newOwe").addEventListener("click", () => openOwe(null));
+  function settleRow(btn) {
+    if (Date.now() - lastPay < 900) return; // the list moves up, so a quick second tap would land on the next one
+    sync();
+    const o = data.owes.find(x => x.id === Number(btn.dataset.settle));
+    if (!o || o.settled) return render();
+    lastPay = Date.now();
+    opener = $("newOwe");
+    putOwe({ ...o, settled: todayStr() }, `Settled: ${o.name}, ${money(o.amount)}`);
+  }
+
+  // ---- Loans: when each is paid off, and what paying extra would do ----
+  const MAX_LOAN = 600; // months
+  // Month by month from the balance. Nothing when the payment doesn't cover the interest or it takes over 50 years.
+  function payoff(balance, rate, pay, flat) {
+    if (!(balance > 0)) return { months: 0, interest: 0 };
+    if (flat) { const months = Math.ceil(balance / pay - 1e-9); return months > MAX_LOAN ? null : { months, interest: 0 }; }
+    const i = rate / 100 / 12;
+    let left = balance, months = 0, interest = 0;
+    while (left > .005) {
+      const due = left * i;
+      if (pay <= due + .005 || months >= MAX_LOAN) return null;
+      interest += due;
+      left = left + due - pay;
+      months++;
+    }
+    return { months, interest: cents(interest) };
+  }
+  // Where a loan stands today, counting the monthly payments due since its balance was typed
+  function loanNow(l) {
+    const gone = Math.max(0, monthNo(todayStr()) - monthNo(l.asOf));
+    let left = l.balance;
+    for (let n = 0; n < gone && left > 0; n++) left = l.flat ? left - l.payment : left * (1 + l.rate / 1200) - l.payment;
+    return { balance: Math.max(0, cents(left)), gone };
+  }
+  const monthsText = (n) => n < 12 ? `${n} ${n === 1 ? "month" : "months"}` : `${Math.floor(n / 12)} ${Math.floor(n / 12) === 1 ? "year" : "years"}${n % 12 ? `, ${n % 12} ${n % 12 === 1 ? "month" : "months"}` : ""}`;
+  function loanSays(l) {
+    const now = loanNow(l), p = payoff(now.balance, l.rate, l.payment, l.flat);
+    if (!now.balance) return { now, p, text: "Paid off, if every payment was made" };
+    if (!p) return { now, p, text: l.flat ? "Takes more than 50 years at this payment" : "The payment doesn't cover the interest, so it never gets paid off" };
+    const end = addMonths(todayStr().slice(0, 8) + "01", p.months);
+    return { now, p, text: `Paid off around ${monthText(end)}, in ${monthsText(p.months)}${l.flat ? "" : `, with about ${money(p.interest)} interest still to pay`}` };
+  }
+  function renderLoans() {
+    const total = data.loans.reduce((a, l) => a + loanNow(l).balance, 0), monthly = data.loans.reduce((a, l) => a + (loanNow(l).balance > 0 ? l.payment : 0), 0);
+    $("loanHero").innerHTML = data.loans.length
+      ? `<div class="num ${sizeOf(money(total))}">${money(total)}</div><div class="small">Left to pay on ${data.loans.length === 1 ? "your loan" : `${data.loans.length} loans`}</div><div class="tag">${money(monthly)} a month</div>`
+      : `<div class="num">${money(0)}</div><div class="small">Add a loan to see when it is paid off</div>`;
+    $("loanList").innerHTML = data.loans.map(l => {
+      const { now, text } = loanSays(l);
+      return `<button type="button" class="card goal loan" data-loan="${l.id}"><span class="top"><span class="name">${esc(l.name)}</span><span class="of">${money(now.balance)} left</span></span>
+        <span class="small">${esc(text)}</span><span class="small">${money(l.payment)} a month · ${l.flat ? "flat rate" : l.rate + "% a year"}${now.gone ? ` · balance typed ${dateText({ date: l.asOf }, true)}` : ""}</span></button>`;
+    }).join("");
+  }
+  let editingLoan = null, loanFlat = false;
+  function setLoanKind(flat) {
+    loanFlat = flat;
+    $("loanKind").querySelectorAll("button").forEach(b => { const on = (b.dataset.flat === "1") === flat; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    $("lRateWrap").hidden = flat;
+    $("lRate").disabled = flat;
+    $("lKindHint").textContent = flat ? "Interest is fixed at the start, as with most car loans. Type the balance on your statement, which already includes it." : "Interest is charged on what is still owed, as with home loans and most personal loans.";
+    loanUi();
+  }
+  $("loanKind").addEventListener("click", e => { const b = e.target.closest("[data-flat]"); if (b) { setLoanKind(b.dataset.flat === "1"); typed = true; } });
+  function openLoan(id) {
+    editingLoan = id;
+    const l = data.loans.find(x => x.id === id), now = l && loanNow(l);
+    $("loanTitle").textContent = l ? "Edit loan" : "Add loan";
+    $("lAmount").value = l ? now.balance.toFixed(2) : "";
+    $("lName").value = l ? l.name : "";
+    $("lRate").value = l ? l.rate : "";
+    $("lPay").value = l ? l.payment.toFixed(2) : "";
+    $("lExtra").value = 0;
+    $("delLoan").hidden = !l;
+    disarm($("delLoan"), "Delete loan");
+    setLoanKind(l ? l.flat : false);
+    openBg("loanSheet");
+    $("loanForm").scrollTop = 0;
+    fitAmount($("lAmount"));
+    if (!l) setTimeout(() => $("lAmount").focus(), 50);
+  }
+  function loanUi() {
+    const balance = parseFloat($("lAmount").value) || 0, rate = loanFlat ? 0 : parseFloat($("lRate").value) || 0, pay = parseFloat($("lPay").value) || 0;
+    $("loanCalc").hidden = !(balance > 0 && pay > 0);
+    if ($("loanCalc").hidden) return;
+    const base = payoff(balance, rate, pay, loanFlat), el = $("lExtra");
+    const step = niceStep(Math.max(pay / 20, 1)), max = Math.max(step * 5, Math.ceil(pay / step) * step);
+    el.step = step;
+    el.max = max;
+    const extra = Math.min(Number(el.value) || 0, max);
+    $("lExtraText").textContent = money(extra);
+    el.setAttribute("aria-valuetext", money(extra) + " extra a month");
+    if (!base) {
+      $("lResult").textContent = loanFlat ? "At this payment it takes more than 50 years." : `This payment doesn't cover the interest of about ${money(balance * rate / 1200)} a month, so the loan never gets paid off.`;
+    } else {
+      const end = addMonths(todayStr().slice(0, 8) + "01", base.months);
+      $("lResult").innerHTML = `<b>Paid off around ${esc(monthText(end))}</b><div class="small">${esc(monthsText(base.months))} from now${loanFlat ? "" : `, about ${money(base.interest)} interest still to pay`}</div>`;
+    }
+    const more = extra > 0 && payoff(balance, rate, pay + extra, loanFlat);
+    $("lExtraResult").textContent = !extra ? "" : !more ? "Still not paid off." : !base
+      ? `With ${money(extra)} more a month it is paid off in ${monthsText(more.months)}.`
+      : `${money(extra)} more a month: paid off ${monthsText(base.months - more.months)} sooner${loanFlat ? ". With a flat rate the interest was fixed at the start, so ask about an early settlement rebate" : `, about ${money(base.interest - more.interest)} less interest`}.`;
+  }
+  ["lAmount", "lRate", "lPay", "lExtra"].forEach(id => $(id).addEventListener("input", loanUi));
+  $("loanForm").addEventListener("input", e => { if (e.target.id !== "lExtra") typed = true; });
+  $("loanForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const balance = cents(parseFloat($("lAmount").value) || 0), payment = cents(parseFloat($("lPay").value)), name = $("lName").value.trim().slice(0, 30);
+    const rate = loanFlat ? 0 : parseFloat($("lRate").value);
+    if (!name || !(payment > 0) || !(rate >= 0 && rate <= 100)) return;
+    const old = data.loans.find(x => x.id === editingLoan);
+    // Same balance as shown: keep the day it was typed, so it keeps counting payments from there
+    const same = old && loanNow(old).balance === balance;
+    const l = { id: old ? old.id : uid(), name, balance: same ? old.balance : balance, rate, payment, flat: loanFlat, asOf: same ? old.asOf : todayStr() };
+    closeBg("loanSheet", true);
+    change(() => { const i = data.loans.findIndex(x => x.id === l.id); if (i < 0) data.loans.push(l); else data.loans[i] = l; }, "Saved " + name);
+  });
+  twoTap($("delLoan"), "Delete loan", () => {
+    const l = data.loans.find(x => x.id === editingLoan);
+    closeBg("loanSheet", true);
+    change(() => { data.loans = data.loans.filter(x => x.id !== editingLoan); }, "Deleted " + (l ? l.name : "loan"), 15000);
+  });
+  $("newLoan").addEventListener("click", () => openLoan(null));
+
   // ---- More: everything that isn't set up yet, or doesn't need its own card ----
   function moreUi() {
     const rows = [];
     if (!data.budgets.length) rows.push({ title: "Budgets", sub: "Set the most to spend on each category in a month", attr: 'data-more="budgets"' });
     if (!data.wallets.length) rows.push({ title: "Wallets", sub: "Track cash, cards and e-wallets with their balances", attr: 'data-more="wallet"' });
+    const open = data.owes.filter(o => !o.settled), mine = owedSum("in"), theirs = owedSum("out");
+    rows.push({ title: "Who owes who", sub: open.length ? [mine ? `${money(mine)} owed to you` : "", theirs ? `You owe ${money(theirs)}` : ""].filter(Boolean).join(", ") : "Remember money lent to friends or borrowed", attr: 'data-goto="owed"' });
+    const left = data.loans.reduce((a, l) => a + loanNow(l).balance, 0);
+    rows.push({ title: "Loans", sub: data.loans.length ? `${data.loans.length} ${data.loans.length === 1 ? "loan" : "loans"}, about ${money(left)} left to pay` : "See when a loan is paid off, and what paying extra saves", attr: 'data-goto="loans"' });
     $("moreCard").hidden = !rows.length;
     $("moreList").innerHTML = rows.map(row).join("");
   }
@@ -1241,6 +1530,8 @@
     { title: "Your categories", sub: "Settings", words: "custom", goto: "settings", at: "setCats" },
     { title: "Live prices", sub: "Settings", words: "finnhub key ticker", goto: "settings", at: "setLive" },
     { title: "Backup and restore", sub: "Settings", words: "export import download copy file", goto: "settings", at: "setBackup" },
+    { title: "Who owes who", sub: "Money lent and borrowed", words: "owe owed lend lent borrow debt friend iou", goto: "owed" },
+    { title: "Loans", sub: "Payoff date and paying extra", words: "loan debt ptptn car home mortgage payoff interest", goto: "loans" },
     { title: "Budgets", sub: "Monthly limits by category", words: "budget limit spending plan", more: "budgets" },
     { title: "Wallets", sub: "Cash, cards and e-wallets", words: "wallet cash card ewallet e-wallet touch n go grabpay balance", more: "wallet" },
   ];
@@ -1257,7 +1548,9 @@
     const holds = findHold(q);
     const bills = [...data.bills].sort(byDue).filter(b => matches(q, [b.name, b.category, "repeating bill", EVERY[b.every], ...nums(b.amount)]));
     const pages = PAGES.filter(p => matches(q, [p.title, p.sub, p.words]));
-    const n = tx.length + goals.length + holds.length + bills.length + pages.length;
+    const owes = newest(data.owes).filter(o => matches(q, [o.name, o.note, o.dir === "in" ? "owes me lent" : "i owe borrowed", o.settled ? "settled" : "", ...nums(o.amount)]));
+    const loans = data.loans.filter(l => matches(q, [l.name, "loan", ...nums(l.balance)]));
+    const n = tx.length + goals.length + holds.length + bills.length + pages.length + owes.length + loans.length;
     $("findMsg").textContent = n ? `${n} ${n === 1 ? "result" : "results"}` : `Nothing matches “${q}”`;
     const group = (name, rows, extra = "") => rows.length ? `<div class="card"><h2>${name}</h2><ul>${rows.join("")}</ul>${extra}</div>` : "";
     $("findResults").innerHTML =
@@ -1265,6 +1558,8 @@
       + group("Goals", goals.map(g => row({ title: g.name, val: `${money(savedOf(g))} of ${money(g.target)}`, attr: `data-goal="${g.id}"` })))
       + group("Holdings", holds.map(holdRow))
       + group("Bills", bills.map(laterRow))
+      + group("Who owes who", owes.map(o => row({ title: o.name, sub: [o.dir === "in" ? "Owes you" : "You owe", o.note, o.settled ? "settled" : ""].filter(Boolean).join(" · "), val: money(o.amount), attr: `data-owe="${o.id}"` })))
+      + group("Loans", loans.map(l => row({ title: l.name, sub: loanSays(l).text, val: money(loanNow(l).balance), attr: `data-loan="${l.id}"` })))
       + group("Pages and settings", pages.map(p => row({ title: p.title, sub: p.sub, attr: p.more ? `data-more="${p.more}"` : `data-goto="${p.goto}"${p.at ? ` data-at="${p.at}"` : ""}` })));
   }
 
@@ -1721,7 +2016,7 @@
   }
 
   // ---- Screens and tabs ----
-  const TITLES = { home: "My Money", activity: "Activity", goals: "Goals", invest: "Investments", bills: "Bills", search: "Search", settings: "Settings" };
+  const TITLES = { home: "My Money", activity: "Activity", goals: "Goals", invest: "Investments", bills: "Bills", owed: "Who owes who", loans: "Loans", search: "Search", settings: "Settings" };
   let view = "home";
   let beforeSearch = "home";
   function show(next) {
@@ -1796,7 +2091,7 @@
   }
   // Back to what was tapped. Lists are redrawn after a change, so look for the same row again.
   function refocus() {
-    const same = opener && ["tx", "goal", "hold", "bill"].filter(k => opener.dataset[k]).map(k => `[data-section]:not([hidden]) [data-${k}="${opener.dataset[k]}"]`)[0];
+    const same = opener && ["tx", "goal", "hold", "bill", "owe", "loan", "wallet"].filter(k => opener.dataset[k]).map(k => `[data-section]:not([hidden]) [data-${k}="${opener.dataset[k]}"]`)[0];
     const back = opener && opener.isConnected && opener !== document.body ? opener : (same && document.querySelector(same)) || $("viewTitle");
     back.focus({ preventScroll: true });
   }
@@ -1855,7 +2150,7 @@
     el.style.width = n + 0.5 + "ch";
     el.parentNode.classList.toggle("long", n > 8);
   }
-  ["fAmount", "gAmount", "bAmount", "wAmount"].forEach(id => $(id).addEventListener("input", () => fitAmount($(id))));
+  ["fAmount", "gAmount", "bAmount", "wAmount", "oAmount", "lAmount"].forEach(id => $(id).addEventListener("input", () => fitAmount($(id))));
 
   // Money is typed like a till: digits fill in from the cents, so 1234 reads 12.34 and no point is needed.
   // A pasted number such as 12.5 keeps its own point.
@@ -1885,7 +2180,7 @@
   let nextCur = ""; // waiting for an answer in the sheet
   $("currency").addEventListener("change", () => {
     const to = $("currency").value;
-    if (!data.tx.length && !data.goals.length && !data.bills.length && !data.budgets.length && !data.wallets.length && !data.holdings.some(h => !h.ticker)) return switchCurrency(to, false);
+    if (!data.tx.length && !data.goals.length && !data.bills.length && !data.budgets.length && !data.wallets.length && !data.owes.length && !data.loans.length && !data.holdings.some(h => !h.ticker)) return switchCurrency(to, false);
     $("currency").value = data.currency;
     openBg("curSheet");
     nextCur = to;
@@ -1912,6 +2207,8 @@
         data.bills = data.bills.map(b => ({ ...b, amount: conv(b.amount) }));
         data.budgets = data.budgets.map(b => ({ ...b, amount: conv(b.amount) }));
         data.wallets = data.wallets.map(w => ({ ...w, start: Math.round(w.start * r * 100) / 100 }));
+        data.owes = data.owes.map(o => ({ ...o, amount: conv(o.amount) }));
+        data.loans = data.loans.map(l => ({ ...l, balance: Math.round(l.balance * r * 100) / 100, payment: conv(l.payment) }));
         data.holdings = data.holdings.map(h => h.ticker || h.cur ? h : { ...h, cur: from });
         data.history = data.history.map(({ date, sums: { main, ...sums } }) => {
           if (main) sums[from] = main.map((n, i) => Math.round((n + (sums[from] || [0, 0])[i]) * 100) / 100);
@@ -2987,6 +3284,12 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
     if (more) return runMore(more.dataset.more);
     const wal = e.target.closest("[data-wallet]");
     if (wal) return openWallet(Number(wal.dataset.wallet));
+    const settle = e.target.closest("[data-settle]");
+    if (settle) return settleRow(settle);
+    const ow = e.target.closest("[data-owe]");
+    if (ow) return openOwe(Number(ow.dataset.owe));
+    const lo = e.target.closest("[data-loan]");
+    if (lo) return openLoan(Number(lo.dataset.loan));
     const go = e.target.closest("[data-goto]");
     if (go) {
       show(go.dataset.goto);
@@ -3147,7 +3450,7 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
         $("restoreMsg").textContent = "That isn't a valid My Money backup. Nothing was changed.";
         return;
       }
-      const count = (d) => [entries(d.tx.length), d.goals.length + (d.goals.length === 1 ? " goal" : " goals"), d.holdings.length + (d.holdings.length === 1 ? " holding" : " holdings"), d.bills.length + (d.bills.length === 1 ? " bill" : " bills")].concat(d.wallets.length ? [d.wallets.length + (d.wallets.length === 1 ? " wallet" : " wallets")] : []).join(", ");
+      const count = (d) => [entries(d.tx.length), d.goals.length + (d.goals.length === 1 ? " goal" : " goals"), d.holdings.length + (d.holdings.length === 1 ? " holding" : " holdings"), d.bills.length + (d.bills.length === 1 ? " bill" : " bills")].concat(d.wallets.length ? [d.wallets.length + (d.wallets.length === 1 ? " wallet" : " wallets")] : [], d.loans.length ? [d.loans.length + (d.loans.length === 1 ? " loan" : " loans")] : [], d.owes.length ? [d.owes.length + " owed"] : []).join(", ");
       const { data: next, lost } = pendingRestore;
       $("restoreMsg").textContent = `In the backup: ${count(next)}.${lost ? ` ${lost} more couldn't be read and would be left out.` : ""} Restoring replaces what is on this device: ${count(data)}.`;
       $("restoreBtn").textContent = "Replace my data";

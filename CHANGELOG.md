@@ -2,6 +2,14 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.18.0
+- Who owes who: note money lent to friends or borrowed, with who, what for and when. Tap Settled when it is paid back, and it moves to a settled list you can open again. It is only a list and doesn't change your spending or wallets
+- Loans: type the balance, rate and monthly payment to see when each loan is paid off and the interest still to pay. A slider shows how much sooner, and how much less interest, paying extra each month would mean. Flat-rate loans, common for cars, are counted without interest because it is already in the balance
+- Loan balances go down by one payment each month after you type them. Update the balance when you get a statement
+- Both are on Home under More, in Search everything, and in the side menu on a computer
+- Converting to another currency also converts what is owed and loans
+- Older versions of the app leave these out of a backup
+
 ## 1.17.0
 - Income: a fourth kind of entry for salary, side income, dividends, gifts, refunds and other money coming in. It shows in green in your lists and has its own pie chart in Activity
 - Left to spend: in a month with income, Home shows what is left after spending and saving, with a bar and about how much a day that leaves for the rest of the month
