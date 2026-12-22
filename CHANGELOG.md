@@ -2,6 +2,13 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.19.0
+- Spread: the By type card on Investments is now one bar split by type, with the share and amount of each. With holdings in other currencies it can also show the split by currency
+- Target mix: set how you would like your investments split, such as 80% shares and 20% safe. Each type then says how far it is from its aim, and the one furthest below says how much adding only there would take to reach it. Nothing is sold or bought for you
+- Dividends: add one from a stock's graph, from a holding, or as income with the category Dividends. It counts as money in, and the stock shows dividends in the last 12 months, what that is as a share of what you put in, and the gain with all dividends. Investments shows the dividends of this year
+- Deleting a holding keeps its dividends as income
+- Older versions of the app ignore the target mix in a backup
+
 ## 1.18.0
 - Who owes who: note money lent to friends or borrowed, with who, what for and when. Tap Settled when it is paid back, and it moves to a settled list you can open again. It is only a list and doesn't change your spending or wallets
 - Loans: type the balance, rate and monthly payment to see when each loan is paid off and the interest still to pay. A slider shows how much sooner, and how much less interest, paying extra each month would mean. Flat-rate loans, common for cars, are counted without interest because it is already in the balance

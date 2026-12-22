@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="nunito.woff2" as="font" type="font/woff2" crossorigin>
 <title>My Money</title>
-<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category, income and savings deposits, see what is left to spend this month, set monthly budgets by category, keep balances for cash, cards and e-wallets, remember who owes who, see when loans are paid off and what paying extra saves, with one tap for things bought often, keep track of repeating bills and what is due this week, see the month's spending as one big number compared with the month before and as a pie chart by category, top categories, progress toward several savings goals with a forecast of when each is ready, money taken out of savings, how many months of spending the savings would cover, and investments with gain or loss: stocks and ETFs each with a price graph, fixed deposits with interest, a countdown to maturity and a calendar reminder, and bank savings, with a chart of what they were worth over time and a growth calculator. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
+<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category, income and savings deposits, see what is left to spend this month, set monthly budgets by category, keep balances for cash, cards and e-wallets, remember who owes who, see when loans are paid off and what paying extra saves, see how investments are spread against a target mix, record dividends, with one tap for things bought often, keep track of repeating bills and what is due this week, see the month's spending as one big number compared with the month before and as a pie chart by category, top categories, progress toward several savings goals with a forecast of when each is ready, money taken out of savings, how many months of spending the savings would cover, and investments with gain or loss: stocks and ETFs each with a price graph, fixed deposits with interest, a countdown to maturity and a calendar reminder, and bank savings, with a chart of what they were worth over time and a growth calculator. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
 <style>
   /* Nunito (SIL Open Font License, see nunito-OFL.txt), stored with the app so it works offline */
   @font-face {
@@ -291,6 +291,12 @@
   button.meter-row:hover .name { color: var(--save); }
   .left-num { font-size: 22px; line-height: 28px; margin: 4px 0 0; }
   #oweDir, #loanKind { margin-bottom: 12px; }
+  /* How investments are spread: one bar split into parts, 2px gaps between them */
+  .stack { display: flex; gap: 2px; height: 16px; margin: 12px 0 8px; border-radius: 8px; overflow: hidden; }
+  .stack > span { display: block; height: 100%; min-width: 2px; }
+  .dot { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; }
+  #mixFields .field input { max-width: 80px; }
+  .mix-total { margin: 8px 16px 0; font-weight: 600; }
   .loan .s { display: block; }
   .choice .btn:disabled { opacity: .45; cursor: default; }
 
@@ -454,8 +460,14 @@
       <ul id="fdList"></ul>
     </div>
     <div class="card" id="allocCard" hidden>
-      <h2>By type</h2>
+      <div class="card-head"><h2>Spread</h2><button type="button" class="text-btn" id="editMix">Target mix</button></div>
+      <div class="toggle" id="allocBy">
+        <button type="button" data-by="type">By type</button>
+        <button type="button" data-by="cur">By currency</button>
+      </div>
+      <div class="stack" id="allocBar" role="img"></div>
       <ul id="holdAlloc"></ul>
+      <div class="small" id="mixNote" style="margin-top:8px"></div>
     </div>
     <button type="button" class="card goal" id="openCalc"><span class="top"><span class="name">Growth calculator</span><span class="of">Try an example</span></span></button>
     <p class="small note" id="chartSoon" hidden>A chart of what your holdings are worth starts once you have opened the app on two different days.</p>
@@ -575,6 +587,7 @@
       <label for="fAmount">Amount</label>
     </div>
     <fieldset id="catWrap"><legend>Category</legend><div class="chips" id="catChips"></div><div class="small hint" id="budgetHint" role="status"></div></fieldset>
+    <fieldset id="holdWrap" hidden><legend>From</legend><div class="chips" id="holdChips"></div></fieldset>
     <fieldset id="goalWrap"><legend id="goalLegend">Goal</legend><div class="chips" id="goalChips"></div><div class="small hint" id="outHint" role="status"></div></fieldset>
     <div class="field"><label for="fDate">Date</label><input id="fDate" type="date" max="9999-12-31" required></div>
     <div class="field"><label for="fNote">Note</label><input id="fNote" type="text" maxlength="60" placeholder="Optional"></div>
@@ -696,6 +709,17 @@
   </form>
 </div>
 
+<div class="sheet-bg" id="mixSheet" role="dialog" aria-modal="true" aria-labelledby="mixTitle">
+  <form class="sheet" id="mixForm">
+    <div class="sheet-head"><h2 id="mixTitle">Target mix</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
+    <div class="small">How you would like your investments split, in percent. The parts add up to 100. Investments then shows how far each type is from its aim.</div>
+    <div id="mixFields"></div>
+    <div class="mix-total" id="mixTotal" role="status"></div>
+    <button class="btn" type="submit" id="mixSave">Save target mix</button>
+    <button class="btn quiet" type="button" id="mixClear" hidden>Remove target mix</button>
+  </form>
+</div>
+
 <div class="sheet-bg" id="holdSheet" role="dialog" aria-modal="true" aria-labelledby="holdTitle">
   <form class="sheet" id="holdForm">
     <div class="sheet-head"><h2 id="holdTitle">Add holding</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
@@ -727,6 +751,7 @@
     <div class="field" data-for="fd"><label for="hEnd">Maturity date</label><input id="hEnd" type="date" max="9999-12-31" required></div>
     <div class="small hint" data-for="fd" id="fdHint" role="status"></div>
     <button class="btn" type="submit">Save holding</button>
+    <button class="btn outline" type="button" id="holdDiv" hidden>Add dividend</button>
     <button class="btn quiet" type="button" id="delHold" hidden>Delete holding</button>
   </form>
 </div>
@@ -743,6 +768,7 @@
     <div class="small hint">Graph by <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView</a>. It can run behind the live price.</div>
     <ul id="stockRows"></ul>
     <button class="btn" type="button" id="stockEdit"></button>
+    <button class="btn outline" type="button" id="stockDiv" hidden>Add dividend</button>
   </div>
 </div>
 
@@ -791,7 +817,7 @@
 <div class="toast-at" role="status"><div class="toast" id="toast" hidden><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
 
 <script>
-  const APP_VERSION = "1.18.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.19.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
@@ -915,6 +941,12 @@
   const cleanLoans = (list) => withIds(list,
     l => typeof l.name === "string" && l.name.trim() && Number.isFinite(l.balance) && l.balance >= 0 && Number.isFinite(l.payment) && l.payment > 0 && dayNum(l.asOf) > 0,
     l => ({ name: l.name.trim().slice(0, 30), balance: cents(l.balance), rate: Number.isFinite(l.rate) && l.rate >= 0 && l.rate <= 100 ? l.rate : 0, payment: cents(l.payment), flat: !!l.flat, asOf: l.asOf }));
+  // Target mix of investments: [{ type, pct }], whole percents adding up to 100
+  function cleanMix(list) {
+    const mix = (Array.isArray(list) ? list : []).filter(m => m && HOLD_TYPES.includes(m.type) && Number.isInteger(m.pct) && m.pct > 0 && m.pct <= 100)
+      .filter((m, i, all) => all.findIndex(x => x.type === m.type) === i);
+    return mix.reduce((a, m) => a + m.pct, 0) === 100 ? mix.map(m => ({ type: m.type, pct: m.pct })) : [];
+  }
   // Builds the clean data object. Older data had one number, "goal": it becomes the first goal.
   function finish(d, tx) {
     let goals = cleanGoals(d.goals);
@@ -925,10 +957,12 @@
     }
     const known = new Set(goals.map(g => g.id));
     tx = tx.map(t => { if (t.goalId !== undefined && !known.has(t.goalId)) { const { goalId, ...rest } = t; return rest; } return t; });
+    const holdings = cleanHoldings(d.holdings), owned = new Set(holdings.map(h => h.id));
+    tx = tx.map(t => { if (t.holdId !== undefined && !owned.has(t.holdId)) { const { holdId, ...rest } = t; return rest; } return t; });
     const wallets = cleanWallets(d.wallets), purses = new Set(wallets.map(w => w.id));
     tx = tx.map(t => { if (t.walletId !== undefined && !purses.has(t.walletId)) { const { walletId, ...rest } = t; return rest; } return t; });
-    return { tx, goals, holdings: cleanHoldings(d.holdings), bills: cleanBills(d.bills), categories: cleanCategories(d.categories), currency: cleanCurrency(d.currency), history: cleanHistory(d.history),
-      budgets: cleanBudgets(d.budgets), wallets, owes: cleanOwes(d.owes), loans: cleanLoans(d.loans) };
+    return { tx, goals, holdings, bills: cleanBills(d.bills), categories: cleanCategories(d.categories), currency: cleanCurrency(d.currency), history: cleanHistory(d.history),
+      budgets: cleanBudgets(d.budgets), wallets, owes: cleanOwes(d.owes), loans: cleanLoans(d.loans), mix: cleanMix(d.mix) };
   }
   // Entries that make sense, each with its own id. Anything else is left out, and counted by readData.
   function cleanTx(list) {
@@ -945,6 +979,7 @@
           date: t.date,
           ...(isSaving(t) && Number.isSafeInteger(t.goalId) && { goalId: t.goalId }),
           ...(Number.isSafeInteger(t.walletId) && { walletId: t.walletId }),
+          ...(t.type === "income" && Number.isSafeInteger(t.holdId) && { holdId: t.holdId }),
         };
       });
   }
@@ -994,7 +1029,7 @@
       if (!r || r.lost) setAside(text);
       if (r) return r.data;
     }
-    return { tx: [], goals: [], holdings: [], bills: [], categories: [], currency: "USD", history: [], budgets: [], wallets: [], owes: [], loans: [] };
+    return { tx: [], goals: [], holdings: [], bills: [], categories: [], currency: "USD", history: [], budgets: [], wallets: [], owes: [], loans: [], mix: [] };
   }
   let data = load();
 
@@ -1532,6 +1567,7 @@
     { title: "Backup and restore", sub: "Settings", words: "export import download copy file", goto: "settings", at: "setBackup" },
     { title: "Who owes who", sub: "Money lent and borrowed", words: "owe owed lend lent borrow debt friend iou", goto: "owed" },
     { title: "Loans", sub: "Payoff date and paying extra", words: "loan debt ptptn car home mortgage payoff interest", goto: "loans" },
+    { title: "Target mix", sub: "Investments", words: "allocation spread rebalance portfolio split", goto: "invest", at: "allocCard" },
     { title: "Budgets", sub: "Monthly limits by category", words: "budget limit spending plan", more: "budgets" },
     { title: "Wallets", sub: "Cash, cards and e-wallets", words: "wallet cash card ewallet e-wallet touch n go grabpay balance", more: "wallet" },
   ];
@@ -1817,15 +1853,92 @@
     $("holdHeading").textContent = q ? `${shown.length} of ${hs.length} holdings` : "Holdings";
     $("holdList").innerHTML = shown.length ? shown.map(holdRow).join("") : `<li class="empty">No holdings match</li>`;
     $("allocCard").hidden = !counted.length || !!q;
-    const byType = Object.create(null);
-    counted.forEach(h => byType[h.type] = (byType[h.type] || 0) + inMain(h, h.value));
-    $("holdAlloc").innerHTML = Object.entries(byType).sort((a, b) => b[1] - a[1])
-      .map(([type, v]) => row({ title: type, share: (value ? Math.round(v / value * 100) : 0) + "%", val: money(v) })).join("");
+    allocUi(counted, value);
+    const year = todayStr().slice(0, 4), divs = sum(data.tx.filter(t => t.holdId && t.date.startsWith(year)), "income");
+    if (hs.length && divs > 0) $("holdHero").insertAdjacentHTML("beforeend", `<div class="small" style="margin-top:8px">${money(divs)} in dividends in ${year}</div>`);
     worthUi();
     fdUi();
     $("openCalc").hidden = !!q;
     priceUi();
     rateUi();
+  }
+
+  // ---- Spread of investments, and how far each type is from the target mix ----
+  let allocBy = "type";
+  const TYPE_COLOR = { Shares: 1, Funds: 2, [FD]: 3, Cash: 4, Property: 5, Other: 6 };
+  const pct = (f) => Math.round(f * 100);
+  function allocUi(counted, value) {
+    const by = data.holdings.some(isForeign) ? allocBy : "type";
+    $("allocBy").hidden = !data.holdings.some(isForeign);
+    $("allocBy").querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.by === by); b.setAttribute("aria-pressed", String(b.dataset.by === by)); });
+    const sums = new Map();
+    counted.forEach(h => { const k = by === "type" ? h.type : curOf(h); sums.set(k, (sums.get(k) || 0) + inMain(h, h.value)); });
+    const mix = by === "type" ? data.mix : [];
+    mix.forEach(m => { if (!sums.has(m.type)) sums.set(m.type, 0); });
+    const curs = Object.keys(CURRENCIES), color = (k) => by === "type" ? TYPE_COLOR[k] || 0 : curs.indexOf(k) % 8 + 1;
+    const parts = [...sums].sort((a, b) => b[1] - a[1]);
+    const aim = (k) => (mix.find(m => m.type === k) || { pct: 0 }).pct / 100;
+    $("allocBar").innerHTML = parts.filter(([, v]) => v > 0).map(([k, v]) => `<span style="flex:${v / value};background:var(--c${color(k)})"></span>`).join("");
+    $("allocBar").setAttribute("aria-label", parts.filter(([, v]) => v > 0).map(([k, v]) => `${k} ${pct(v / value)}%`).join(", "));
+    $("holdAlloc").innerHTML = parts.map(([k, v]) => {
+      const now = value ? v / value : 0, gap = Math.round((now - aim(k)) * 100);
+      const sub = mix.length ? `Aim ${pct(aim(k))}%, ${Math.abs(gap) <= 2 ? "on target" : `${Math.abs(gap)}% ${gap < 0 ? "below" : "above"}`}` : "";
+      return `<li><div class="item"><i class="dot" style="background:var(--c${color(k)})"></i><span class="info"><span class="t">${esc(k)}</span>${sub ? `<span class="s">${esc(sub)}</span>` : ""}</span><span class="val"><span class="share">${pct(now)}%</span>${money(v)}</span></div></li>`;
+    }).join("");
+    // The type furthest below its aim, and what adding only there would take to reach it
+    const low = mix.map(m => ({ k: m.type, gap: aim(m.type) - (sums.get(m.type) || 0) / value })).sort((a, b) => b.gap - a.gap)[0];
+    let note = "";
+    if (by === "type" && low && low.gap > .02) {
+      const a = aim(low.k), add = a >= 1 ? 0 : (a * value - (sums.get(low.k) || 0)) / (1 - a);
+      note = `Furthest below your mix: ${low.k}. ${add > 0 ? `Adding about ${money(add)} there, and nowhere else, would bring it to ${pct(a)}%.` : "Put new money there to bring it up."}`;
+    } else if (by === "type" && mix.length) note = "Every type is within 2% of your target mix.";
+    else if (by === "type") note = "Set a target mix to see how far each type is from where you want it.";
+    $("mixNote").textContent = note + (by === "cur" ? "Converted to your currency at today's rates." : "");
+    $("editMix").hidden = by !== "type";
+  }
+  $("allocBy").addEventListener("click", e => { const b = e.target.closest("[data-by]"); if (b) { allocBy = b.dataset.by; renderInvest(); } });
+  function openMix() {
+    const types = HOLD_TYPES.filter(t => data.holdings.some(h => h.type === t) || data.mix.some(m => m.type === t));
+    const list = [...types, ...HOLD_TYPES.filter(t => !types.includes(t))];
+    $("mixFields").innerHTML = list.map((t, i) => `<div class="field"><label for="mix${i}">${esc(t)}</label><input id="mix${i}" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="0" data-type="${esc(t)}" value="${(data.mix.find(m => m.type === t) || {}).pct || ""}"></div>`).join("");
+    $("mixClear").hidden = !data.mix.length;
+    mixUi();
+    openBg("mixSheet");
+    $("mixForm").scrollTop = 0;
+  }
+  const typedMix = () => [...$("mixFields").querySelectorAll("input")].map(i => ({ type: i.dataset.type, pct: Math.round(Number(i.value) || 0) })).filter(m => m.pct > 0);
+  function mixUi() {
+    const total = typedMix().reduce((a, m) => a + m.pct, 0);
+    $("mixTotal").textContent = total === 100 ? "Total 100%" : `Total ${total}%, ${total < 100 ? `${100 - total}% still to place` : `${total - 100}% too much`}`;
+    $("mixTotal").classList.toggle("loss", total !== 100);
+    $("mixSave").disabled = total !== 100;
+  }
+  $("mixForm").addEventListener("input", () => { typed = true; mixUi(); });
+  $("mixForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const mix = cleanMix(typedMix());
+    if (!mix.length) return;
+    closeBg("mixSheet", true);
+    change(() => { data.mix = mix; }, "Saved your target mix");
+  });
+  $("mixClear").addEventListener("click", () => { closeBg("mixSheet", true); change(() => { data.mix = []; }, "Removed your target mix"); });
+  $("editMix").addEventListener("click", openMix);
+
+  // ---- Dividends: income entries that came from a holding ----
+  const divOf = (h, since = "") => sum(data.tx.filter(t => t.holdId === h.id && t.date >= since), "income");
+  function holdChipsUi(picked) {
+    const show = formType === "income" && pickedIn("catChips") === "Dividends" && data.holdings.length > 0;
+    $("holdWrap").hidden = !show;
+    if (!show) return;
+    const now = picked !== undefined ? String(picked) : pickedIn("holdChips");
+    $("holdChips").innerHTML = chips("hold", [...data.holdings.map(h => [String(h.id), h.name]), ["", "Not from a holding"]], data.holdings.some(h => String(h.id) === now) ? now : "");
+  }
+  // Opens a new income entry for dividends from this holding
+  function openDividend(id) {
+    openSheet();
+    catFor.income = "Dividends";
+    setType("income");
+    holdChipsUi(id);
   }
 
   // ---- Line chart: what was put in against what it is worth ----
@@ -2281,11 +2394,12 @@
     $("goalLegend").textContent = type === "withdraw" ? "Take from" : "Goal";
     $("goalChips").innerHTML = goalChips(pickedIn("goalChips"));
     outUi();
+    holdChipsUi();
     $("repeatWrap").hidden = type !== "expense" || editingTx !== null;
     quickUi();
   }
   document.querySelectorAll("#addForm .toggle button").forEach(b => b.addEventListener("click", () => setType(b.dataset.type)));
-  $("catChips").addEventListener("change", budgetHintUi);
+  $("catChips").addEventListener("change", () => { budgetHintUi(); holdChipsUi(); });
   ["fAmount", "fDate"].forEach(id => $(id).addEventListener("input", budgetHintUi));
 
   const chips = (name, list, picked) => list.map(([value, text]) =>
@@ -2339,6 +2453,7 @@
     else $("goalChips").innerHTML = goalChips(partKey(t));
     if (data.wallets.some(w => w.id === t.walletId)) $("fWallet").value = String(t.walletId);
     budgetHintUi();
+    holdChipsUi(t.holdId || "");
     typed = true;
     b.focus({ preventScroll: true }); // also puts the phone keyboard away, so Save is in reach
   });
@@ -2371,6 +2486,7 @@
     $("fWallet").innerHTML = `<option value="">None</option>` + data.wallets.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join("");
     $("fWallet").value = t ? (data.wallets.some(w => w.id === t.walletId) ? String(t.walletId) : "") : lastWallet();
     setType(t ? t.type : view === "goals" ? "saving" : "expense");
+    if (t && t.holdId) holdChipsUi(t.holdId);
     $("fNote").value = t ? t.note : "";
     $("fDate").value = t ? t.date : todayStr();
     $("delEntry").hidden = !t;
@@ -2401,6 +2517,8 @@
     };
     const walletId = Number($("fWallet").value);
     if (data.wallets.some(w => w.id === walletId)) entry.walletId = walletId;
+    const holdId = Number(pickedIn("holdChips"));
+    if (!$("holdWrap").hidden && data.holdings.some(h => h.id === holdId)) entry.holdId = holdId;
     if (formType === "withdraw" && (!$("goalChips").children.length || !outUi())) return $("outHint").scrollIntoView({ block: "center" });
     const goalId = isSaving({ type: formType }) ? Number(pickedIn("goalChips")) : 0;
     const every = editingTx === null && formType === "expense" ? $("fRepeat").value : "";
@@ -2669,13 +2787,14 @@
     findInSheet();
     if (found) fillFound(found);
     syncHold();
-    $("delHold").hidden = !h;
+    $("delHold").hidden = $("holdDiv").hidden = !h;
     disarm($("delHold"), "Delete holding");
     openBg("holdSheet");
     $("holdForm").scrollTop = 0;
     if (!h) setTimeout(() => $(found ? "hUnits" : live() ? "hFind" : "hName").focus(), 50);
   }
   $("newHold").addEventListener("click", () => openHold(null));
+  $("holdDiv").addEventListener("click", () => { const id = editingHold; closeBg("holdSheet", true); openDividend(id); });
   $("holdForm").addEventListener("submit", e => {
     e.preventDefault();
     const name = $("hName").value.trim().slice(0, 30);
@@ -2721,7 +2840,10 @@
   twoTap($("delHold"), "Delete holding", () => {
     const h = data.holdings.find(x => x.id === editingHold);
     closeBg("holdSheet", true);
-    change(() => { data.holdings = data.holdings.filter(x => x.id !== editingHold); }, "Deleted " + (h ? h.name : "holding"), 15000);
+    change(() => {
+      data.holdings = data.holdings.filter(x => x.id !== editingHold);
+      data.tx = data.tx.map(t => { if (t.holdId === editingHold) { const { holdId, ...rest } = t; return rest; } return t; });
+    }, "Deleted " + (h ? h.name : "holding") + (divOf(h || { id: -1 }) ? ". Its dividends are kept as income" : ""), 15000);
   });
 
   // ---- Exchange rates (European Central Bank, through frankfurter.dev, no key) ----
@@ -3198,9 +3320,17 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
         rows.push(row({ title: "Worth", val: money(worth, "USD"), valSub: main ? money(inMain(h, worth)) : "" }));
         rows.push(row({ title: g < 0 ? "Loss so far" : "Gain so far", val: signed(g, "USD"), valSub: pctText(g, h.invested), subCls: g < 0 ? "loss" : "" }));
       }
+      const all = divOf(h), year = divOf(h, new Date(Date.parse(todayStr()) - 365 * 864e5).toISOString().slice(0, 10));
+      if (all > 0) {
+        const base = inMain(h, h.invested);
+        rows.push(row({ title: "Dividends, last 12 months", val: money(year), valSub: base > 0 && year > 0 ? `${(year / base * 100).toFixed(1)}% of what you put in` : "" }));
+        if (worth > 0 && hasRate(h)) { const t = inMain(h, worth - h.invested) + all; rows.push(row({ title: "Gain with all dividends", val: signed(t), subCls: t < 0 ? "loss" : "" })); }
+      }
     }
+    $("stockDiv").hidden = !h;
     $("stockRows").innerHTML = rows.join("");
   }
+  $("stockDiv").addEventListener("click", () => { const { id } = stock; closeBg("stockSheet", true); openDividend(id); });
   $("stockEdit").addEventListener("click", () => {
     const { id, found } = stock;
     closeBg("stockSheet", true);
