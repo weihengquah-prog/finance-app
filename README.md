@@ -1,10 +1,12 @@
 # My Money
 
-A simple phone-friendly finance tracker. Log expenses by category and savings toward several goals with a forecast of when each is ready, keep track of repeating bills, track investments (US stocks and ETFs with search, live prices and a price graph each, fixed deposits with interest and a calendar reminder, bank savings, each in its own currency and converted for the total) with a chart of their worth over time, see monthly totals and a pie chart of where the money went, and search all of it from one box.
+A simple phone-friendly finance tracker. Log expenses by category, income, and savings toward several goals with a forecast of when each is ready, see what is left to spend, set budgets by category, keep wallet balances, remember who owes who, see when loans are paid off, read a review of each month, add up Malaysian tax relief, keep track of repeating bills, track investments (US stocks and ETFs with search, live prices and a price graph each, fixed deposits with interest and a calendar reminder, bank savings, each in its own currency and converted for the total) with a chart of their worth over time, see monthly totals and a pie chart of where the money went, and search all of it from one box.
 
 No build step: `index.html` is the whole app. `manifest.webmanifest`, `sw.js` and the icons make it installable and let it work offline. Data is stored in the browser's localStorage, on that device only.
 
-Use the Backup card in Settings to download or copy your data as JSON, and to restore it here or on another device. Restoring replaces what is there.
+Use the Backup card in Settings to download or copy your data as JSON, and to restore it here or on another device. Restoring replaces what is there. The same card exports every entry as CSV for a spreadsheet; that file can't be restored.
+
+When installed, press and hold the app icon for shortcuts to add an expense, income or saving (Android).
 
 ## Run it on GitHub Pages
 

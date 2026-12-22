@@ -2,6 +2,13 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.20.0
+- Month in review: in the first week of a month, Home offers a look back at the month before. It shows what you spent against your usual month (the average of up to three months before), money in, saved, what was left over, the biggest category, what went up and down most, budgets kept and how investments moved. Activity has the same review for any month, and for the current one so far
+- Shortcuts on the app icon: press and hold the installed app's icon for Add expense, Add income and Add saving. Android shows them; iPhone does not support them
+- Export to CSV in Settings, Backup: every entry as a table for Excel or Google Sheets, with date, type, category, goal, wallet, holding, tax relief, note, amount and currency. It is not a backup and can't be restored
+- Malaysian tax relief: turn it on in Settings or from More on Home. Expenses and savings then get a Tax relief choice, such as lifestyle, sports, medical, SSPN or PRS, with a hint of how much of the year's limit is used. The Tax relief page adds each one up by year against its limit. Limits are for the year of assessment 2026 from the PwC Malaysian Tax Booklet 2026/2027; check hasil.gov.my before filing
+- Older versions of the app keep tax relief tags out of a backup
+
 ## 1.19.0
 - Spread: the By type card on Investments is now one bar split by type, with the share and amount of each. With holdings in other currencies it can also show the split by currency
 - Target mix: set how you would like your investments split, such as 80% shares and 20% safe. Each type then says how far it is from its aim, and the one furthest below says how much adding only there would take to reach it. Nothing is sold or bought for you

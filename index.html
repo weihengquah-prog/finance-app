@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="nunito.woff2" as="font" type="font/woff2" crossorigin>
 <title>My Money</title>
-<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category, income and savings deposits, see what is left to spend this month, set monthly budgets by category, keep balances for cash, cards and e-wallets, remember who owes who, see when loans are paid off and what paying extra saves, see how investments are spread against a target mix, record dividends, with one tap for things bought often, keep track of repeating bills and what is due this week, see the month's spending as one big number compared with the month before and as a pie chart by category, top categories, progress toward several savings goals with a forecast of when each is ready, money taken out of savings, how many months of spending the savings would cover, and investments with gain or loss: stocks and ETFs each with a price graph, fixed deposits with interest, a countdown to maturity and a calendar reminder, and bank savings, with a chart of what they were worth over time and a growth calculator. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
+<meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category, income and savings deposits, see what is left to spend this month, set monthly budgets by category, keep balances for cash, cards and e-wallets, remember who owes who, see when loans are paid off and what paying extra saves, see how investments are spread against a target mix, record dividends, read a review of each month against the usual one, add up Malaysian tax relief against each year's limits, export entries as CSV, with one tap for things bought often, keep track of repeating bills and what is due this week, see the month's spending as one big number compared with the month before and as a pie chart by category, top categories, progress toward several savings goals with a forecast of when each is ready, money taken out of savings, how many months of spending the savings would cover, and investments with gain or loss: stocks and ETFs each with a price graph, fixed deposits with interest, a countdown to maturity and a calendar reminder, and bank savings, with a chart of what they were worth over time and a growth calculator. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
 <style>
   /* Nunito (SIL Open Font License, see nunito-OFL.txt), stored with the app so it works offline */
   @font-face {
@@ -297,6 +297,8 @@
   .dot { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; }
   #mixFields .field input { max-width: 80px; }
   .mix-total { margin: 8px 16px 0; font-weight: 600; }
+  #reviewBody .hero { padding: 0 0 12px; }
+  #reviewBody ul { margin-top: 4px; }
   .loan .s { display: block; }
   .choice .btn:disabled { opacity: .45; cursor: default; }
 
@@ -363,6 +365,11 @@
       <div class="small" id="leftHow"></div>
       <div class="small" id="leftDay"></div>
     </div>
+    <div class="card" id="reviewCard" hidden>
+      <h2 id="reviewCardTitle"></h2>
+      <div class="small" id="reviewCardText"></div>
+      <div class="acts"><button type="button" class="text-btn" id="reviewOpen">See the review</button><button type="button" class="text-btn" id="reviewLater">Not now</button></div>
+    </div>
     <div class="card" id="backupDue" hidden>
       <div id="backupDueText"></div>
       <div class="acts"><button type="button" class="text-btn" id="backupNow">Back up now</button><button type="button" class="text-btn" id="backupLater">Not now</button></div>
@@ -402,6 +409,7 @@
       <button type="button" class="round" data-step="1" aria-label="Next month"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 17 5-5-5-5"/></svg></button>
     </div>
     <p class="small note" id="txCount" role="status" hidden></p>
+    <button type="button" class="card goal" id="reviewBtn" hidden><span class="top"><span class="name">Month in review</span></span><span class="small" id="reviewBtnText"></span></button>
     <div class="card" id="pieCard" hidden>
       <div class="toggle" id="pieKind">
         <button type="button" data-pie="expense">Spending</button>
@@ -499,6 +507,23 @@
     <p class="small note">Payoff dates and interest are estimates from what you typed, counted from the day you last updated each balance. Update the balance when you get a statement. This is not financial advice.</p>
   </section>
 
+  <section data-section="tax" hidden>
+    <div class="month" id="taxYear">
+      <button type="button" class="round" data-ystep="-1" aria-label="Previous year"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 17-5-5 5-5"/></svg></button>
+      <span class="label"></span>
+      <button type="button" class="round" data-ystep="1" aria-label="Next year"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 17 5-5-5-5"/></svg></button>
+    </div>
+    <div class="hero" id="taxHero"></div>
+    <div class="card" id="taxOff" hidden>
+      <h2>Malaysian tax relief</h2>
+      <div class="small">Tag expenses and savings that count for personal tax relief, such as books and phones, sports, medical bills, SSPN or PRS. This page then adds them up for each year against the limits, so filing is quicker.</div>
+      <button class="btn" type="button" id="taxTurnOn">Turn on tax relief</button>
+    </div>
+    <div class="card" id="taxUsedCard"><h2>Used this year</h2><ul id="taxUsed"></ul></div>
+    <div class="card" id="taxRestCard"><details><summary>Other reliefs you can tag</summary><ul id="taxRest"></ul></details></div>
+    <p class="small note" id="taxNote"></p>
+  </section>
+
   <section data-section="search" hidden>
     <div class="findbar">
       <div class="searchbar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="findAll" type="search" placeholder="Search everything" aria-label="Search everything" autocomplete="off"></div>
@@ -530,6 +555,13 @@
       </form>
       <div class="small hint" id="catMsg" role="status"></div>
     </div>
+    <div class="card" id="setTax">
+      <h2>Malaysian tax relief</h2>
+      <div class="field"><label for="taxOn">Tag entries for tax relief</label>
+        <select id="taxOn"><option value="off">Off</option><option value="on">On</option></select>
+      </div>
+      <div class="small hint">Adds a Tax relief choice to expenses and savings, and a page that adds them up against each year's limits.</div>
+    </div>
     <div class="card" id="setLive">
       <h2>Live prices</h2>
       <div class="small">Optional. Search and prices for US stocks and ETFs come from Finnhub, using your own free key from finnhub.io. The key stays on this device and is never part of a backup. What you type in the Investments search is sent to Finnhub; your amounts are not. Opening a stock or ETF shows a graph from TradingView, which works without a key. TradingView gets the ticker, this page's address and your IP address, never your amounts or key. Prices are in US dollars, converted to your currency with the European Central Bank's daily rates from frankfurter.dev.</div>
@@ -547,6 +579,7 @@
       <button class="btn outline" type="button" id="exportFile">Download backup file</button>
       <button class="btn outline" type="button" id="exportText">Copy backup as text</button>
       <button class="btn outline" type="button" id="openRestore">Restore from backup</button>
+      <button class="btn outline" type="button" id="exportCsv">Download entries as CSV</button>
       <div class="small hint" id="backupMsg" role="status"></div>
       <div id="damagedBox" hidden>
         <div class="small" style="margin-top:16px">Some saved data couldn't be read earlier. The original text is still kept here.</div>
@@ -569,6 +602,7 @@
   <button type="button" class="tab wide" data-view="bills"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M4 10h16"/></svg><span>Bills</span></button>
   <button type="button" class="tab wide" data-view="owed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14"/><path d="m15 5 3 3-3 3"/><path d="M20 16H6"/><path d="m9 13-3 3 3 3"/></svg><span>Who owes who</span></button>
   <button type="button" class="tab wide" data-view="loans"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6"/><path d="M5 10v8"/><path d="M10 10v8"/><path d="M14 10v8"/><path d="M19 10v8"/><path d="M3 20h18"/></svg><span>Loans</span></button>
+  <button type="button" class="tab wide" data-view="tax" id="taxTab" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21z"/><path d="M10 8h4"/><path d="M10 12h4"/></svg><span>Tax relief</span></button>
   <button type="button" class="tab wide" data-view="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9"/><path d="M19 7h1"/><circle cx="16" cy="7" r="2.5"/><path d="M4 17h1"/><path d="M11 17h9"/><circle cx="8" cy="17" r="2.5"/></svg><span>Settings</span></button>
 </nav>
 
@@ -592,6 +626,8 @@
     <div class="field"><label for="fDate">Date</label><input id="fDate" type="date" max="9999-12-31" required></div>
     <div class="field"><label for="fNote">Note</label><input id="fNote" type="text" maxlength="60" placeholder="Optional"></div>
     <div class="field" id="walletWrap"><label for="fWallet" id="walletLabel">Wallet</label><select id="fWallet"></select></div>
+    <div class="field" id="reliefWrap" hidden><label for="fRelief">Tax relief</label><select id="fRelief"></select></div>
+    <div class="small hint" id="reliefHint" role="status"></div>
     <div class="field" id="repeatWrap"><label for="fRepeat">Repeats</label><select id="fRepeat"></select></div>
     <button class="btn" type="submit">Save entry</button>
     <button class="btn quiet" type="button" id="delEntry" hidden>Delete entry</button>
@@ -709,6 +745,14 @@
   </form>
 </div>
 
+<div class="sheet-bg" id="reviewSheet" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="reviewTitle"></h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
+    <div id="reviewBody"></div>
+    <button class="btn outline" type="button" id="reviewGo">See the entries</button>
+  </div>
+</div>
+
 <div class="sheet-bg" id="mixSheet" role="dialog" aria-modal="true" aria-labelledby="mixTitle">
   <form class="sheet" id="mixForm">
     <div class="sheet-head"><h2 id="mixTitle">Target mix</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
@@ -817,13 +861,35 @@
 <div class="toast-at" role="status"><div class="toast" id="toast" hidden><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
 
 <script>
-  const APP_VERSION = "1.19.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.20.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
   const INCOME_CATS = ["Salary", "Side income", "Dividends", "Gift", "Refund", "Other"];
   const TYPES = ["expense", "income", "saving", "withdraw"];
   const isSaving = (t) => t.type === "saving" || t.type === "withdraw";
+  // Malaysian personal tax reliefs for things paid for, with the most each allows in a year, in ringgit.
+  // Limits for the year of assessment 2026, from the PwC Malaysian Tax Booklet 2026/2027. Check hasil.gov.my, they change with each budget.
+  const RELIEF_YEAR = 2026;
+  const RELIEFS = [
+    ["lifestyle", "Lifestyle: books, phone, computer, internet", 2500],
+    ["sports", "Sports equipment, gym and sports fees", 1000],
+    ["medical", "Medical for you, your spouse or child", 10000],
+    ["parents", "Medical for parents or grandparents", 8000],
+    ["education", "Your own education fees", 7000],
+    ["childcare", "Childcare and kindergarten fees", 3000],
+    ["sspn", "SSPN savings for a child", 8000],
+    ["prs", "Private retirement scheme (PRS)", 3000],
+    ["life", "Life insurance or takaful, extra EPF", 3000],
+    ["epf", "EPF contributions", 4000],
+    ["eduMed", "Education or medical insurance", 4000],
+    ["socso", "SOCSO and EIS", 350],
+    ["green", "EV charging, food waste machine, CCTV", 2500],
+    ["tourism", "Entry to attractions and cultural shows", 1000],
+    ["breastfeed", "Breastfeeding equipment", 1000],
+    ["disabled", "Equipment for a disabled family member", 6000],
+  ].map(([id, name, limit]) => ({ id, name, limit }));
+  const reliefOf = (id) => RELIEFS.find(x => x.id === id);
   const STORE_KEY = "myMoney.v1";
   const THEME_KEY = "myMoney.theme";
   const CURRENCIES = { USD: "$", SGD: "S$", MYR: "RM", EUR: "€", GBP: "£", JPY: "¥", CNY: "CN¥", INR: "₹", IDR: "Rp", AUD: "A$" };
@@ -962,7 +1028,7 @@
     const wallets = cleanWallets(d.wallets), purses = new Set(wallets.map(w => w.id));
     tx = tx.map(t => { if (t.walletId !== undefined && !purses.has(t.walletId)) { const { walletId, ...rest } = t; return rest; } return t; });
     return { tx, goals, holdings, bills: cleanBills(d.bills), categories: cleanCategories(d.categories), currency: cleanCurrency(d.currency), history: cleanHistory(d.history),
-      budgets: cleanBudgets(d.budgets), wallets, owes: cleanOwes(d.owes), loans: cleanLoans(d.loans), mix: cleanMix(d.mix) };
+      budgets: cleanBudgets(d.budgets), wallets, owes: cleanOwes(d.owes), loans: cleanLoans(d.loans), mix: cleanMix(d.mix), taxRelief: d.taxRelief === true };
   }
   // Entries that make sense, each with its own id. Anything else is left out, and counted by readData.
   function cleanTx(list) {
@@ -980,6 +1046,7 @@
           ...(isSaving(t) && Number.isSafeInteger(t.goalId) && { goalId: t.goalId }),
           ...(Number.isSafeInteger(t.walletId) && { walletId: t.walletId }),
           ...(t.type === "income" && Number.isSafeInteger(t.holdId) && { holdId: t.holdId }),
+          ...((t.type === "expense" || t.type === "saving") && reliefOf(t.relief) && { relief: t.relief }),
         };
       });
   }
@@ -1029,7 +1096,7 @@
       if (!r || r.lost) setAside(text);
       if (r) return r.data;
     }
-    return { tx: [], goals: [], holdings: [], bills: [], categories: [], currency: "USD", history: [], budgets: [], wallets: [], owes: [], loans: [], mix: [] };
+    return { tx: [], goals: [], holdings: [], bills: [], categories: [], currency: "USD", history: [], budgets: [], wallets: [], owes: [], loans: [], mix: [], taxRelief: false };
   }
   let data = load();
 
@@ -1137,6 +1204,9 @@
     walletUi();
     renderOwed();
     renderLoans();
+    renderTax();
+    reviewCardUi();
+    reviewBtnUi(inMonth);
     moreUi();
     renderBills();
     renderInvest();
@@ -1475,6 +1545,133 @@
   });
   $("newLoan").addEventListener("click", () => openLoan(null));
 
+  // ---- Tax relief (Malaysia) ----
+  let taxYear = Number(todayStr().slice(0, 4));
+  const reliefIn = (year, id, skip) => {
+    const list = data.tx.filter(t => t.relief && t.date.startsWith(year) && t.id !== skip && (!id || t.relief === id));
+    return Math.round((sum(list, "expense") + sum(list, "saving")) * 100) / 100;
+  };
+  const reliefTotal = (year) => reliefIn(String(year));
+  // Limits are in ringgit. With another currency they are converted at today's rate, when there is one.
+  const rmRate = () => rateFor("MYR", data.currency);
+  function renderTax() {
+    $("taxTab").hidden = !data.taxRelief;
+    $("taxOn").value = data.taxRelief ? "on" : "off";
+    const year = String(taxYear), rate = rmRate();
+    $("taxYear").querySelector(".label").textContent = year;
+    $("taxYear").querySelector('[data-ystep="1"]').disabled = taxYear >= Number(todayStr().slice(0, 4));
+    $("taxOff").hidden = data.taxRelief;
+    const used = RELIEFS.map(x => ({ ...x, used: reliefIn(year, x.id) })), total = reliefTotal(year);
+    $("taxHero").innerHTML = `<div class="num ${sizeOf(money(total))}">${money(total)}</div><div class="small">Tagged for tax relief in ${year}</div>`
+      + (total ? `<div class="tag">${used.filter(x => x.used).length} of ${RELIEFS.length} reliefs</div>` : "");
+    const on = used.filter(x => x.used > 0).sort((a, b) => b.used / b.limit - a.used / a.limit);
+    $("taxUsedCard").hidden = !on.length;
+    $("taxUsed").innerHTML = rate ? on.map(x => meterRow({ name: x.name, used: x.used, limit: Math.round(x.limit * rate * 100) / 100 })).join("")
+      : on.map(x => row({ title: x.name, sub: `Limit RM${x.limit.toLocaleString()}`, val: money(x.used) })).join("");
+    $("taxRestCard").hidden = !data.taxRelief;
+    $("taxRest").innerHTML = used.filter(x => !x.used).map(x => row({ title: x.name, val: "RM" + x.limit.toLocaleString() })).join("");
+    $("taxNote").textContent = `Limits are for the year of assessment ${RELIEF_YEAR}${taxYear !== RELIEF_YEAR ? `, and may differ for ${year}` : ""}. Some reliefs have smaller limits inside them, such as RM1,000 for medical checkups, and the rules change with each budget. Check hasil.gov.my before you file, and keep your receipts.`
+      + (data.currency === "MYR" ? "" : rate ? " Limits are converted from ringgit at today's rate." : " Limits are in ringgit.");
+  }
+  document.querySelectorAll("[data-ystep]").forEach(b => b.addEventListener("click", () => { taxYear += Number(b.dataset.ystep); renderTax(); }));
+  function setTaxRelief(on) {
+    change(() => { data.taxRelief = on; }, on ? "Tax relief is on. Pick it when you add an expense or saving" : "Tax relief is off. Tags on entries are kept");
+  }
+  $("taxTurnOn").addEventListener("click", () => setTaxRelief(true));
+  $("taxOn").addEventListener("change", () => setTaxRelief($("taxOn").value === "on"));
+  function reliefHintUi() {
+    const id = $("fRelief").value, x = reliefOf(id);
+    if ($("reliefWrap").hidden || !x) { $("reliefHint").textContent = ""; return; }
+    const year = ($("fDate").value || todayStr()).slice(0, 4), before = reliefIn(year, id, editingTx), amount = parseFloat($("fAmount").value) || 0, rate = rmRate();
+    const limit = rate ? x.limit * rate : 0, after = before + amount;
+    $("reliefHint").textContent = !limit ? `Limit RM${x.limit.toLocaleString()} a year` : after > limit + .004
+      ? `This passes the ${year} limit of ${money(limit)} by ${money(after - limit)}. Only the limit counts.`
+      : `${money(after)} of ${money(limit)} used in ${year} with this`;
+    $("reliefHint").classList.toggle("loss", !!limit && after > limit + .004);
+  }
+  $("fRelief").addEventListener("change", reliefHintUi);
+  ["fAmount", "fDate"].forEach(id => $(id).addEventListener("input", reliefHintUi));
+
+  // ---- Month in review ----
+  const REVIEW_KEY = "myMoney.reviewSeen";
+  const inMonthOf = (m) => data.tx.filter(t => t.date.startsWith(m));
+  // Last month, in the first week of a new one, while it hasn't been seen
+  function reviewMonth() {
+    const now = todayStr(), last = addMonths(now.slice(0, 8) + "01", -1).slice(0, 7);
+    return Number(now.slice(8)) <= 7 && inMonthOf(last).length >= 3 ? last : "";
+  }
+  function reviewCardUi() {
+    const m = reviewMonth();
+    let seen = "";
+    try { seen = localStorage.getItem(REVIEW_KEY) || ""; } catch (e) {}
+    $("reviewCard").hidden = !m || seen === m;
+    if ($("reviewCard").hidden) return;
+    const list = inMonthOf(m), name = new Date(m + "-01T00:00").toLocaleDateString(undefined, { month: "long" });
+    $("reviewCardTitle").textContent = `${name} in review`;
+    $("reviewCardText").textContent = `You spent ${money(sum(list, "expense"))}${net(list) > 0 ? ` and saved ${money(net(list))}` : ""}. See how it compares and where it went.`;
+  }
+  const seenReview = () => { try { localStorage.setItem(REVIEW_KEY, reviewMonth()); } catch (e) {} reviewCardUi(); };
+  $("reviewOpen").addEventListener("click", () => { const m = reviewMonth(); seenReview(); openReview(m); });
+  $("reviewLater").addEventListener("click", seenReview);
+  function reviewBtnUi(inMonth) {
+    const now = monthKey() === todayStr().slice(0, 7), searching = !!$("search").value.trim();
+    $("reviewBtn").hidden = searching || !inMonth.some(t => t.type === "expense") || monthKey() > todayStr().slice(0, 7);
+    $("reviewBtnText").textContent = now ? "How this month is going so far, against your usual month" : "How the month went, against your usual month";
+  }
+  $("reviewBtn").addEventListener("click", () => openReview(monthKey()));
+  let reviewing = "";
+  // Spending against the average of the three months before it that have entries
+  function openReview(m) {
+    if (!m) return;
+    reviewing = m;
+    const list = inMonthOf(m), spent = sum(list, "expense"), income = sum(list, "income"), saved = net(list);
+    const now = m === todayStr().slice(0, 7), name = monthText(m + "-01");
+    const before = [1, 2, 3].map(n => addMonths(m + "-01", -n).slice(0, 7)).filter(x => inMonthOf(x).some(t => t.type === "expense"));
+    const avg = (f) => before.length ? before.reduce((a, x) => a + f(x), 0) / before.length : 0;
+    const usual = avg(x => sum(inMonthOf(x), "expense"));
+    const rows = [];
+    let tag = "";
+    if (before.length && !now) {
+      const d = spent - usual, p = usual ? Math.round(Math.abs(d) / usual * 100) : 0;
+      tag = Math.abs(d) < 1 || p < 3 ? "About the same as usual" : `${money(Math.abs(d))} ${d > 0 ? "more" : "less"} than usual (${p}%)`;
+    }
+    if (income) rows.push({ title: "Money in", val: money(income) });
+    if (saved) rows.push({ title: saved > 0 ? "Saved" : "Taken out of savings", val: money(Math.abs(saved)) });
+    if (income) { const left = Math.round((income - spent - saved) * 100) / 100; rows.push({ title: left < 0 ? "Spent more than came in" : "Left over", val: money(Math.abs(left)), cls: left < 0 ? "loss" : "" }); }
+    // Category that moved most against its own usual
+    const cats = [...new Set(list.filter(t => t.type === "expense").map(t => t.category))];
+    const top = cats.map(c => ({ c, v: spentOn(c, m) })).sort((a, b) => b.v - a.v)[0];
+    if (top) rows.push({ title: "Biggest category", sub: top.c, val: money(top.v), valSub: spent ? Math.round(top.v / spent * 100) + "% of spending" : "" });
+    if (before.length && !now) {
+      const all = [...new Set([...cats, ...before.flatMap(x => inMonthOf(x).filter(t => t.type === "expense").map(t => t.category))])];
+      const moves = all.map(c => ({ c, d: spentOn(c, m) - avg(x => spentOn(c, x)) })).filter(x => Math.abs(x.d) >= 1).sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+      const up = moves.find(x => x.d > 0), down = moves.find(x => x.d < 0);
+      if (up) rows.push({ title: "Went up most", sub: up.c, val: "+" + money(up.d), cls: "loss" });
+      if (down) rows.push({ title: "Went down most", sub: down.c, val: "−" + money(-down.d) });
+    }
+    const buds = data.budgets.filter(b => b.amount > 0);
+    if (buds.length) {
+      const over = buds.filter(b => spentOn(b.category, m) > b.amount + .004);
+      rows.push({ title: now ? "Budgets so far" : "Budgets kept", sub: over.length ? "Over: " + over.map(b => b.category).join(", ") : "None went over", val: `${buds.length - over.length} of ${buds.length}` });
+    }
+    // Investments: the last day noted before the month against the last day noted in it
+    const pts = data.holdings.length ? worthPoints() : [], start = pts.filter(x => x.date < m + "-01").pop() || pts.find(x => x.date.startsWith(m)), end = pts.filter(x => x.date.startsWith(m)).pop();
+    if (start && end && start !== end) { const d = end.worth - start.worth; rows.push({ title: "Investments worth", sub: `${money(start.worth)} to ${money(end.worth)}`, val: (d < 0 ? "−" : "+") + money(Math.abs(d)), cls: d < 0 ? "loss" : "" }); }
+    rows.push({ title: "Entries", val: String(list.length) });
+    $("reviewTitle").textContent = now ? `${name} so far` : `${name} in review`;
+    $("reviewBody").innerHTML = `<div class="hero"><div class="num ${sizeOf(money(spent))}">${money(spent)}</div><div class="small">Spent${now ? " so far" : ""}</div>${tag ? `<div class="tag">${esc(tag)}</div>` : ""}</div>`
+      + `<ul>${rows.map(row).join("")}</ul>`
+      + (before.length ? `<div class="small hint">Usual is the average of ${before.length === 1 ? "the month" : `the ${before.length} months`} before with entries: ${money(usual)}.</div>` : "");
+    openBg("reviewSheet");
+  }
+  $("reviewGo").addEventListener("click", () => {
+    closeBg("reviewSheet", true);
+    viewYear = Number(reviewing.slice(0, 4)); viewMonth = Number(reviewing.slice(5, 7)) - 1;
+    $("search").value = "";
+    show("activity");
+    render();
+  });
+
   // ---- More: everything that isn't set up yet, or doesn't need its own card ----
   function moreUi() {
     const rows = [];
@@ -1483,11 +1680,13 @@
     const open = data.owes.filter(o => !o.settled), mine = owedSum("in"), theirs = owedSum("out");
     rows.push({ title: "Who owes who", sub: open.length ? [mine ? `${money(mine)} owed to you` : "", theirs ? `You owe ${money(theirs)}` : ""].filter(Boolean).join(", ") : "Remember money lent to friends or borrowed", attr: 'data-goto="owed"' });
     const left = data.loans.reduce((a, l) => a + loanNow(l).balance, 0);
+    if (data.taxRelief || data.currency === "MYR") rows.push({ title: "Tax relief", sub: data.taxRelief ? `${money(reliefTotal(todayStr().slice(0, 4)))} tagged in ${todayStr().slice(0, 4)}` : "Add up receipts against Malaysian tax relief limits", attr: 'data-goto="tax"' });
     rows.push({ title: "Loans", sub: data.loans.length ? `${data.loans.length} ${data.loans.length === 1 ? "loan" : "loans"}, about ${money(left)} left to pay` : "See when a loan is paid off, and what paying extra saves", attr: 'data-goto="loans"' });
     $("moreCard").hidden = !rows.length;
     $("moreList").innerHTML = rows.map(row).join("");
   }
   function runMore(what) {
+    if (what === "review") openReview(reviewMonth() || monthKey());
     if (what === "budgets") openBudgets();
     if (what === "wallet") openWallet(null);
   }
@@ -1551,7 +1750,7 @@
     return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => all.includes(w));
   };
   const nums = (n, cur) => [money(n, cur), n.toFixed(2)];
-  const findTx = (q) => newest(data.tx.filter(t => matches(q, [titleOf(t), t.type === "withdraw" ? "taken out withdrawal saving" : t.type === "income" ? "income money in" : t.type, t.note, walletName(t), t.date, dateText(t, true),
+  const findTx = (q) => newest(data.tx.filter(t => matches(q, [titleOf(t), t.type === "withdraw" ? "taken out withdrawal saving" : t.type === "income" ? "income money in" : t.type, t.note, walletName(t), t.relief ? "tax relief " + reliefOf(t.relief).name : "", t.date, dateText(t, true),
     new Date(t.date + "T00:00").toLocaleDateString(undefined, { month: "long" }), ...nums(t.amount)])));
   const findHold = (q) => data.holdings.filter(h => matches(q, [h.name, h.type, h.ticker, curOf(h), ...nums(h.value, curOf(h)), ...(hasRate(h) ? nums(inMain(h, h.value)) : []), ...(h.type === FD ? ["bank", h.rate + "%", h.end, dateText({ date: h.end }, true)] : h.type === "Cash" ? ["bank savings"] : [])]));
   const PAGES = [
@@ -1568,6 +1767,9 @@
     { title: "Who owes who", sub: "Money lent and borrowed", words: "owe owed lend lent borrow debt friend iou", goto: "owed" },
     { title: "Loans", sub: "Payoff date and paying extra", words: "loan debt ptptn car home mortgage payoff interest", goto: "loans" },
     { title: "Target mix", sub: "Investments", words: "allocation spread rebalance portfolio split", goto: "invest", at: "allocCard" },
+    { title: "Tax relief", sub: "Malaysian personal reliefs by year", words: "tax relief lhdn hasil income tax lifestyle sports medical sspn prs epf insurance receipts", goto: "tax" },
+    { title: "Month in review", sub: "How a month went against your usual", words: "review summary report recap last month", more: "review" },
+    { title: "Export to CSV", sub: "Settings", words: "csv excel spreadsheet sheets export download", goto: "settings", at: "setBackup" },
     { title: "Budgets", sub: "Monthly limits by category", words: "budget limit spending plan", more: "budgets" },
     { title: "Wallets", sub: "Cash, cards and e-wallets", words: "wallet cash card ewallet e-wallet touch n go grabpay balance", more: "wallet" },
   ];
@@ -2129,7 +2331,7 @@
   }
 
   // ---- Screens and tabs ----
-  const TITLES = { home: "My Money", activity: "Activity", goals: "Goals", invest: "Investments", bills: "Bills", owed: "Who owes who", loans: "Loans", search: "Search", settings: "Settings" };
+  const TITLES = { tax: "Tax relief", home: "My Money", activity: "Activity", goals: "Goals", invest: "Investments", bills: "Bills", owed: "Who owes who", loans: "Loans", search: "Search", settings: "Settings" };
   let view = "home";
   let beforeSearch = "home";
   function show(next) {
@@ -2395,6 +2597,8 @@
     $("goalChips").innerHTML = goalChips(pickedIn("goalChips"));
     outUi();
     holdChipsUi();
+    $("reliefWrap").hidden = !data.taxRelief || (type !== "expense" && type !== "saving");
+    reliefHintUi();
     $("repeatWrap").hidden = type !== "expense" || editingTx !== null;
     quickUi();
   }
@@ -2485,10 +2689,13 @@
     $("fAmount").value = t ? t.amount.toFixed(2) : "";
     $("fWallet").innerHTML = `<option value="">None</option>` + data.wallets.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join("");
     $("fWallet").value = t ? (data.wallets.some(w => w.id === t.walletId) ? String(t.walletId) : "") : lastWallet();
+    $("fRelief").innerHTML = `<option value="">None</option>` + RELIEFS.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("");
+    $("fRelief").value = t && t.relief ? t.relief : "";
     setType(t ? t.type : view === "goals" ? "saving" : "expense");
     if (t && t.holdId) holdChipsUi(t.holdId);
     $("fNote").value = t ? t.note : "";
     $("fDate").value = t ? t.date : todayStr();
+    reliefHintUi();
     $("delEntry").hidden = !t;
     fitAmount($("fAmount"));
     openBg("addSheet");
@@ -2519,6 +2726,8 @@
     if (data.wallets.some(w => w.id === walletId)) entry.walletId = walletId;
     const holdId = Number(pickedIn("holdChips"));
     if (!$("holdWrap").hidden && data.holdings.some(h => h.id === holdId)) entry.holdId = holdId;
+    if (!$("reliefWrap").hidden && reliefOf($("fRelief").value)) entry.relief = $("fRelief").value;
+    else if (editingTx !== null && !data.taxRelief) { const old = data.tx.find(t => t.id === editingTx); if (old && old.relief && (formType === "expense" || formType === "saving")) entry.relief = old.relief; }
     if (formType === "withdraw" && (!$("goalChips").children.length || !outUi())) return $("outHint").scrollIntoView({ block: "center" });
     const goalId = isSaving({ type: formType }) ? Number(pickedIn("goalChips")) : 0;
     const every = editingTx === null && formType === "expense" ? $("fRepeat").value : "";
@@ -3453,8 +3662,8 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
   const inViewer = !!(window.claude && window.claude.use);
   let viewerDownloads = null;
   if (inViewer) {
-    $("exportFile").hidden = true;
-    window.claude.use("downloads").then(d => { viewerDownloads = d; $("exportFile").hidden = !d; }, () => {});
+    $("exportFile").hidden = $("exportCsv").hidden = true;
+    window.claude.use("downloads").then(d => { viewerDownloads = d; $("exportFile").hidden = $("exportCsv").hidden = !d; }, () => {});
   }
 
   const backupJson = () => JSON.stringify({ app: "myMoney", version: 2, exportedAt: new Date().toISOString(), data }, null, 2);
@@ -3487,6 +3696,23 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
     if (view !== "settings") toast(ok ? "Backup file created" : "The file wasn't saved. Try Settings, Backup");
   }
   $("exportFile").addEventListener("click", backUp);
+
+  // Every entry as a table for Excel or Google Sheets. Text starting with = + - @ gets a ' so it can't run as a formula.
+  const KIND = { expense: "Expense", income: "Income", saving: "Saving", withdraw: "Take out" };
+  function entriesCsv() {
+    const cell = (v) => { let x = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
+    const head = ["Date", "Type", "Category", "Goal", "Wallet", "From holding", "Tax relief", "Note", "Amount", "Currency"];
+    const lines = [...data.tx].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id).map(t => [
+      t.date, KIND[t.type], t.category || "", isSaving(t) ? goalName(t) || "" : "", walletName(t), t.holdId ? (data.holdings.find(h => h.id === t.holdId) || {}).name || "" : "",
+      t.relief ? reliefOf(t.relief).name : "", t.note, t.amount.toFixed(2), data.currency].map((v, i) => i === 8 ? v : cell(v)).join(","));
+    return "\uFEFF" + [head.map(cell).join(","), ...lines].join("\r\n") + "\r\n";
+  }
+  $("exportCsv").addEventListener("click", async () => {
+    if (!data.tx.length) return say("There are no entries to export yet.");
+    const filename = `my-money-entries-${todayStr()}.csv`;
+    const ok = await saveFile(filename, entriesCsv(), "text/csv");
+    say(ok ? `${entries(data.tx.length)} saved to ${filename}. Open it in Excel or Google Sheets. It is not a backup: restore needs the backup file.` : "The file wasn't saved.");
+  });
 
   // When the last backup was made, on this device only
   const BACKUP_KEY = "myMoney.lastBackup";
@@ -3613,6 +3839,14 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
   if (needsStamp()) save();
   refreshPrices();
   refreshRates();
+  // Opened from a shortcut on the app icon, such as ./?add=expense
+  try {
+    const add = new URLSearchParams(location.search).get("add");
+    if (add) {
+      history.replaceState(null, "", location.pathname + location.hash);
+      if (["expense", "income", "saving"].includes(add)) { openSheet(); setType(add); }
+    }
+  } catch (e) {}
 
   // Back in the app: take in what another tab saved, and a new day or month if one has started
   let today = todayStr();
