@@ -2,6 +2,17 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.20.1
+- Left to spend and Month in review no longer say you spent more than came in when it was saving that took more than was left
+- The budget hint says a category is already over its budget, instead of blaming an entry with no amount yet. The tax relief hint does the same
+- Month in review only explains "usual" where it compares with it
+- The phone's back button closes an open sheet, then goes back a page, and only leaves the app from Home. Something typed but not saved can still be picked up with Keep editing
+- Bills, Who owes who, Loans, Tax relief and Settings have a back arrow on a phone, and the tab they were opened from stays marked. Going back returns to the same place on the page
+- A shorter Add entry form: wallet, tax relief and repeats are under More options, which shows what is chosen
+- Amounts show commas while you type, such as 300,000.00, and sit in the middle
+- Tax relief names are shown in full, the Target mix numbers line up, and Settled is now Mark settled
+- Large totals and Who owes who fit small phones
+
 ## 1.20.0
 - Month in review: in the first week of a month, Home offers a look back at the month before. It shows what you spent against your usual month (the average of up to three months before), money in, saved, what was left over, the biggest category, what went up and down most, budgets kept and how investments moved. Activity has the same review for any month, and for the current one so far
 - Shortcuts on the app icon: press and hold the installed app's icon for Add expense, Add income and Add saving. Android shows them; iPhone does not support them

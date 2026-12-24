@@ -116,9 +116,9 @@
 
   /* The one big number on a screen */
   .hero { text-align: center; padding: 16px 0 32px; }
-  .hero .num { font-size: 56px; line-height: 64px; font-weight: 300; letter-spacing: -.02em; overflow-wrap: anywhere; }
-  .hero .num.long { font-size: 40px; }
-  .hero .num.xlong { font-size: 28px; line-height: 40px; letter-spacing: 0; }
+  .hero .num { font-size: min(56px, 15vw); line-height: 64px; font-weight: 300; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .hero .num.long { font-size: min(40px, 10.6vw); }
+  .hero .num.xlong { font-size: min(28px, 7.4vw); line-height: 40px; letter-spacing: 0; }
   .tag { display: inline-block; margin-top: 8px; padding: 4px 16px; border-radius: 14px; background: var(--surface); font-size: 13px; line-height: 20px; }
   .tag.up { background: var(--chip); color: var(--on-chip); font-weight: 600; }
   .tag.down { background: var(--chip-loss); color: var(--on-chip-loss); font-weight: 600; }
@@ -144,6 +144,11 @@
   .bill > .item { flex: 1; min-width: 0; }
   .pay { min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--chip); color: var(--on-chip); font-size: 14px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
   .pay:active { opacity: .8; }
+  .owe .sum { display: block; }
+  @media (max-width: 359px) {
+    .owe { flex-wrap: wrap; justify-content: flex-end; gap: 0; padding-bottom: 8px; }
+    .owe > .item { flex-basis: 100%; }
+  }
   .bill .s.loss { color: var(--loss); }
   .more { display: block; width: 100%; min-height: 44px; margin-bottom: -8px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--save); }
 
@@ -202,9 +207,10 @@
   .toggle button { min-height: 40px; border-radius: 20px; text-align: center; font-size: 14px; color: var(--muted); }
   .toggle button.on { background: var(--bg); color: var(--text); font-weight: 600; }
   .amount { text-align: center; padding: 20px 0 16px; }
-  .amount .in { display: flex; justify-content: center; align-items: baseline; font-size: 52px; line-height: 64px; font-weight: 300; }
-  .amount .in.long { font-size: 34px; }
-  .amount input { border: 0; padding: 0; background: none; outline: none; width: 4ch; max-width: 80%; font-weight: 300; appearance: textfield; -moz-appearance: textfield; caret-color: var(--fill); }
+  .amount .in { display: flex; justify-content: center; align-items: baseline; font-size: min(52px, 14vw); line-height: 64px; font-weight: 300; }
+  .amount .in.long { font-size: min(34px, 9vw); }
+  .amount .in.xlong { font-size: min(28px, 7.4vw); }
+  .amount input { border: 0; padding: 0; background: none; outline: none; width: 4ch; max-width: 85%; font-weight: 300; appearance: textfield; -moz-appearance: textfield; caret-color: var(--fill); }
   .amount input::-webkit-inner-spin-button, .amount input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   .amount label { display: block; font-size: 13px; color: var(--muted); }
   fieldset { border: 0; margin: 0 0 16px; padding: 0; min-width: 0; }
@@ -275,7 +281,19 @@
   .forecast output { font-weight: 600; }
   .forecast input { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--fill); cursor: pointer; }
   .cushion { font-size: 22px; line-height: 28px; font-weight: 400; margin: 4px 0; }
-  #addForm .amount { padding: 12px 0; }
+  #addForm .amount { padding: 4px 0 8px; }
+  /* One row that slides sideways, so the form stays short */
+  #quick { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin: 8px -20px 0; padding: 4px 20px; }
+  #quick::-webkit-scrollbar { display: none; }
+  #quick button { flex-shrink: 0; max-width: none; }
+  #quick button:first-child { margin-left: auto; }
+  #quick button:last-child { margin-right: auto; }
+  .extra > summary { margin: 8px 0 0; font-weight: 400; color: var(--text); }
+  .extra > summary .small { font-size: 14px; }
+  .extra > summary .now { flex: 1; min-width: 0; text-align: right; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .extra > summary .ic { margin-left: -4px; transition: transform .15s var(--ease); }
+  .extra[open] > summary .ic { transform: rotate(180deg); }
+  .extra.one > summary { display: none; }
   .pair { display: flex; gap: 8px; }
   /* A bar of how much is used: amber near the limit, red past it, always with words beside it */
   .meter { display: block; height: 6px; border-radius: 3px; background: var(--track); margin: 8px 0 4px; overflow: hidden; }
@@ -295,10 +313,14 @@
   .stack { display: flex; gap: 2px; height: 16px; margin: 12px 0 8px; border-radius: 8px; overflow: hidden; }
   .stack > span { display: block; height: 100%; min-width: 2px; }
   .dot { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; }
-  #mixFields .field input { max-width: 80px; }
+  #mixFields .field input { flex: 0 0 80px; margin-left: auto; }
+  #taxRest .t { overflow: visible; white-space: normal; }
+  #taxUsed .top { flex-wrap: wrap; gap: 0 12px; }
   .mix-total { margin: 8px 16px 0; font-weight: 600; }
   #reviewBody .hero { padding: 0 0 12px; }
   #reviewBody ul { margin-top: 4px; }
+  .usual { margin-top: 12px; }
+  #reviewGo { margin-top: 16px; }
   .loan .s { display: block; }
   .choice .btn:disabled { opacity: .45; cursor: default; }
 
@@ -314,7 +336,11 @@
   .tab { flex: 1; max-width: 104px; height: var(--tabs); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--muted); border-radius: 16px; }
   .tab[aria-current="page"] { color: var(--text); font-weight: 600; }
   .tab[aria-current="page"] .ic { fill: currentColor; fill-opacity: .2; }
-  .tab[aria-current="page"] .ic.open { fill: none; }
+  @media (max-width: 859px) {
+    .tab.from { color: var(--text); font-weight: 600; }
+    .tab.from .ic { fill: currentColor; fill-opacity: .2; }
+  }
+  .tab[aria-current="page"] .ic.open, .tab.from .ic.open { fill: none; }
   .tab.plus .dot { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 24px; background: var(--accent); color: var(--on-accent); }
   .tab.wide, .tab-text, .brand { display: none; }
   @media (min-width: 860px) {
@@ -327,7 +353,7 @@
     .tab.plus, .tab.plus:hover { background: var(--accent); color: var(--on-accent); font-weight: 600; }
     .tab.plus .dot { width: auto; height: auto; background: none; }
     .tab-text { display: inline; }
-    #openSettings { display: none; }
+    #openSettings, #goBack { display: none; }
     .toast-at { left: 248px; bottom: 24px; }
     .sheet-bg { align-items: center; }
     .sheet { border-radius: 28px; max-width: 460px; }
@@ -339,6 +365,7 @@
 <body>
 
 <header>
+  <button type="button" class="round" id="goBack" aria-label="Back" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
   <h1 id="viewTitle">My Money</h1>
   <button type="button" class="pill-search" id="openSearch" aria-label="Search everything"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Search everything</span></button>
   <button type="button" class="round" id="openSettings" data-view="settings" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9"/><path d="M19 7h1"/><circle cx="16" cy="7" r="2.5"/><path d="M4 17h1"/><path d="M11 17h9"/><circle cx="8" cy="17" r="2.5"/></svg></button>
@@ -625,10 +652,13 @@
     <fieldset id="goalWrap"><legend id="goalLegend">Goal</legend><div class="chips" id="goalChips"></div><div class="small hint" id="outHint" role="status"></div></fieldset>
     <div class="field"><label for="fDate">Date</label><input id="fDate" type="date" max="9999-12-31" required></div>
     <div class="field"><label for="fNote">Note</label><input id="fNote" type="text" maxlength="60" placeholder="Optional"></div>
-    <div class="field" id="walletWrap"><label for="fWallet" id="walletLabel">Wallet</label><select id="fWallet"></select></div>
-    <div class="field" id="reliefWrap" hidden><label for="fRelief">Tax relief</label><select id="fRelief"></select></div>
-    <div class="small hint" id="reliefHint" role="status"></div>
-    <div class="field" id="repeatWrap"><label for="fRepeat">Repeats</label><select id="fRepeat"></select></div>
+    <details class="extra" id="extra">
+      <summary class="field"><span class="small">More options</span><span class="now" id="extraNow"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="field" id="walletWrap"><label for="fWallet" id="walletLabel">Wallet</label><select id="fWallet"></select></div>
+      <div class="field" id="reliefWrap" hidden><label for="fRelief">Tax relief</label><select id="fRelief"></select></div>
+      <div class="small hint" id="reliefHint" role="status"></div>
+      <div class="field" id="repeatWrap"><label for="fRepeat">Repeats</label><select id="fRepeat"></select></div>
+    </details>
     <button class="btn" type="submit">Save entry</button>
     <button class="btn quiet" type="button" id="delEntry" hidden>Delete entry</button>
   </form>
@@ -861,7 +891,7 @@
 <div class="toast-at" role="status"><div class="toast" id="toast" hidden><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
 
 <script>
-  const APP_VERSION = "1.20.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.20.1"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
@@ -1242,20 +1272,23 @@
   }
 
   // ---- Money in, and what is left of it this month ----
+  // Money short this month: "over" is spending past what came in. Without that, it was saving that took more than was left.
+  const shortBy = (income, spent, saved) => Math.max(0, cents(spent - income - Math.max(0, -saved)));
   function leftUi(inMonth) {
     const income = sum(inMonth, "income");
     $("leftCard").hidden = !(income > 0);
     if (!(income > 0)) return;
     const spent = sum(inMonth, "expense"), saved = net(inMonth), left = Math.round((income - spent - saved) * 100) / 100;
-    $("leftNum").textContent = left >= 0 ? `${money(left)} left` : `${money(-left)} more than came in`;
-    $("leftNum").classList.toggle("loss", left < 0);
+    const over = shortBy(income, spent, saved);
+    $("leftNum").textContent = over ? `${money(over)} over` : `${money(Math.max(0, left))} left`;
+    $("leftNum").classList.toggle("loss", over > 0);
     const used = (spent + Math.max(0, saved)) / income;
     $("leftBar").style.width = Math.min(100, used * 100) + "%";
-    $("leftBar").className = used > 1 ? "over" : used > .9 ? "warn" : "";
+    $("leftBar").className = over ? "over" : left >= 0 && used > .9 ? "warn" : "";
     $("leftHow").textContent = `${money(income)} came in, ${money(spent)} spent, ${saved < 0 ? money(-saved) + " taken out of savings" : money(saved) + " saved"}`;
     const now = todayStr(), cur = monthKey() === now.slice(0, 7);
     const days = new Date(viewYear, viewMonth + 1, 0).getDate() - Number(now.slice(8)) + 1;
-    $("leftDay").textContent = cur && left > 0 ? `About ${money(left / days)} a day for the ${days} ${days === 1 ? "day" : "days"} left this month` : "";
+    $("leftDay").textContent = over ? "You spent more than came in" : left < 0 ? `You saved ${money(-left)} more than was left after spending` : cur && left > 0 ? `About ${money(left / days)} a day for the ${days} ${days === 1 ? "day" : "days"} left this month` : "";
   }
 
   // ---- Budgets: the most to spend on a category in a month ----
@@ -1279,14 +1312,14 @@
   }
   function openBudgets() {
     const names = [...catNames(), ...data.budgets.map(b => b.category).filter(n => !catNames().includes(n))];
-    $("budgetFields").innerHTML = names.map((n, i) => `<div class="field"><label for="bud${i}">${esc(n)}</label><input id="bud${i}" class="cents" type="text" inputmode="numeric" autocomplete="off" placeholder="No budget" data-cat="${esc(n)}" value="${budgetOf(n) ? budgetOf(n).toFixed(2) : ""}"></div>`).join("");
+    $("budgetFields").innerHTML = names.map((n, i) => `<div class="field"><label for="bud${i}">${esc(n)}</label><input id="bud${i}" class="cents" type="text" inputmode="numeric" autocomplete="off" placeholder="No budget" data-cat="${esc(n)}" value="${budgetOf(n) ? grouped(budgetOf(n)) : ""}"></div>`).join("");
     openBg("budgetSheet");
     $("budgetForm").scrollTop = 0;
   }
   $("budgetForm").addEventListener("input", () => { typed = true; });
   $("budgetForm").addEventListener("submit", e => {
     e.preventDefault();
-    const next = [...$("budgetFields").querySelectorAll("input")].map(i => ({ category: i.dataset.cat, amount: Math.round(parseFloat(i.value) * 100) / 100 })).filter(b => b.amount > 0);
+    const next = [...$("budgetFields").querySelectorAll("input")].map(i => ({ category: i.dataset.cat, amount: Math.round(amountIn(i) * 100) / 100 })).filter(b => b.amount > 0);
     closeBg("budgetSheet", true);
     change(() => { data.budgets = cleanBudgets(next); }, next.length ? `Saved ${next.length} ${next.length === 1 ? "budget" : "budgets"}` : "Budgets removed");
   });
@@ -1296,8 +1329,11 @@
     $("budgetHint").classList.remove("loss");
     if (!limit) return $("budgetHint").textContent = "";
     const date = $("fDate").value || todayStr(), month = date.slice(0, 7), name = monthText(month + "-01").split(" ")[0];
-    const left = Math.round((limit - spentOn(cat, month, editingTx) - (parseFloat($("fAmount").value) || 0)) * 100) / 100;
-    $("budgetHint").textContent = left >= 0 ? `${money(left)} left of your ${cat} budget for ${name} after this` : `This takes ${cat} ${money(-left)} over its budget for ${name}`;
+    const amount = amountIn("fAmount") || 0, before = cents(limit - spentOn(cat, month, editingTx)), left = cents(before - amount);
+    $("budgetHint").textContent = left >= 0 ? `${money(left)} left of your ${cat} budget${amount ? " after this" : ` for ${name}`}`
+      : !amount ? `${cat} is already ${money(-left)} over its budget`
+      : before < 0 ? `${cat} is already over budget. This makes it ${money(-left)} over`
+      : `This takes ${cat} ${money(-left)} over its budget`;
     $("budgetHint").classList.toggle("loss", left < 0);
   }
 
@@ -1318,7 +1354,7 @@
     const w = data.wallets.find(x => x.id === id);
     $("walletTitle").textContent = w ? "Edit wallet" : "Add wallet";
     $("wName").value = w ? w.name : "";
-    $("wAmount").value = w ? Math.max(0, walletBal(w)).toFixed(2) : "";
+    $("wAmount").value = w ? grouped(Math.max(0, walletBal(w))) : "";
     $("wHint").textContent = w ? "If this doesn't match what is really in it, type the right balance. Your entries stay as they are." : "Type what is in it now. Entries you add with this wallet then move its balance.";
     $("delWallet").hidden = !w;
     disarm($("delWallet"), "Delete wallet");
@@ -1329,7 +1365,7 @@
   $("walletForm").addEventListener("input", () => { typed = true; });
   $("walletForm").addEventListener("submit", e => {
     e.preventDefault();
-    const name = $("wName").value.trim().slice(0, 20), now = Math.round((parseFloat($("wAmount").value) || 0) * 100) / 100;
+    const name = $("wName").value.trim().slice(0, 20), now = Math.round((amountIn("wAmount") || 0) * 100) / 100;
     if (!name) return;
     closeBg("walletSheet", true);
     change(() => {
@@ -1351,10 +1387,10 @@
 
   // ---- Who owes who ----
   const owedSum = (dir) => cents(data.owes.reduce((a, o) => a + (!o.settled && o.dir === dir ? o.amount : 0), 0));
-  const oweAgo = (o) => [o.note, daysAgo(o.date) === "today" ? "today" : dateText(o, !sameYear(o.date))].filter(Boolean).join(" · ");
+  const oweAgo = (o) => [o.note, daysAgo(o.date) === "today" ? "today" : dateText(o, !sameYear(o.date)).replace(/ /g, "\u00a0")].filter(Boolean).join(" · ");
   const oweRow = (o) => `
-    <li class="bill"><button type="button" class="item" data-owe="${o.id}"><span class="info"><span class="t">${esc(o.name)}</span><span class="s">${esc(oweAgo(o))}</span></span><span class="val">${money(o.amount)}</span></button>
-      <button type="button" class="pay" data-settle="${o.id}" aria-label="Mark ${esc(o.name)}, ${money(o.amount)}, as settled">Settled</button></li>`;
+    <li class="bill owe"><button type="button" class="item" data-owe="${o.id}"><span class="info"><span class="t">${esc(o.name)}</span><span class="sum">${money(o.amount)}</span><span class="s">${esc(oweAgo(o))}</span></span></button>
+      <button type="button" class="pay" data-settle="${o.id}" aria-label="Mark settled: ${esc(o.name)}, ${money(o.amount)}">Mark settled</button></li>`;
   function renderOwed() {
     const open = newest(data.owes.filter(o => !o.settled)), done = data.owes.filter(o => o.settled).sort((a, b) => b.settled.localeCompare(a.settled) || b.id - a.id);
     const mine = owedSum("in"), theirs = owedSum("out");
@@ -1379,7 +1415,7 @@
     const o = data.owes.find(x => x.id === id);
     $("oweTitle").textContent = o ? "Edit" : "Add who owes what";
     setOweDir(o ? o.dir : "in");
-    $("oAmount").value = o ? o.amount.toFixed(2) : "";
+    $("oAmount").value = o ? grouped(o.amount) : "";
     $("oName").value = o ? o.name : "";
     $("oNote").value = o ? o.note : "";
     $("oDate").value = o ? o.date : todayStr();
@@ -1392,7 +1428,7 @@
     if (!o) setTimeout(() => $("oAmount").focus(), 50);
   }
   function typedOwe() {
-    const amount = cents(parseFloat($("oAmount").value)), name = $("oName").value.trim().slice(0, 30);
+    const amount = cents(amountIn("oAmount")), name = $("oName").value.trim().slice(0, 30);
     if (!$("oweForm").reportValidity() || !name || !(amount > 0)) return null;
     const old = data.owes.find(x => x.id === editingOwe);
     return { id: old ? old.id : uid(), name, amount, dir: oweDir, note: $("oNote").value.trim().slice(0, 60), date: $("oDate").value, settled: old ? old.settled : "" };
@@ -1489,10 +1525,10 @@
     editingLoan = id;
     const l = data.loans.find(x => x.id === id), now = l && loanNow(l);
     $("loanTitle").textContent = l ? "Edit loan" : "Add loan";
-    $("lAmount").value = l ? now.balance.toFixed(2) : "";
+    $("lAmount").value = l ? grouped(now.balance) : "";
     $("lName").value = l ? l.name : "";
     $("lRate").value = l ? l.rate : "";
-    $("lPay").value = l ? l.payment.toFixed(2) : "";
+    $("lPay").value = l ? grouped(l.payment) : "";
     $("lExtra").value = 0;
     $("delLoan").hidden = !l;
     disarm($("delLoan"), "Delete loan");
@@ -1503,7 +1539,7 @@
     if (!l) setTimeout(() => $("lAmount").focus(), 50);
   }
   function loanUi() {
-    const balance = parseFloat($("lAmount").value) || 0, rate = loanFlat ? 0 : parseFloat($("lRate").value) || 0, pay = parseFloat($("lPay").value) || 0;
+    const balance = amountIn("lAmount") || 0, rate = loanFlat ? 0 : parseFloat($("lRate").value) || 0, pay = amountIn("lPay") || 0;
     $("loanCalc").hidden = !(balance > 0 && pay > 0);
     if ($("loanCalc").hidden) return;
     const base = payoff(balance, rate, pay, loanFlat), el = $("lExtra");
@@ -1528,7 +1564,7 @@
   $("loanForm").addEventListener("input", e => { if (e.target.id !== "lExtra") typed = true; });
   $("loanForm").addEventListener("submit", e => {
     e.preventDefault();
-    const balance = cents(parseFloat($("lAmount").value) || 0), payment = cents(parseFloat($("lPay").value)), name = $("lName").value.trim().slice(0, 30);
+    const balance = cents(amountIn("lAmount") || 0), payment = cents(amountIn("lPay")), name = $("lName").value.trim().slice(0, 30);
     const rate = loanFlat ? 0 : parseFloat($("lRate").value);
     if (!name || !(payment > 0) || !(rate >= 0 && rate <= 100)) return;
     const old = data.loans.find(x => x.id === editingLoan);
@@ -1582,11 +1618,11 @@
   function reliefHintUi() {
     const id = $("fRelief").value, x = reliefOf(id);
     if ($("reliefWrap").hidden || !x) { $("reliefHint").textContent = ""; return; }
-    const year = ($("fDate").value || todayStr()).slice(0, 4), before = reliefIn(year, id, editingTx), amount = parseFloat($("fAmount").value) || 0, rate = rmRate();
+    const year = ($("fDate").value || todayStr()).slice(0, 4), before = reliefIn(year, id, editingTx), amount = amountIn("fAmount") || 0, rate = rmRate();
     const limit = rate ? x.limit * rate : 0, after = before + amount;
     $("reliefHint").textContent = !limit ? `Limit RM${x.limit.toLocaleString()} a year` : after > limit + .004
-      ? `This passes the ${year} limit of ${money(limit)} by ${money(after - limit)}. Only the limit counts.`
-      : `${money(after)} of ${money(limit)} used in ${year} with this`;
+      ? !amount || before > limit + .004 ? `Already ${money(before - limit)} over the ${year} limit of ${money(limit)}. Only the limit counts.` : `This passes the ${year} limit of ${money(limit)} by ${money(after - limit)}. Only the limit counts.`
+      : `${money(after)} of ${money(limit)} used in ${year}${amount ? " with this" : ""}`;
     $("reliefHint").classList.toggle("loss", !!limit && after > limit + .004);
   }
   $("fRelief").addEventListener("change", reliefHintUi);
@@ -1616,7 +1652,7 @@
   function reviewBtnUi(inMonth) {
     const now = monthKey() === todayStr().slice(0, 7), searching = !!$("search").value.trim();
     $("reviewBtn").hidden = searching || !inMonth.some(t => t.type === "expense") || monthKey() > todayStr().slice(0, 7);
-    $("reviewBtnText").textContent = now ? "How this month is going so far, against your usual month" : "How the month went, against your usual month";
+    $("reviewBtnText").textContent = now ? "How this month is going so far" : "How the month went, against your usual month";
   }
   $("reviewBtn").addEventListener("click", () => openReview(monthKey()));
   let reviewing = "";
@@ -1637,7 +1673,8 @@
     }
     if (income) rows.push({ title: "Money in", val: money(income) });
     if (saved) rows.push({ title: saved > 0 ? "Saved" : "Taken out of savings", val: money(Math.abs(saved)) });
-    if (income) { const left = Math.round((income - spent - saved) * 100) / 100; rows.push({ title: left < 0 ? "Spent more than came in" : "Left over", val: money(Math.abs(left)), cls: left < 0 ? "loss" : "" }); }
+    if (income) { const left = Math.round((income - spent - saved) * 100) / 100; const over = shortBy(income, spent, saved);
+      rows.push(over ? { title: "Spent more than came in", val: money(over), cls: "loss" } : { title: left < 0 ? "Saved more than was left" : "Left over", val: money(Math.abs(left)) }); }
     // Category that moved most against its own usual
     const cats = [...new Set(list.filter(t => t.type === "expense").map(t => t.category))];
     const top = cats.map(c => ({ c, v: spentOn(c, m) })).sort((a, b) => b.v - a.v)[0];
@@ -1661,7 +1698,7 @@
     $("reviewTitle").textContent = now ? `${name} so far` : `${name} in review`;
     $("reviewBody").innerHTML = `<div class="hero"><div class="num ${sizeOf(money(spent))}">${money(spent)}</div><div class="small">Spent${now ? " so far" : ""}</div>${tag ? `<div class="tag">${esc(tag)}</div>` : ""}</div>`
       + `<ul>${rows.map(row).join("")}</ul>`
-      + (before.length ? `<div class="small hint">Usual is the average of ${before.length === 1 ? "the month" : `the ${before.length} months`} before with entries: ${money(usual)}.</div>` : "");
+      + (before.length && !now ? `<div class="small usual">Usual is the average of ${before.length === 1 ? "the month" : `the ${before.length} months`} before with entries: ${money(usual)}.</div>` : "");
     openBg("reviewSheet");
   }
   $("reviewGo").addEventListener("click", () => {
@@ -2333,22 +2370,72 @@
   // ---- Screens and tabs ----
   const TITLES = { tax: "Tax relief", home: "My Money", activity: "Activity", goals: "Goals", invest: "Investments", bills: "Bills", owed: "Who owes who", loans: "Loans", search: "Search", settings: "Settings" };
   let view = "home";
-  let beforeSearch = "home";
-  function show(next) {
-    if (next === "search" && view !== "search") beforeSearch = view;
+  // Pages opened from another page remember the way back: [{ view, y }]. Tabs start again from Home.
+  const MAIN = ["home", "activity", "goals", "invest"];
+  let trail = [];
+  function show(next, y = 0) {
+    if (next === "home") trail = [];
+    else if (MAIN.includes(next)) trail = [{ view: "home", y: 0 }];
+    else if (next !== view) {
+      const i = trail.findIndex(x => x.view === next);
+      if (i >= 0) trail.length = i;
+      else trail.push({ view, y: scrollY });
+    }
+    draw(next, y);
+  }
+  function goBack() {
+    const last = trail.pop();
+    if (last) draw(last.view, last.y);
+  }
+  function draw(next, y) {
     view = next;
     document.body.dataset.view = view;
     document.querySelectorAll("[data-section]").forEach(el => el.hidden = el.dataset.section !== view);
     document.querySelectorAll(".tab[data-view]").forEach(el => el.dataset.view === view ? el.setAttribute("aria-current", "page") : el.removeAttribute("aria-current"));
+    // On a phone these pages have no tab of their own: mark the one they were opened from
+    const from = MAIN.includes(view) ? "" : (trail.filter(x => MAIN.includes(x.view)).pop() || {}).view;
+    document.querySelectorAll(".tab[data-view]").forEach(el => el.classList.toggle("from", el.dataset.view === from));
+    $("goBack").hidden = MAIN.includes(view);
     document.querySelector("header").hidden = view === "search";
     $("viewTitle").textContent = TITLES[view];
-    scrollTo(0, 0);
+    scrollTo(0, y);
+    syncBack();
     if (view === "invest" && Date.now() - lastRefresh > 300000) refreshPrices();
     if (view === "invest") { worthUi(); refreshRates(); } // the chart needs the page on screen to know its width
   }
   document.querySelectorAll("button[data-view]").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
   $("openSearch").addEventListener("click", () => { $("findAll").value = ""; renderSearch(); show("search"); $("findAll").focus(); });
-  $("closeSearch").addEventListener("click", () => show(beforeSearch));
+  ["closeSearch", "goBack"].forEach(id => $(id).addEventListener("click", () => { goBack(); $("viewTitle").focus({ preventScroll: true }); }));
+
+  // The phone's own back button closes the open sheet, then goes back a page, and only leaves the app from Home.
+  // Each sheet or page deep is one step in the browser's history, kept in line with what is on screen.
+  let moving = 0, backSoon = 0;
+  const deep = () => trail.length + (document.querySelector(".sheet-bg.open") ? 1 : 0);
+  const steps = () => (history.state && history.state.deep) || 0;
+  function syncBack() {
+    clearTimeout(backSoon);
+    backSoon = setTimeout(() => { // once a tap has finished: it may close one sheet and open another
+      if (moving) return;
+      try {
+        const want = deep();
+        let had = steps();
+        // Browsers skip steps added before the first tap, so those wait for it
+        if (want > had && navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+        while (had < want) history.pushState({ deep: ++had }, "");
+        if (had > want) { moving = setTimeout(() => { moving = 0; }, 600); history.go(want - had); }
+      } catch (e) { moving = 0; }
+    });
+  }
+  addEventListener("popstate", () => {
+    if (moving) { clearTimeout(moving); moving = 0; }
+    else while (deep() > steps()) {
+      const open = document.querySelector(".sheet-bg.open");
+      if (open) closeBg(open.id); else goBack();
+    }
+    syncBack();
+  });
+  ["click", "keydown"].forEach(n => addEventListener(n, syncBack, { once: true }));
+  try { history.scrollRestoration = "manual"; } catch (e) {}
   $("findAll").addEventListener("input", renderSearch);
   $("findResults").addEventListener("click", e => {
     if (e.target.id !== "allFound") return;
@@ -2394,11 +2481,13 @@
     hideToast();
     behind(true);
     $(id).classList.add("open");
+    syncBack();
     $(id).querySelector(".sheet").focus({ preventScroll: true });
   }
   // done: saved or deleted. Otherwise what was typed is still in the form, so offer to go back to it.
   function closeBg(id, done) {
     $(id).classList.remove("open");
+    syncBack();
     if (id === "stockSheet") leaveStock();
     behind(false);
     refocus();
@@ -2418,7 +2507,7 @@
     if (e.key !== "Escape") return;
     const open = document.querySelector(".sheet-bg.open");
     if (open) closeBg(open.id);
-    else if (view === "search") show(beforeSearch);
+    else if (view === "search") goBack();
   });
 
   // ---- Short messages ----
@@ -2458,12 +2547,16 @@
     if (act === "ok") { damaged = false; troubleUi(); }
     if (act === "get" && await saveFile(`my-money-unreadable-${todayStr()}.txt`, savedText)) { unsafe = false; save(); render(); }
   });
-  // The big amount box grows with what is typed, so the symbol stays beside the number
+  // Amount fields show 1,234.50 and always use a point for the cents
+  function grouped(n) { return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  // What an amount field holds, as a number. NaN when it is blank.
+  function amountIn(field) { return parseFloat((typeof field === "string" ? $(field) : field).value.replace(/,/g, "")); }
+  // The big amount box grows with what is typed, so the symbol stays beside the number and both sit in the middle
   function fitAmount(el) {
-    const n = el.value ? el.value.length : el.validity.badInput ? Number(el.dataset.n || 3) : 4;
-    el.dataset.n = n;
-    el.style.width = n + 0.5 + "ch";
-    el.parentNode.classList.toggle("long", n > 8);
+    const text = el.value || el.placeholder, marks = text.replace(/\d/g, "").length;
+    el.style.width = `calc(${text.length - marks + marks * .3}ch + 3px)`;
+    el.parentNode.classList.toggle("long", text.length > 8);
+    el.parentNode.classList.toggle("xlong", text.length > 12);
   }
   ["fAmount", "gAmount", "bAmount", "wAmount", "oAmount", "lAmount"].forEach(id => $(id).addEventListener("input", () => fitAmount($(id))));
 
@@ -2472,12 +2565,13 @@
   const MAX_DIGITS = 12;
   function typeCents(e) {
     const el = e.target, pasted = /^insertFrom(Paste|Drop)$|ReplacementText/.test(e.inputType || "");
+    if (pasted && /^\s*\d{1,3}(,\d{3})+(\.\d*)?\s*$/.test(el.value)) el.value = el.value.replace(/,/g, "");
     if (pasted && /^\s*\d*[.,]?\d*\s*$/.test(el.value) && parseFloat(el.value.replace(",", ".")) >= 0) {
-      el.value = (Math.round(parseFloat(el.value.replace(",", ".")) * 100) / 100).toFixed(2);
+      el.value = grouped(parseFloat(el.value.replace(",", ".")));
     } else {
       const digits = el.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, MAX_DIGITS);
       const n = Number(digits);
-      el.value = !digits || (n === 0 && /^delete/.test(e.inputType || "")) ? "" : (n / 100).toFixed(2);
+      el.value = !digits || (n === 0 && /^delete/.test(e.inputType || "")) ? "" : grouped(n / 100);
     }
     toEnd(el);
   }
@@ -2600,9 +2694,21 @@
     $("reliefWrap").hidden = !data.taxRelief || (type !== "expense" && type !== "saving");
     reliefHintUi();
     $("repeatWrap").hidden = type !== "expense" || editingTx !== null;
+    extraUi();
     quickUi();
   }
   document.querySelectorAll("#addForm .toggle button").forEach(b => b.addEventListener("click", () => setType(b.dataset.type)));
+  // Wallet, tax relief and repeats fold into one row that says what is chosen. A single one is just shown.
+  function extraUi() {
+    const parts = ["walletWrap", "reliefWrap", "repeatWrap"].filter(id => !$(id).hidden);
+    const said = (id) => $(id).value ? $(id).selectedOptions[0].textContent : "";
+    $("extra").hidden = !parts.length;
+    $("extra").classList.toggle("one", parts.length === 1);
+    if (parts.length === 1) $("extra").open = true;
+    $("extraNow").textContent = parts.map(id => id === "walletWrap" ? said("fWallet") : id === "reliefWrap" ? said("fRelief").split(":")[0] : said("fRepeat")).filter(Boolean).join(", ")
+      || parts.map(id => ({ walletWrap: "Wallet", reliefWrap: "Tax relief", repeatWrap: "Repeats" })[id]).join(", ");
+  }
+  $("extra").addEventListener("change", extraUi);
   $("catChips").addEventListener("change", () => { budgetHintUi(); holdChipsUi(); });
   ["fAmount", "fDate"].forEach(id => $(id).addEventListener("input", budgetHintUi));
 
@@ -2613,7 +2719,7 @@
   // What a goal holds, or the savings without one (""), leaving out the entry being edited
   const heldIn = (key) => net(data.tx.filter(t => isSaving(t) && t.id !== editingTx && partKey(t) === key));
   function outUi() {
-    const key = pickedIn("goalChips"), held = heldIn(key), amount = parseFloat($("fAmount").value) || 0;
+    const key = pickedIn("goalChips"), held = heldIn(key), amount = amountIn("fAmount") || 0;
     const name = key ? "This goal" : "Savings without a goal";
     const over = formType === "withdraw" && amount > held + .004;
     $("outHint").textContent = formType !== "withdraw" ? ""
@@ -2649,13 +2755,14 @@
     const b = e.target.closest("[data-quick]");
     if (!b) return;
     const { t } = quicks[b.dataset.quick];
-    $("fAmount").value = t.amount.toFixed(2);
+    $("fAmount").value = grouped(t.amount);
     fitAmount($("fAmount"));
     $("fNote").value = t.note;
     if (t.type === "expense") $("catChips").innerHTML = catChips(t.category);
     else if (t.type === "income") $("catChips").innerHTML = chips("cat", INCOME_CATS.map(n => [n, n]), t.category);
     else $("goalChips").innerHTML = goalChips(partKey(t));
     if (data.wallets.some(w => w.id === t.walletId)) $("fWallet").value = String(t.walletId);
+    extraUi();
     budgetHintUi();
     holdChipsUi(t.holdId || "");
     typed = true;
@@ -2686,11 +2793,12 @@
     if (t && (t.type === "expense" || t.type === "income")) catFor[t.type] = t.category;
     $("catChips").innerHTML = t && t.type === "income" ? chips("cat", INCOME_CATS.map(n => [n, n]), t.category) : catChips(catFor.expense);
     $("goalChips").innerHTML = goalChips(t && isSaving(t) ? partKey(t) : data.goals.length ? String(data.goals[0].id) : "");
-    $("fAmount").value = t ? t.amount.toFixed(2) : "";
+    $("fAmount").value = t ? grouped(t.amount) : "";
     $("fWallet").innerHTML = `<option value="">None</option>` + data.wallets.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join("");
     $("fWallet").value = t ? (data.wallets.some(w => w.id === t.walletId) ? String(t.walletId) : "") : lastWallet();
     $("fRelief").innerHTML = `<option value="">None</option>` + RELIEFS.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("");
     $("fRelief").value = t && t.relief ? t.relief : "";
+    $("extra").open = false;
     setType(t ? t.type : view === "goals" ? "saving" : "expense");
     if (t && t.holdId) holdChipsUi(t.holdId);
     $("fNote").value = t ? t.note : "";
@@ -2712,7 +2820,7 @@
 
   $("addForm").addEventListener("submit", e => {
     e.preventDefault();
-    const amount = Math.round(parseFloat($("fAmount").value) * 100) / 100;
+    const amount = Math.round(amountIn("fAmount") * 100) / 100;
     if (!(amount > 0)) return;
     const entry = {
       id: editingTx === null ? uid() : editingTx,
@@ -2775,7 +2883,7 @@
     const g = data.goals.find(x => x.id === id);
     $("goalTitle").textContent = g ? "Edit goal" : "New goal";
     $("gName").value = g ? g.name : "";
-    $("gAmount").value = g ? g.target.toFixed(2) : "";
+    $("gAmount").value = g ? grouped(g.target) : "";
     $("gDeadline").value = g ? g.deadline : "";
     $("delGoal").hidden = !g;
     disarm($("delGoal"), "Delete goal");
@@ -2787,7 +2895,7 @@
   // The slider: steps of 1, 2 or 5 (times ten, a hundred and so on), up to finishing in about three months
   const typedGoal = () => {
     const g = data.goals.find(x => x.id === editingGoal);
-    return { g, left: (parseFloat($("gAmount").value) || 0) - (g ? savedOf(g) : 0), deadline: $("gDeadline").value };
+    return { g, left: (amountIn("gAmount") || 0) - (g ? savedOf(g) : 0), deadline: $("gDeadline").value };
   };
   let slid = false; // moved by hand, so typing elsewhere in the form leaves it alone
   function setSlider() {
@@ -2823,7 +2931,7 @@
   $("goalForm").addEventListener("submit", e => {
     e.preventDefault();
     const name = $("gName").value.trim().slice(0, 30);
-    const target = Math.round(parseFloat($("gAmount").value) * 100) / 100;
+    const target = Math.round(amountIn("gAmount") * 100) / 100;
     if (!name || !(target > 0)) return;
     const deadline = $("gDeadline").value || "";
     closeBg("goalSheet", true);
@@ -2848,7 +2956,7 @@
     editingBill = id;
     const b = data.bills.find(x => x.id === id);
     $("billTitle").textContent = b ? "Edit bill" : "Add bill";
-    $("bAmount").value = b ? b.amount.toFixed(2) : "";
+    $("bAmount").value = b ? grouped(b.amount) : "";
     $("bName").value = b ? b.name : "";
     $("bCat").innerHTML = catNames(b && b.category).map(n => `<option>${esc(n)}</option>`).join("");
     $("bCat").value = b ? b.category : "Bills";
@@ -2863,7 +2971,7 @@
   }
   // What is in the form, or nothing if something is missing
   function typedBill() {
-    const amount = Math.round(parseFloat($("bAmount").value) * 100) / 100, name = $("bName").value.trim(), next = $("bNext").value;
+    const amount = Math.round(amountIn("bAmount") * 100) / 100, name = $("bName").value.trim(), next = $("bNext").value;
     if (!$("billForm").reportValidity() || !name || !(amount > 0)) return null;
     const old = data.bills.find(x => x.id === editingBill), every = $("bEvery").value;
     const same = old && old.next === next && old.every === every;
@@ -2950,7 +3058,7 @@
   $("hKind").addEventListener("click", e => { const b = e.target.closest("[data-kind]"); if (b) { kind = b.dataset.kind; syncHold(); } });
   $("hBank").addEventListener("change", syncHold);
 
-  const typedDeposit = () => ({ invested: parseFloat($("hInvested").value), rate: parseFloat($("hRate").value), start: $("hStart").value, end: $("hEnd").value });
+  const typedDeposit = () => ({ invested: amountIn("hInvested"), rate: parseFloat($("hRate").value), start: $("hStart").value, end: $("hEnd").value });
   function syncDeposit() {
     const d = typedDeposit();
     document.querySelectorAll("#hTerm input").forEach(i => i.checked = !!d.start && d.end === addMonths(d.start, Number(i.value)));
@@ -2985,8 +3093,8 @@
     $("hCur").innerHTML = Object.keys(CURRENCIES).map(c => `<option value="${c}">${c} (${symbolOf(c)})</option>`).join("");
     $("hCur").value = h && !h.ticker ? curOf(h) : data.currency;
     $("hName").value = h ? h.name : "";
-    $("hInvested").value = h ? h.invested.toFixed(2) : "";
-    $("hValue").value = h ? h.value.toFixed(2) : "";
+    $("hInvested").value = h ? grouped(h.invested) : "";
+    $("hValue").value = h ? grouped(h.value) : "";
     $("hTicker").value = h && h.ticker ? h.ticker : "";
     $("hUnits").value = h && h.units ? h.units : "";
     $("hRate").value = h && h.type === FD ? h.rate : "";
@@ -3007,7 +3115,7 @@
   $("holdForm").addEventListener("submit", e => {
     e.preventDefault();
     const name = $("hName").value.trim().slice(0, 30);
-    const invested = Math.round(parseFloat($("hInvested").value) * 100) / 100;
+    const invested = Math.round(amountIn("hInvested") * 100) / 100;
     if (!name || !(invested >= 0)) return;
     const h = data.holdings.find(x => x.id === editingHold);
     const next = { id: h ? h.id : uid(), name, type: kind === "bank" ? (isFd() ? FD : "Cash") : $("hType").value, invested, value: 0, updated: todayStr() };
@@ -3016,7 +3124,7 @@
       if (!depositOk(d)) return;
       Object.assign(next, { rate: d.rate, start: d.start, end: d.end, value: depositWorth(d, todayStr()) });
     } else {
-      const raw = parseFloat($("hValue").value);
+      const raw = amountIn("hValue");
       next.value = Number.isFinite(raw) ? Math.round(raw * 100) / 100 : 0;
       if (!(next.value >= 0)) return;
       if (h && h.value === next.value) next.updated = h.updated;
