@@ -2,6 +2,16 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.21.0
+- A short opening when the app starts: its icon writes its lines, then the page arrives and the month's total counts up. It takes under a second before the page shows, a tap skips it, and it is left out on a reload and from the icon shortcuts. Dark mode no longer flashes light at the start
+- Pages move the way you go: a page further in comes from the right, going back from the left, tabs rise gently, and months slide in from their side
+- Sheets slide up from the bottom and away again. On a phone, pull one down to close it; anything typed can still be picked up with Keep editing
+- The marker in a switch, such as Expense and Income, slides to your choice
+- Totals count to their new amount. Bars fill, the pie sweeps round and the worth line draws itself when a page or month opens
+- The top bar stays in place, and it and the tab bar are frosted glass over what scrolls behind. Tapping the tab you are on goes back to the top
+- Buttons give a little when pressed, saving shows a tick, and the price graph shimmers while it loads
+- With "reduce motion" on in the phone's settings, none of this moves
+
 ## 1.20.1
 - Left to spend and Month in review no longer say you spent more than came in when it was saving that took more than was left
 - The budget hint says a category is already over its budget, instead of blaming an entry with no amount yet. The tax relief hint does the same

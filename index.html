@@ -15,6 +15,20 @@
 <link rel="preload" href="nunito.woff2" as="font" type="font/woff2" crossorigin>
 <title>My Money</title>
 <meta name="claude:search" content="A simple phone-sized personal finance tracker. Log expenses by category, income and savings deposits, see what is left to spend this month, set monthly budgets by category, keep balances for cash, cards and e-wallets, remember who owes who, see when loans are paid off and what paying extra saves, see how investments are spread against a target mix, record dividends, read a review of each month against the usual one, add up Malaysian tax relief against each year's limits, export entries as CSV, with one tap for things bought often, keep track of repeating bills and what is due this week, see the month's spending as one big number compared with the month before and as a pie chart by category, top categories, progress toward several savings goals with a forecast of when each is ready, money taken out of savings, how many months of spending the savings would cover, and investments with gain or loss: stocks and ETFs each with a price graph, fixed deposits with interest, a countdown to maturity and a calendar reminder, and bank savings, with a chart of what they were worth over time and a growth calculator. Search across entries, goals, holdings and settings. Calm cream and deep green look with light and dark modes and tabs along the bottom; similar to a basic budgeting or expense tracker app.">
+<script>
+  // Before anything is drawn: light or dark, and whether this is a fresh start that gets the short opening
+  (() => {
+    const root = document.documentElement;
+    let theme = "system";
+    try { theme = localStorage.getItem("myMoney.theme") || theme; } catch (e) {}
+    root.dataset.mode = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+    try {
+      // Once per start: not on a reload, not from an icon shortcut, and not when the phone asks for less motion
+      if (!sessionStorage.getItem("myMoney.opened") && !/[?&]add=/.test(location.search) && !matchMedia("(prefers-reduced-motion: reduce)").matches) root.classList.add("opening");
+      sessionStorage.setItem("myMoney.opened", "1");
+    } catch (e) {}
+  })();
+</script>
 <style>
   /* Nunito (SIL Open Font License, see nunito-OFL.txt), stored with the app so it works offline */
   @font-face {
@@ -42,6 +56,8 @@
     --scrim: rgba(60,45,25,.28);
     --c1: #5b8def; --c2: #ee8a3a; --c3: #2fa585; --c4: #e3ab2e; --c5: #e56fa5; --c6: #6f9f3c; --c7: #9a80e8; --c8: #e5645a; --c0: #a39a8c;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --slide: cubic-bezier(0.32, 0.72, 0, 1); /* things that travel: sheets, pages, the marker in a switch */
+    --bar: 64px; /* the top bar once the page is scrolled */
     --tabs: 68px;
     color-scheme: light;
   }
@@ -67,6 +83,7 @@
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
+  html { scroll-padding-top: calc(var(--bar) + 8px + env(safe-area-inset-top)); }
   body {
     margin: 0;
     font-family: Nunito, ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -78,7 +95,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   button, input, select, textarea { font: inherit; color: inherit; }
-  button { cursor: pointer; border: 0; background: none; padding: 0; text-align: inherit; transition: background-color .15s var(--ease), color .15s var(--ease); }
+  button { cursor: pointer; border: 0; background: none; padding: 0; text-align: inherit; touch-action: manipulation; transition: background-color .15s var(--ease), color .15s var(--ease), opacity .3s var(--ease), transform .35s var(--ease); }
   :focus-visible { outline: 2px solid var(--fill); outline-offset: 2px; }
   [hidden] { display: none !important; }
   .ic { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -94,6 +111,17 @@
   header, main { max-width: 520px; margin: 0 auto; padding: 0 20px; }
   header { display: flex; align-items: center; gap: 8px; padding-top: 20px; padding-bottom: 16px; }
   header h1 { flex: 1; min-width: 0; }
+  /* Stays at the top. Clear at first, frosted once something is behind it */
+  header { position: sticky; top: calc(env(safe-area-inset-top) - 8px); z-index: 4; padding-bottom: 8px; }
+  header::before { content: ""; position: fixed; z-index: -1; top: 0; left: 0; right: 0; height: calc(var(--bar) + env(safe-area-inset-top)); border-bottom: 1px solid var(--line); opacity: 0; pointer-events: none; transition: opacity .25s var(--ease); }
+  .scrolled header::before { opacity: 1; }
+  main { padding-top: 8px; overflow-x: clip; }
+  .tabs, header::before { background: var(--bg); }
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    @media not all and (prefers-reduced-transparency: reduce) {
+      .tabs, header::before { background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); }
+    }
+  }
   .round { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 22px; background: var(--surface); flex-shrink: 0; }
   .round:hover, .pill-search:hover { background: var(--press); }
   .pill-search { display: flex; align-items: center; justify-content: center; gap: 10px; width: 44px; height: 44px; border-radius: 22px; background: var(--surface); flex-shrink: 0; }
@@ -143,7 +171,6 @@
   .bill:first-child, .bill > .item { border-top: 0; }
   .bill > .item { flex: 1; min-width: 0; }
   .pay { min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--chip); color: var(--on-chip); font-size: 14px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
-  .pay:active { opacity: .8; }
   .owe .sum { display: block; }
   @media (max-width: 359px) {
     .owe { flex-wrap: wrap; justify-content: flex-end; gap: 0; padding-bottom: 8px; }
@@ -165,7 +192,6 @@
 
   /* Buttons and fields */
   .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 12px 20px; margin-top: 16px; border-radius: 26px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
-  .btn:active { opacity: .85; }
   .btn.outline { background: none; border: 1px solid var(--line); color: var(--text); margin-top: 8px; min-height: 48px; }
   .btn.outline:hover { background: var(--press); }
   .btn.quiet { background: none; color: var(--loss); margin-top: 4px; }
@@ -192,20 +218,27 @@
 
   /* Bottom sheets */
   .sheet-bg { position: fixed; inset: 0; background: var(--scrim); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
-  .sheet-bg.open { display: flex; }
-  .sheet-bg.open .sheet { animation: rise .3s var(--ease); }
-  @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
-  .sheet { background: var(--bg); width: 100%; max-width: 520px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; border-radius: 28px 28px 0 0; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); }
+  .sheet-bg.open, .sheet-bg.closing { display: flex; }
+  .sheet-bg.closing { pointer-events: none; }
+  .sheet-bg.open { animation: dim .35s var(--ease); }
+  .sheet-bg.open.swap { animation: none; } /* one sheet straight after another: already dimmed */
+  .sheet-bg.open .sheet { animation: sheet-up .5s var(--slide); }
+  @keyframes dim { from { background-color: transparent; } }
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @keyframes sheet-pop { from { transform: scale(.95); opacity: 0; } }
+  .sheet { background: var(--bg); width: 100%; max-width: 520px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: 28px 28px 0 0; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); }
   .sheet:focus { outline: none; }
   body.sheeted { overflow: hidden; }
   .sheet::before { content: ""; display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--track); margin: 0 auto 8px; }
   .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
   .sheet-head h2 { font-size: 17px; color: var(--text); }
-  .toggle { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border-radius: 24px; padding: 4px; }
-  .toggle.three { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
-  .toggle.four { grid-template-columns: repeat(4, 1fr); }
-  .toggle button { min-height: 40px; border-radius: 20px; text-align: center; font-size: 14px; color: var(--muted); }
-  .toggle button.on { background: var(--bg); color: var(--text); font-weight: 600; }
+  .toggle { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border-radius: 24px; padding: 4px; }
+  .toggle.three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; }
+  .toggle.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* The marker slides to the chosen part. --n parts, --at the chosen one */
+  .toggle::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n, 1)); border-radius: 20px; background: var(--mark, var(--bg)); box-shadow: 0 1px 4px rgba(40,28,10,.1); opacity: var(--shown, 0); transform: translateX(calc(100% * var(--at, 0))); transition: transform .35s var(--slide); }
+  .toggle button { position: relative; min-height: 40px; border-radius: 20px; text-align: center; font-size: 14px; color: var(--muted); }
+  .toggle button.on { color: var(--text); font-weight: 600; }
   .amount { text-align: center; padding: 20px 0 16px; }
   .amount .in { display: flex; justify-content: center; align-items: baseline; font-size: min(52px, 14vw); line-height: 64px; font-weight: 300; }
   .amount .in.long { font-size: min(34px, 9vw); }
@@ -218,7 +251,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chips label { position: relative; cursor: pointer; }
   .chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .chips span { display: block; padding: 10px 16px; border-radius: 20px; background: var(--surface); font-size: 14px; overflow-wrap: anywhere; }
+  .chips span { display: block; padding: 10px 16px; border-radius: 20px; background: var(--surface); font-size: 14px; overflow-wrap: anywhere; transition: background-color .2s var(--ease), color .2s var(--ease), transform .35s var(--ease); }
   .chips input:checked + span { background: var(--chip); color: var(--on-chip); font-weight: 600; }
   .chips input:focus-visible + span { outline: 2px solid var(--fill); outline-offset: 2px; }
   .quick { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
@@ -229,8 +262,7 @@
   .terms { margin: 12px 0; }
   .sheet .searchbar { margin: 0; }
   .found { margin: 4px 16px 0; }
-  .card .toggle { background: var(--bg); margin: 4px 0 8px; }
-  .card .toggle button.on { background: var(--surface); }
+  .card .toggle { --mark: var(--surface); background: var(--bg); margin: 4px 0 8px; }
   .pie { display: block; width: 100%; max-width: 280px; margin: 8px auto; overflow: visible; }
   .pie path, .pie circle { stroke: var(--surface); stroke-width: 2; stroke-linejoin: round; cursor: pointer; }
   .pie g { transition: opacity .15s var(--ease); }
@@ -326,13 +358,17 @@
 
   /* A short message after each change, with Undo */
   .toast-at { position: fixed; left: 16px; right: 16px; bottom: calc(var(--tabs) + 12px + env(safe-area-inset-bottom)); z-index: 11; display: flex; justify-content: center; pointer-events: none; }
-  .toast { display: flex; align-items: center; gap: 8px; min-height: 48px; max-width: 480px; padding: 2px 8px 2px 20px; border-radius: 24px; background: var(--text); color: var(--bg); font-size: 14px; pointer-events: auto; animation: rise .3s var(--ease); }
+  .toast { display: flex; align-items: center; gap: 8px; min-height: 48px; max-width: 480px; padding: 2px 8px 2px 20px; border-radius: 24px; background: var(--text); color: var(--bg); font-size: 14px; pointer-events: auto; transition: opacity .25s var(--ease), transform .4s var(--slide), visibility 0s; }
+  .toast[hidden] { display: flex !important; visibility: hidden; opacity: 0; transform: translateY(12px) scale(.98); pointer-events: none; transition: opacity .18s ease-in, transform .18s ease-in, visibility 0s .18s; }
+  .toast .tick { margin: 0 4px 0 -4px; stroke-width: 2; }
+  .toast .tick path { stroke-dasharray: 1; }
+  .toast:not([hidden]) .tick path { animation: draw .35s .12s var(--ease) backwards; }
   .toast > span { padding: 8px 12px 8px 0; min-width: 0; overflow-wrap: anywhere; }
   .toast button { min-height: 44px; padding: 0 12px; font-weight: 600; flex-shrink: 0; text-decoration: underline; text-underline-offset: 3px; }
   .toast :focus-visible { outline-color: currentColor; outline-offset: -4px; }
 
   /* Tabs: along the bottom on a phone, down the side on a computer */
-  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: center; background: var(--bg); border-top: 1px solid var(--line); padding: 0 8px env(safe-area-inset-bottom); }
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: center; border-top: 1px solid var(--line); padding: 0 8px env(safe-area-inset-bottom); }
   .tab { flex: 1; max-width: 104px; height: var(--tabs); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--muted); border-radius: 16px; }
   .tab[aria-current="page"] { color: var(--text); font-weight: 600; }
   .tab[aria-current="page"] .ic { fill: currentColor; fill-opacity: .2; }
@@ -357,12 +393,65 @@
     .toast-at { left: 248px; bottom: 24px; }
     .sheet-bg { align-items: center; }
     .sheet { border-radius: 28px; max-width: 460px; }
+    .sheet-bg.open .sheet { animation: sheet-pop .3s var(--ease); }
     .sheet::before { display: none; }
   }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+  /* ---- Motion ----
+     Things arrive slowing down and leave faster than they came. Only position, opacity and masks move, so nothing on the page shifts. */
+  /* Pressing: a small, quick give, and an easy return */
+  .btn:active, .pay:active, .round:active, .pill-search:active, .tab.plus:active .dot, .quick button:active, .key button:active, .chips label:active span { transform: scale(.96); transition-duration: .1s; }
+  button.card:active { transform: scale(.985); transition-duration: .1s; }
+  button.item:active, .text-btn:active, .more:active, button.meter-row:active, .tab:not(.plus):active { opacity: .5; transition-duration: .05s; }
+  .tab.plus .dot { transition: transform .35s var(--ease); }
+  .tab[aria-current="page"] .ic { animation: settle .4s var(--ease); }
+  @keyframes settle { from { transform: scale(.82); } }
+
+  /* Bars fill and charts draw when a page or month opens, not each time something on it changes */
+  .entering .meter > span, .entering .goal .bar > span { animation: fill .8s var(--ease) backwards; }
+  .entering .stack { animation: wipe .8s var(--ease) backwards; }
+  .entering .line .worth-line { stroke-dasharray: 1; animation: draw 1s var(--ease) backwards; }
+  .entering .line .put, .entering .line circle, .entering .line .cross { animation: appear .5s .4s var(--ease) backwards; }
+  .entering .pie { animation: sweep .9s var(--ease) backwards; -webkit-mask-image: conic-gradient(#000 var(--sweep), transparent 0); mask-image: conic-gradient(#000 var(--sweep), transparent 0); }
+  @property --sweep { syntax: "<angle>"; inherits: false; initial-value: 360deg; }
+  @keyframes fill { from { transform: translateX(-100%); } }
+  @keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes sweep { from { --sweep: 0deg; } }
+  @keyframes appear { from { opacity: 0; } }
+  #leftBar { transition: transform .6s var(--ease), background-color .2s var(--ease); }
+  details[open] > :not(summary) { animation: unfold .3s var(--ease); }
+  @keyframes unfold { from { opacity: 0; transform: translateY(-6px); } }
+
+  /* Waiting for the graph */
+  .graph.wait::before { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, var(--press) 50%, transparent 70%); animation: shimmer 1.4s linear infinite; }
+  .graph.wait p { position: relative; }
+  @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  #refreshPrices[aria-busy="true"] { opacity: .5; }
+
+  /* The opening: the app's own icon writes its lines, then gives way to the page. Under a second, and a tap skips it */
+  .splash { display: none; }
+  .opening .splash { display: grid; place-items: center; position: fixed; inset: 0; z-index: 20; background: var(--bg); animation: away .3s .66s ease-in forwards; }
+  .splash svg { width: 112px; height: 112px; animation: arrive .5s var(--ease) backwards, lift .2s .6s ease-in forwards; }
+  .splash .ln { transform-box: fill-box; transform-origin: 0 50%; animation: write .35s calc(.14s + var(--i) * .08s) var(--ease) backwards; }
+  @keyframes away { to { opacity: 0; visibility: hidden; } }
+  @keyframes arrive { from { opacity: 0; transform: scale(.86); } }
+  @keyframes lift { to { opacity: 0; transform: scale(1.08); } }
+  @keyframes write { from { transform: scaleX(0); } }
+  .opening header { animation: appear .4s .74s var(--ease) backwards; }
+  .opening [data-section="home"] > * { animation: rise .55s calc(.74s + var(--i, 5) * .04s) var(--ease) backwards; }
+  .opening [data-section="home"] > :nth-child(1) { --i: 0; }
+  .opening [data-section="home"] > :nth-child(2) { --i: 1; }
+  .opening [data-section="home"] > :nth-child(3) { --i: 2; }
+  .opening [data-section="home"] > :nth-child(-n+6):nth-child(n+4) { --i: 3; }
+  .opening .tabs { animation: rise .5s .74s var(--ease) backwards; }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
+<div class="splash" aria-hidden="true"><svg viewBox="0 0 112 112"><rect width="112" height="112" rx="26" fill="#0f5f56"/><rect x="29" y="25" width="54" height="62" rx="7" fill="#fff"/><g fill="#0f5f56"><g class="ln" style="--i:0"><rect x="36" y="39.5" width="14" height="4" rx="2"/><circle cx="55" cy="41.5" r="1.1"/><circle cx="58.7" cy="41.5" r="1.1"/><circle cx="62.4" cy="41.5" r="1.1"/><rect x="68" y="39.5" width="8" height="4" rx="2"/></g><g class="ln" style="--i:1"><rect x="36" y="54" width="14" height="4" rx="2"/><circle cx="55" cy="56" r="1.1"/><circle cx="58.7" cy="56" r="1.1"/><circle cx="62.4" cy="56" r="1.1"/><rect x="68" y="54" width="8" height="4" rx="2"/></g><g class="ln" style="--i:2"><rect x="36" y="68.5" width="14" height="4" rx="2"/><circle cx="55" cy="70.5" r="1.1"/><circle cx="58.7" cy="70.5" r="1.1"/><circle cx="62.4" cy="70.5" r="1.1"/><rect x="65" y="68.5" width="11" height="4" rx="2"/></g></g></svg></div>
 
 <header>
   <button type="button" class="round" id="goBack" aria-label="Back" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
@@ -888,10 +977,10 @@
   </div>
 </div>
 
-<div class="toast-at" role="status"><div class="toast" id="toast" hidden><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
+<div class="toast-at" role="status"><div class="toast" id="toast" hidden><svg class="ic tick" id="toastTick" viewBox="0 0 24 24" aria-hidden="true" hidden><path pathLength="1" d="m5 12.5 4.5 4.5L19 7.5"/></svg><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
 
 <script>
-  const APP_VERSION = "1.20.1"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.21.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
@@ -1170,7 +1259,7 @@
       render();
       toast(undone ? "Undone" : "Couldn't save on this device");
       refreshRates();
-    }, ms);
+    }, ms, true);
   }
 
   // Today's line in the history of what holdings are worth. Days the app isn't opened have no line.
@@ -1191,9 +1280,55 @@
 
   // ---- Helpers ----
   const $ = (id) => document.getElementById(id);
+
+  // ---- Motion ----
+  const SLIDE = "cubic-bezier(0.32, 0.72, 0, 1)";
+  const calmQuery = matchMedia("(prefers-reduced-motion: reduce)");
+  const still = () => calmQuery.matches || !document.body.animate; // no movement: everything just appears
+  // New content arrives from the side or from just below. A tap in the middle simply starts the next one.
+  let arriving = [];
+  function arrive(els, x, y, ms = 400) {
+    arriving.forEach(a => a.cancel());
+    arriving = still() ? [] : els.map(el => el.animate([{ opacity: 0, transform: `translate(${x}px, ${y}px)` }, { opacity: 1, transform: "none" }], { duration: ms, easing: SLIDE }));
+  }
+  // Lets bars and charts draw themselves once, now
+  let growTimer = 0;
+  const grown = () => { clearTimeout(growTimer); document.body.classList.remove("entering"); };
+  function grow() {
+    grown();
+    if (still()) return;
+    void document.body.offsetWidth; // so it starts again if it was still running
+    document.body.classList.add("entering");
+    growTimer = setTimeout(grown, 1100);
+  }
+  // A big figure counts from what it showed to what it is now. find() gives the element, as some are redrawn meanwhile.
+  const figures = {};
+  function roll(key, find, n, say) {
+    const f = figures[key] || (figures[key] = { n, shown: n, raf: 0 }), el = find();
+    const moving = f.raf && f.n === n;
+    Object.assign(f, { n, find, say });
+    if (moving) { el.textContent = say(f.shown); return; }
+    if (f.shown === n || still() || document.hidden || !el.offsetParent) { cancelAnimationFrame(f.raf); f.raf = 0; f.shown = n; el.textContent = say(n); return; }
+    count(f, f.shown);
+  }
+  function count(f, from) {
+    cancelAnimationFrame(f.raf);
+    let start = 0;
+    const step = (now) => {
+      start = start || now;
+      const p = Math.min(1, (now - start) / 600), el = f.find();
+      f.shown = p < 1 ? from + (f.n - from) * (1 - (1 - p) ** 4) : f.n;
+      f.raf = p < 1 ? requestAnimationFrame(step) : 0;
+      if (el) el.textContent = f.say(f.shown);
+    };
+    f.shown = from;
+    f.find().textContent = f.say(from);
+    f.raf = requestAnimationFrame(step);
+  }
   // "$" alone always means the app's own currency, so US dollars get "US$" when that is something else
   const symbolOf = (cur) => cur === "USD" && data.currency !== "USD" ? "US$" : CURRENCIES[cur];
   const money = (n, cur = data.currency) => (n < -.004 ? "−" : "") + symbolOf(cur) + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const money1 = (n) => money(n);
   const todayStr = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-"); };
   const esc = (s) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -1216,6 +1351,7 @@
   let showAllCats = false;
 
   function render() {
+    grown();
     const label = new Date(viewYear, viewMonth, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
     document.querySelectorAll(".month .label").forEach(el => el.textContent = label);
     document.querySelectorAll(".cur").forEach(el => el.textContent = CURRENCIES[data.currency]);
@@ -1223,7 +1359,7 @@
 
     const inMonth = data.tx.filter(t => t.date.startsWith(monthKey()));
     const spent = sum(inMonth, "expense");
-    $("spentMonth").textContent = money(spent);
+    roll("spent", () => $("spentMonth"), spent, money1);
     $("spentMonth").className = "num " + sizeOf(money(spent));
     const saved = net(inMonth);
     $("savedMonth").textContent = saved < 0 ? money(-saved) + " taken out of savings" : money(saved) + " saved";
@@ -1280,10 +1416,10 @@
     if (!(income > 0)) return;
     const spent = sum(inMonth, "expense"), saved = net(inMonth), left = Math.round((income - spent - saved) * 100) / 100;
     const over = shortBy(income, spent, saved);
-    $("leftNum").textContent = over ? `${money(over)} over` : `${money(Math.max(0, left))} left`;
+    roll("left", () => $("leftNum"), over ? -over : Math.max(0, left), n => n < -.004 ? `${money(-n)} over` : `${money(Math.max(0, n))} left`);
     $("leftNum").classList.toggle("loss", over > 0);
     const used = (spent + Math.max(0, saved)) / income;
-    $("leftBar").style.width = Math.min(100, used * 100) + "%";
+    $("leftBar").style.transform = `translateX(${Math.min(100, used * 100) - 100}%)`;
     $("leftBar").className = over ? "over" : left >= 0 && used > .9 ? "warn" : "";
     $("leftHow").textContent = `${money(income)} came in, ${money(spent)} spent, ${saved < 0 ? money(-saved) + " taken out of savings" : money(saved) + " saved"}`;
     const now = todayStr(), cur = monthKey() === now.slice(0, 7);
@@ -1360,7 +1496,7 @@
     disarm($("delWallet"), "Delete wallet");
     openBg("walletSheet");
     fitAmount($("wAmount"));
-    if (!w) setTimeout(() => $("wAmount").focus(), 50);
+    if (!w) setTimeout(() => $("wAmount").focus({ preventScroll: true }), 50);
   }
   $("walletForm").addEventListener("input", () => { typed = true; });
   $("walletForm").addEventListener("submit", e => {
@@ -1425,7 +1561,7 @@
     disarm($("delOwe"), "Delete");
     openBg("oweSheet");
     fitAmount($("oAmount"));
-    if (!o) setTimeout(() => $("oAmount").focus(), 50);
+    if (!o) setTimeout(() => $("oAmount").focus({ preventScroll: true }), 50);
   }
   function typedOwe() {
     const amount = cents(amountIn("oAmount")), name = $("oName").value.trim().slice(0, 30);
@@ -1536,7 +1672,7 @@
     openBg("loanSheet");
     $("loanForm").scrollTop = 0;
     fitAmount($("lAmount"));
-    if (!l) setTimeout(() => $("lAmount").focus(), 50);
+    if (!l) setTimeout(() => $("lAmount").focus({ preventScroll: true }), 50);
   }
   function loanUi() {
     const balance = amountIn("lAmount") || 0, rate = loanFlat ? 0 : parseFloat($("lRate").value) || 0, pay = amountIn("lPay") || 0;
@@ -2081,6 +2217,7 @@
       ${noRate ? `<div class="small" style="margin-top:8px">${noRate} ${noRate === 1 ? "holding" : "holdings"} not counted, no exchange rate yet</div>` : ""}` : `
       <div class="num">${money(0)}</div>
       <div class="small">Add what you own, with what you put in and what it is worth now</div>`;
+    roll("worth", () => $("holdHero").querySelector(".num"), value, money1);
     // While searching, results come first: they would sit under the phone keyboard otherwise
     const q = $("holdSearch").value.trim();
     const shown = (q ? findHold(q) : [...hs]).sort((a, b) => inMain(b, b.value) - inMain(a, a.value));
@@ -2200,7 +2337,7 @@
       <svg class="line" viewBox="0 0 ${W} ${H}" height="${H}" tabindex="0" role="slider" aria-label="${esc(label)}" aria-valuemin="1" aria-valuemax="${points.length}">
         ${ticks.map(v => `<line class="grid" x1="${left}" x2="${right}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${left - 8}" y="${Y(v) + 4}" text-anchor="end">${esc(tick(v))}</text>`).join("")}
         <text x="${left}" y="${H - 4}">${esc(from)}</text><text x="${right}" y="${H - 4}" text-anchor="end">${esc(to)}</text>
-        <path class="put" d="${path("put")}"/><path d="${path("worth")}"/>
+        <path class="put" d="${path("put")}"/><path class="worth-line" pathLength="1" d="${path("worth")}"/>
         <line class="cross" y1="${top}" y2="${bottom}"/><circle class="put" r="4"/><circle class="worth" r="5"/>
       </svg>`;
     charts.set(el, { points, X, Y, at: 0 });
@@ -2374,6 +2511,7 @@
   const MAIN = ["home", "activity", "goals", "invest"];
   let trail = [];
   function show(next, y = 0) {
+    const how = next === view ? "" : MAIN.includes(next) ? "tab" : trail.some(x => x.view === next) ? "back" : "on";
     if (next === "home") trail = [];
     else if (MAIN.includes(next)) trail = [{ view: "home", y: 0 }];
     else if (next !== view) {
@@ -2381,13 +2519,14 @@
       if (i >= 0) trail.length = i;
       else trail.push({ view, y: scrollY });
     }
-    draw(next, y);
+    draw(next, y, how);
   }
   function goBack() {
     const last = trail.pop();
-    if (last) draw(last.view, last.y);
+    if (last) draw(last.view, last.y, "back");
   }
-  function draw(next, y) {
+  // how: "on" to a page further in, "back" out of one, "tab" to another tab, or nothing when already there
+  function draw(next, y, how) {
     view = next;
     document.body.dataset.view = view;
     document.querySelectorAll("[data-section]").forEach(el => el.hidden = el.dataset.section !== view);
@@ -2398,7 +2537,12 @@
     $("goBack").hidden = MAIN.includes(view);
     document.querySelector("header").hidden = view === "search";
     $("viewTitle").textContent = TITLES[view];
-    scrollTo(0, y);
+    if (how) {
+      scrollTo(0, y);
+      const x = how === "on" ? 36 : how === "back" ? -36 : 0;
+      arrive([document.querySelector(`[data-section="${view}"]`), $("viewTitle")], x, x ? 0 : 10);
+      grow();
+    } else scrollTo({ top: y, behavior: still() ? "auto" : "smooth" }); // tapping the tab you are on goes back to the top
     syncBack();
     if (view === "invest" && Date.now() - lastRefresh > 300000) refreshPrices();
     if (view === "invest") { worthUi(); refreshRates(); } // the chart needs the page on screen to know its width
@@ -2447,7 +2591,7 @@
   $("holdSearch").addEventListener("input", () => { renderInvest(); findOnPage(); });
   $("pieKind").addEventListener("click", e => {
     const b = e.target.closest("[data-pie]");
-    if (b) { pieType = b.dataset.pie; piePick = ""; render(); }
+    if (b) { pieType = b.dataset.pie; piePick = ""; render(); grow(); }
   });
   // Tap a slice or its name to see only those entries, tap again to see all
   $("pieCard").addEventListener("click", e => {
@@ -2475,18 +2619,79 @@
     document.querySelectorAll("header, main, nav").forEach(el => el.inert = on);
     document.body.classList.toggle("sheeted", on);
   };
+  const phone = matchMedia("(max-width: 859px)");
   function openBg(id) {
+    const bg = $(id), sheet = bg.querySelector(".sheet"), last = [...leaving.values()];
+    last.forEach(end => end());
     opener = document.activeElement;
     typed = false;
     hideToast();
     behind(true);
-    $(id).classList.add("open");
+    sheet.style.animation = sheet.style.transform = sheet.style.transition = "";
+    bg.classList.toggle("swap", last.length > 0);
+    bg.classList.add("open");
     syncBack();
     $(id).querySelector(".sheet").focus({ preventScroll: true });
   }
+  // The sheet is closed at once. What still moves is only its picture, and it can't be touched.
+  const leaving = new Map(); // sheet background -> ends its way out early
+  function slideAway(bg) {
+    const sheet = bg.querySelector(".sheet"), from = getComputedStyle(sheet), was = { transform: from.transform, opacity: from.opacity }, dim = getComputedStyle(bg).backgroundColor;
+    const seen = bg.classList.contains("open") && !still() && !document.hidden;
+    bg.classList.remove("open", "swap");
+    if (!seen) { sheet.style.transform = ""; return; }
+    bg.classList.add("closing");
+    bg.inert = true;
+    const ms = phone.matches ? 300 : 180, how = { duration: ms, easing: SLIDE, fill: "forwards" };
+    const moves = [sheet.animate([was, phone.matches ? { transform: `translateY(${sheet.offsetHeight}px)`, opacity: 1 } : { transform: "scale(.97)", opacity: 0 }], how),
+      bg.animate([{ backgroundColor: dim }, { backgroundColor: "transparent" }], how)];
+    const end = () => {
+      clearTimeout(timer);
+      leaving.delete(bg);
+      bg.classList.remove("closing");
+      bg.inert = false;
+      sheet.style.transform = "";
+      moves.forEach(m => m.cancel());
+    };
+    const timer = setTimeout(end, ms);
+    leaving.set(bg, end);
+  }
+  // On a phone, pull a sheet down to close it. It follows the finger, and goes back up if let go early.
+  // The Close button and the phone's back button do the same thing.
+  document.querySelectorAll(".sheet").forEach(sheet => {
+    let pull = null;
+    sheet.addEventListener("touchstart", e => {
+      pull = null;
+      if (e.touches.length > 1 || !phone.matches || sheet.scrollTop > 0 || e.target.closest('input[type="range"], textarea, .line')) return;
+      const t = e.touches[0];
+      pull = { x: t.clientX, y: t.clientY, by: 0, speed: 0, at: e.timeStamp, on: false };
+    }, { passive: true });
+    sheet.addEventListener("touchmove", e => {
+      if (!pull) return;
+      const t = e.touches[0], dx = t.clientX - pull.x, dy = t.clientY - pull.y;
+      if (!pull.on && (e.touches.length > 1 || dy < 0 || Math.abs(dx) > dy || !e.cancelable)) { pull = null; return; } // scrolling, or sideways
+      if (e.cancelable) e.preventDefault();
+      if (!pull.on && dy < 6) return;
+      if (!pull.on) { pull.on = true; pull.y += dy; sheet.style.animation = sheet.style.transition = "none"; return; }
+      const by = Math.max(0, dy), dt = e.timeStamp - pull.at;
+      if (dt > 0) pull.speed = (by - pull.by) / dt;
+      pull.by = by; pull.at = e.timeStamp;
+      sheet.style.transform = `translateY(${by}px)`;
+    }, { passive: false });
+    const drop = (e) => {
+      const p = pull;
+      pull = null;
+      if (!p || !p.on) return;
+      const quick = p.speed > .5 && e.timeStamp - p.at < 80;
+      if (e.type === "touchend" && p.by > 24 && (quick || p.by > Math.min(160, sheet.offsetHeight / 3))) return closeBg(sheet.parentNode.id);
+      sheet.style.transition = still() ? "none" : `transform .35s ${SLIDE}`;
+      sheet.style.transform = "";
+    };
+    ["touchend", "touchcancel"].forEach(n => sheet.addEventListener(n, drop));
+  });
   // done: saved or deleted. Otherwise what was typed is still in the form, so offer to go back to it.
   function closeBg(id, done) {
-    $(id).classList.remove("open");
+    slideAway($(id));
     syncBack();
     if (id === "stockSheet") leaveStock();
     behind(false);
@@ -2513,8 +2718,9 @@
   // ---- Short messages ----
   let toastTimer = 0, toastRun = null, toastMs = 0;
   function hideToast() { clearTimeout(toastTimer); $("toast").hidden = true; toastRun = null; }
-  function toast(text, label, run, ms = 8000) {
+  function toast(text, label, run, ms = 8000, ok = false) {
     hideToast();
+    $("toastTick").toggleAttribute("hidden", !ok);
     toastRun = run || null;
     toastMs = ms;
     $("toastText").textContent = text;
@@ -2523,7 +2729,7 @@
     $("toast").hidden = false;
     toastTimer = setTimeout(hideToast, ms);
   }
-  $("toastBtn").addEventListener("click", () => { const run = toastRun; hideToast(); if (run) run(); if (document.activeElement === document.body) refocus(); });
+  $("toastBtn").addEventListener("click", () => { const run = toastRun; hideToast(); if (run) run(); if ([document.body, $("toastBtn")].includes(document.activeElement)) refocus(); });
   // Stays while it is being pointed at or reached with the keyboard
   ["mouseenter", "focusin"].forEach(n => $("toast").addEventListener(n, () => clearTimeout(toastTimer)));
   ["mouseleave", "focusout"].forEach(n => $("toast").addEventListener(n, () => { clearTimeout(toastTimer); if (!$("toast").hidden) toastTimer = setTimeout(hideToast, toastMs); }));
@@ -2809,7 +3015,7 @@
     openBg("addSheet");
     $("addForm").scrollTop = 0;
     // Editing doesn't open the keyboard: what needs fixing may not be the amount
-    if (!t) setTimeout(() => $("fAmount").focus(), 50);
+    if (!t) setTimeout(() => $("fAmount").focus({ preventScroll: true }), 50);
   }
   $("openAdd").addEventListener("click", () => openSheet());
   function openEntry(id) {
@@ -2890,7 +3096,7 @@
     setSlider();
     openBg("goalSheet");
     fitAmount($("gAmount"));
-    if (!g) setTimeout(() => $("gAmount").focus(), 50);
+    if (!g) setTimeout(() => $("gAmount").focus({ preventScroll: true }), 50);
   }
   // The slider: steps of 1, 2 or 5 (times ten, a hundred and so on), up to finishing in about three months
   const typedGoal = () => {
@@ -2967,7 +3173,7 @@
     openBg("billSheet");
     $("billForm").scrollTop = 0;
     fitAmount($("bAmount"));
-    if (!b) setTimeout(() => $("bAmount").focus(), 50);
+    if (!b) setTimeout(() => $("bAmount").focus({ preventScroll: true }), 50);
   }
   // What is in the form, or nothing if something is missing
   function typedBill() {
@@ -3108,7 +3314,7 @@
     disarm($("delHold"), "Delete holding");
     openBg("holdSheet");
     $("holdForm").scrollTop = 0;
-    if (!h) setTimeout(() => $(found ? "hUnits" : live() ? "hFind" : "hName").focus(), 50);
+    if (!h) setTimeout(() => $(found ? "hUnits" : live() ? "hFind" : "hName").focus({ preventScroll: true }), 50);
   }
   $("newHold").addEventListener("click", () => openHold(null));
   $("holdDiv").addEventListener("click", () => { const id = editingHold; closeBg("holdSheet", true); openDividend(id); });
@@ -3570,6 +3776,7 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
   }
   function leaveStock() {
     clearTimeout(stockTimer);
+    $("stockGraph").classList.remove("wait");
     $("stockGraph").textContent = "";
     const { quote, id, ticker } = stock;
     stock = null;
@@ -3596,6 +3803,8 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
       colorTheme: document.documentElement.dataset.mode, backgroundColor: color("--surface"), fontColor: color("--muted"), gridLineColor: color("--line"),
     }));
     el.innerHTML = `<p class="small">Loading the graph…</p>`; // sits behind the frame until it draws
+    el.classList.add("wait");
+    f.addEventListener("load", () => el.classList.remove("wait"));
     el.append(f);
   }
   async function stockTick() {
@@ -3678,6 +3887,7 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
     if (!live() || !list.length || priceBusy) return;
     priceBusy = true;
     setPriceMsg("Updating prices…");
+    $("refreshPrices").setAttribute("aria-busy", "true");
     const res = {};
     await Promise.all([...new Set(list.map(h => h.ticker))].map(async t => {
       const q = await finnhub("quote", { symbol: t });
@@ -3695,6 +3905,7 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
     });
     const kinds = Object.values(res).filter(v => typeof v === "string");
     priceBusy = false;
+    $("refreshPrices").removeAttribute("aria-busy");
     lastRefresh = Date.now();
     save();
     render();
@@ -3938,12 +4149,34 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
     showAllCats = false;
     piePick = "";
     render();
+    // The new month comes in from the side it is on
+    arrive([...document.querySelectorAll(`[data-section="${view}"] > :not(.month):not(.searchbar):not([hidden]), [data-section="${view}"] .month .label`)], Number(b.dataset.step) * 24, 0, 350);
+    grow();
   }));
+
+  // The marker in each switch follows the chosen part, whoever changes it
+  const mark = (el) => {
+    const parts = [...el.children].filter(b => !b.hidden), at = parts.findIndex(b => b.classList.contains("on"));
+    el.style.setProperty("--n", parts.length || 1);
+    el.style.setProperty("--shown", at < 0 ? 0 : 1);
+    if (at >= 0) el.style.setProperty("--at", at);
+  };
+  const marks = new MutationObserver(list => new Set(list.map(m => m.target.closest(".toggle"))).forEach(mark));
+  document.querySelectorAll(".toggle").forEach(el => { mark(el); marks.observe(el, { subtree: true, attributeFilter: ["class", "hidden"] }); });
+  // The top bar turns frosted once the page is scrolled
+  const topBar = () => document.body.classList.toggle("scrolled", scrollY > 6);
+  addEventListener("scroll", topBar, { passive: true });
+  addEventListener("touchstart", () => {}, { passive: true }); // iPhones only show the pressed look when something listens
 
   $("version").textContent = "Version " + APP_VERSION;
   applyTheme();
-  show("home");
+  draw("home", 0);
   render();
+  if (document.documentElement.classList.contains("opening")) {
+    const opened = () => { document.documentElement.classList.remove("opening"); clearTimeout(t1); clearTimeout(t2); ["pointerdown", "keydown"].forEach(n => removeEventListener(n, opened)); };
+    const t1 = setTimeout(() => { grow(); if (figures.spent.n && !document.hidden) count(figures.spent, 0); }, 740), t2 = setTimeout(opened, 1500);
+    ["pointerdown", "keydown"].forEach(n => addEventListener(n, opened));
+  }
   if (needsStamp()) save();
   refreshPrices();
   refreshRates();
