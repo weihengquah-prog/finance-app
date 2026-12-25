@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <!-- The page may only contact its own site, Finnhub and the exchange rate service, and show TradingView's graph in a frame of its own -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://finnhub.io https://api.frankfurter.dev; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://finnhub.io https://api.frankfurter.dev https://www.tradingview-widget.com; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="text-scale" content="scale">
 <meta name="theme-color" content="#fcf7ef">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -55,6 +56,10 @@
     --loss: #a8321f;
     --scrim: rgba(60,45,25,.28);
     --c1: #5b8def; --c2: #ee8a3a; --c3: #2fa585; --c4: #e3ab2e; --c5: #e56fa5; --c6: #6f9f3c; --c7: #9a80e8; --c8: #e5645a; --c0: #a39a8c;
+    /* One unit of text. It follows the text size set on the phone or in the browser, up to twice as big, never smaller.
+       --uc is for tight places, such as tabs and calendar days, and stops growing sooner. */
+    --u: clamp(1px, 1rem / 16, 2px);
+    --uc: min(var(--u), 1.25px);
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
     --slide: cubic-bezier(0.32, 0.72, 0, 1); /* things that travel: sheets, pages, the marker in a switch */
     --bar: 64px; /* the top bar once the page is scrolled */
@@ -82,12 +87,17 @@
     --c2: #de7a2c; --c4: #c98f14;
     color-scheme: dark;
   }
+  /* iPhone and iPad tell a page their text size only through this font, 17px at the usual setting */
+  @supports (-webkit-touch-callout: none) and (font: -apple-system-body) {
+    html { font: -apple-system-body; }
+    :root { --u: clamp(1px, 1rem / 17, 2px); }
+  }
   * { box-sizing: border-box; }
   html { scroll-padding-top: calc(var(--bar) + 8px + env(safe-area-inset-top)); }
   body {
     margin: 0;
     font-family: Nunito, ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 15px; line-height: 20px;
+    font-size: calc(15 * var(--u)); line-height: calc(20 * var(--u));
     background: var(--bg);
     color: var(--text);
     font-variant-numeric: tabular-nums;
@@ -100,10 +110,10 @@
   [hidden] { display: none !important; }
   .ic { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   h1, h2 { margin: 0; }
-  h1 { font-size: 22px; line-height: 28px; font-weight: 400; }
-  h2 { font-size: 13px; line-height: 20px; font-weight: 400; color: var(--muted); }
+  h1 { font-size: calc(22 * var(--u)); line-height: calc(28 * var(--u)); font-weight: 400; }
+  h2 { font-size: calc(13 * var(--u)); line-height: calc(20 * var(--u)); font-weight: 400; color: var(--muted); }
   ul { list-style: none; margin: 0; padding: 0; }
-  .small { font-size: 13px; line-height: 20px; color: var(--muted); }
+  .small { font-size: calc(13 * var(--u)); line-height: calc(20 * var(--u)); color: var(--muted); }
   .save { color: var(--save); }
   .loss { color: var(--loss); }
 
@@ -123,7 +133,7 @@
     }
   }
   .round { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 22px; background: var(--surface); flex-shrink: 0; }
-  .round:hover, .pill-search:hover { background: var(--press); }
+  @media (hover: hover) { .round:hover, .pill-search:hover { background: var(--press); } }
   .pill-search { display: flex; align-items: center; justify-content: center; gap: 10px; width: 44px; height: 44px; border-radius: 22px; background: var(--surface); flex-shrink: 0; }
   .pill-search span { display: none; }
   body[data-view="home"] header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -133,12 +143,12 @@
 
   .searchbar { position: relative; flex: 1; min-width: 0; margin-bottom: 12px; }
   .searchbar .ic { position: absolute; left: 16px; top: 12px; color: var(--muted); pointer-events: none; }
-  .searchbar input { width: 100%; height: 44px; padding: 0 16px 0 46px; border: 0; border-radius: 22px; background: var(--surface); font-size: 16px; -webkit-appearance: none; appearance: none; }
+  .searchbar input { width: 100%; height: 44px; padding: 0 16px 0 46px; border: 0; border-radius: 22px; background: var(--surface); font-size: calc(16 * var(--u)); -webkit-appearance: none; appearance: none; }
   input::placeholder { color: var(--muted); opacity: 1; }
   .findbar { display: flex; align-items: center; gap: 4px; padding: 20px 0 8px; }
   .findbar .searchbar { margin: 0; }
   .text-btn .ic, .more .ic { width: 18px; height: 18px; }
-  .text-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; font-weight: 600; font-size: 14px; color: var(--save); }
+  .text-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 8px; font-weight: 600; font-size: calc(14 * var(--u)); color: var(--save); }
   .findbar .text-btn { margin-right: -8px; }
 
   .month { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
@@ -149,95 +159,100 @@
   .hero .num { font-size: min(56px, 15vw); line-height: 64px; font-weight: 300; letter-spacing: -.02em; overflow-wrap: anywhere; }
   .hero .num.long { font-size: min(40px, 10.6vw); }
   .hero .num.xlong { font-size: min(28px, 7.4vw); line-height: 40px; letter-spacing: 0; }
-  .tag { display: inline-block; margin-top: 8px; padding: 4px 16px; border-radius: 14px; background: var(--surface); font-size: 13px; line-height: 20px; }
+  .tag { display: inline-block; margin-top: 8px; padding: 4px 16px; border-radius: 14px; background: var(--surface); font-size: calc(13 * var(--u)); line-height: calc(20 * var(--u)); }
   .tag.up { background: var(--chip); color: var(--on-chip); font-weight: 600; }
   .tag.down { background: var(--chip-loss); color: var(--on-chip-loss); font-weight: 600; }
 
   /* Cards and rows */
   .card { background: var(--surface); border-radius: 24px; padding: 16px 20px; margin-bottom: 16px; }
   .card > h2 { margin-bottom: 4px; }
-  .card-head { display: flex; align-items: center; justify-content: space-between; min-height: 28px; }
+  .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; min-height: 28px; }
   .card-head .text-btn { margin: -8px -8px -8px 0; }
-  .item { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 48px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .item { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; width: 100%; min-height: 48px; padding: 8px 0; border-top: 1px solid var(--line); }
   li:first-child > .item { border-top: 0; }
-  button.item:hover .t { color: var(--save); }
-  .item .info { flex: 1; min-width: 0; display: block; }
+  @media (hover: hover) { button.item:hover .t { color: var(--save); } }
+  .item .info { flex: 1 1 calc(88 * var(--u)); min-width: 0; display: block; }
   .item .t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .15s var(--ease); }
-  .item .s { display: block; font-size: 13px; line-height: 20px; color: var(--muted); overflow-wrap: anywhere; }
-  .item .val { text-align: right; white-space: nowrap; }
+  .item:not(button) .t { white-space: normal; }
+  .item .s { display: block; font-size: calc(13 * var(--u)); line-height: calc(20 * var(--u)); color: var(--muted); overflow-wrap: anywhere; }
+  .item .val { margin-left: auto; text-align: right; white-space: nowrap; }
   .item .val .s.loss { color: var(--loss); }
-  .item .share { color: var(--muted); font-size: 13px; margin-right: 12px; }
+  .item .share { color: var(--muted); font-size: calc(13 * var(--u)); margin-right: 12px; }
   .empty { color: var(--muted); padding: 8px 0; }
   .card.empty { padding: 16px 20px; }
-  .bill { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); }
+  .bill { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 12px; border-top: 1px solid var(--line); }
   .bill:first-child, .bill > .item { border-top: 0; }
-  .bill > .item { flex: 1; min-width: 0; }
-  .pay { min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--chip); color: var(--on-chip); font-size: 14px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+  .bill > .item { flex: 1 1 calc(120 * var(--u)); min-width: 0; }
+  .pay { min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--chip); color: var(--on-chip); font-size: calc(14 * var(--u)); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
   .owe .sum { display: block; }
   @media (max-width: 359px) {
     .owe { flex-wrap: wrap; justify-content: flex-end; gap: 0; padding-bottom: 8px; }
     .owe > .item { flex-basis: 100%; }
   }
   .bill .s.loss { color: var(--loss); }
-  .more { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-bottom: -8px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--save); }
+  .more { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-bottom: -8px; border-top: 1px solid var(--line); font-size: calc(14 * var(--u)); font-weight: 600; color: var(--save); }
 
   /* A picture for what a row, button or setting is about, always next to its name */
   .badge { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 20px; background: var(--surface); flex-shrink: 0; transition: background-color .2s var(--ease), color .2s var(--ease), transform .35s var(--ease); }
   .card .badge { background: var(--bg); }
   .badge.in { background: var(--chip); color: var(--on-chip); }
   .item > .badge { margin-right: -4px; }
-  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; margin: 0 -4px 20px; }
-  .tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0; border-radius: 16px; font-size: 13px; line-height: 20px; text-align: center; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(calc(66 * var(--u)), 22%), 1fr)); gap: 8px 4px; margin: 0 -4px 20px; }
+  .tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0; border-radius: 16px; font-size: calc(13 * var(--u)); line-height: calc(20 * var(--u)); text-align: center; }
   .tile .badge { width: 56px; height: 56px; border-radius: 28px; }
   .tile .badge .ic { width: 24px; height: 24px; }
-  .tile:hover .badge { background: var(--press); }
-  .tile .count { position: absolute; top: 2px; left: calc(50% + 10px); min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; border: 2px solid var(--bg); box-sizing: border-box; background: var(--accent); color: var(--on-accent); font-size: 12px; line-height: 18px; font-weight: 600; }
+  @media (hover: hover) { .tile:hover .badge { background: var(--press); } }
+  .tile .count { position: absolute; top: 2px; left: calc(50% + 10px); min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; border: 2px solid var(--bg); box-sizing: border-box; background: var(--accent); color: var(--on-accent); font-size: calc(12 * var(--uc)); line-height: calc(18 * var(--uc)); font-weight: 600; }
   .link { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px 12px 20px; }
-  .link:hover { background: var(--press); }
+  @media (hover: hover) { .link:hover { background: var(--press); } }
   .link .name { flex: 1; }
   .link > .ic, .set > summary > .ic { color: var(--muted); }
   .nudge { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; }
   .nudge > .badge { grid-row: 1 / span 2; margin-top: 2px; }
   .nudge > :not(.badge) { grid-column: 2; }
-  .nudge > h2 { margin: 0; font-size: 15px; color: var(--text); }
+  .nudge > h2 { margin: 0; font-size: calc(15 * var(--u)); color: var(--text); }
   .set { padding: 0 20px; }
   .set[open] { padding-bottom: 16px; }
-  .set > summary { min-height: 64px; margin: 0; gap: 12px; font-size: 15px; font-weight: 400; color: var(--text); }
-  .set > summary h2 { font-size: 15px; color: var(--text); flex-shrink: 0; }
-  .set > summary .now { flex: 1; min-width: 0; text-align: right; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .set > summary { min-height: 64px; margin: 0; gap: 12px; font-size: calc(15 * var(--u)); font-weight: 400; color: var(--text); }
+  .set > summary h2 { font-size: calc(15 * var(--u)); color: var(--text); flex-shrink: 0; }
+  .set > summary .now { flex: 1; min-width: 0; text-align: right; font-size: calc(13 * var(--u)); line-height: calc(18 * var(--u)); color: var(--muted); overflow-wrap: anywhere; }
   .set > summary > .ic { margin-left: -4px; transition: transform .15s var(--ease); }
   .set[open] > summary > .ic { transform: rotate(180deg); }
   .set > .field:first-of-type { margin-top: 0; }
   .fine { margin-bottom: 8px; }
   .fine li { padding: 4px 0; }
   .goal { display: block; width: 100%; }
-  button.goal:hover { background: var(--press); }
+  @media (hover: hover) { button.goal:hover { background: var(--press); } }
   .goal .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
   .goal .name { font-weight: 400; overflow-wrap: anywhere; }
-  .goal .of { font-size: 14px; color: var(--muted); }
+  .goal .of { font-size: calc(14 * var(--u)); color: var(--muted); }
   .goal .small { display: block; }
   .goal .bar { display: block; height: 6px; border-radius: 3px; background: var(--track); margin-top: 12px; overflow: hidden; }
   .goal .bar > span { display: block; height: 100%; border-radius: 3px; background: var(--fill); }
   .goal + span.goal { margin-top: 20px; }
   .lead { margin: -8px 0 16px; }
 
+  .invite .small { margin-top: 4px; }
+  .graph:has(.text-btn) { display: grid; align-content: center; justify-items: center; text-align: center; }
+
   /* Buttons and fields */
-  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 12px 20px; margin-top: 16px; border-radius: 26px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 12px 20px; margin-top: 16px; border-radius: 26px; background: var(--accent); color: var(--on-accent); font-weight: 600; text-align: center; }
+  .btn:disabled { opacity: .45; cursor: default; }
   .btn.outline { background: none; border: 1px solid var(--line); color: var(--text); margin-top: 8px; min-height: 48px; }
-  .btn.outline:hover { background: var(--press); }
+  @media (hover: hover) { .btn.outline:hover { background: var(--press); } }
   .btn.quiet { background: none; color: var(--loss); margin-top: 4px; }
   .btn.danger { background: #a8321f; color: #fff; }
   .btn.add { margin: 0 0 16px; }
-  .field { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; margin-top: 8px; border-radius: 18px; background: var(--surface); }
+  .field { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 52px; padding: 0 16px; margin-top: 8px; border-radius: 18px; background: var(--surface); }
   .field:focus-within { outline: 2px solid var(--fill); }
-  .field label { color: var(--muted); font-size: 14px; flex-shrink: 0; }
-  .field input, .field select { flex: 1; min-width: 0; width: 100%; height: 52px; border: 0; padding: 0; background: none; outline: none; text-align: right; text-align-last: right; font-size: 16px; }
+  .field label { max-width: 100%; color: var(--muted); font-size: calc(14 * var(--u)); flex-shrink: 0; }
+  .field input, .field select { flex: 1 1 calc(80 * var(--u)); min-width: 0; width: 0; height: 52px; border: 0; padding: 0; background: none; outline: none; text-align: right; text-align-last: right; font-size: calc(16 * var(--u)); }
   .field select option { color: var(--text); background: var(--bg); }
   .field input::-webkit-date-and-time-value { text-align: right; }
   .field input::-webkit-datetime-edit { text-align: right; }
   .card .field, .card textarea, .card .plain { background: var(--bg); }
-  .plain { width: 100%; min-height: 48px; padding: 0 16px; border: 0; border-radius: 18px; background: var(--surface); font-size: 16px; }
-  textarea { width: 100%; height: 112px; padding: 12px 16px; margin-top: 8px; border: 0; border-radius: 18px; background: var(--surface); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; resize: none; }
+  .plain { width: 100%; min-height: 48px; padding: 0 16px; border: 0; border-radius: 18px; background: var(--surface); font-size: calc(16 * var(--u)); }
+  textarea { width: 100%; height: 112px; padding: 12px 16px; margin-top: 8px; border: 0; border-radius: 18px; background: var(--surface); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: calc(16 * var(--u)); resize: none; }
   .hint { margin: 4px 16px 0; }
   .hint:empty, .note:empty { display: none; }
   .add-cat { display: flex; gap: 8px; margin-top: 12px; }
@@ -245,7 +260,7 @@
   .cat-row { display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
   .cat-row button { width: 44px; height: 44px; margin-right: -12px; display: grid; place-items: center; color: var(--muted); flex-shrink: 0; }
   .note { margin: 0 20px 16px; }
-  .version { text-align: center; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+  .version { text-align: center; font-size: calc(12 * var(--u)); color: var(--muted); margin: 8px 0 0; }
 
   /* Bottom sheets */
   .sheet-bg { position: fixed; inset: 0; background: var(--scrim); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
@@ -259,16 +274,27 @@
   @keyframes sheet-pop { from { transform: scale(.95); opacity: 0; } }
   .sheet { background: var(--bg); width: 100%; max-width: 520px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: 28px 28px 0 0; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); }
   .sheet:focus { outline: none; }
+  /* The main button of a form stays at the bottom, however long the form is */
+  form.sheet { padding-bottom: 0; scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  form.sheet::after { content: ""; display: block; height: calc(8px + env(safe-area-inset-bottom)); }
+  .save-bar { position: sticky; bottom: 0; z-index: 2; margin: 12px -20px calc(-1 * env(safe-area-inset-bottom)); padding: 4px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); }
+  .save-bar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 12px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+  .save-bar .btn { margin: 0; }
+  .save-bar + .btn.quiet { margin-top: 0; }
+  /* What is missing, right under the field it is about */
+  .hint.err { color: var(--loss); }
+  .amount .err { margin: 4px 0 0; }
+  .field:has([aria-invalid="true"]) { outline: 2px solid var(--loss); }
   body.sheeted { overflow: hidden; }
   .sheet::before { content: ""; display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--track); margin: 0 auto 8px; }
   .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-  .sheet-head h2 { font-size: 17px; color: var(--text); }
+  .sheet-head h2 { font-size: calc(17 * var(--u)); color: var(--text); }
   .toggle { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border-radius: 24px; padding: 4px; }
   .toggle.three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; }
   .toggle.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   /* The marker slides to the chosen part. --n parts, --at the chosen one */
   .toggle::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n, 1)); border-radius: 20px; background: var(--mark, var(--bg)); box-shadow: 0 1px 4px rgba(40,28,10,.1); opacity: var(--shown, 0); transform: translateX(calc(100% * var(--at, 0))); transition: transform .35s var(--slide); }
-  .toggle button { position: relative; min-height: 40px; border-radius: 20px; text-align: center; font-size: 14px; color: var(--muted); }
+  .toggle button { position: relative; min-height: 44px; border-radius: 20px; text-align: center; font-size: calc(14 * var(--uc)); color: var(--muted); }
   .toggle button.on { color: var(--text); font-weight: 600; }
   .amount { text-align: center; padding: 20px 0 16px; }
   .amount .in { display: flex; justify-content: center; align-items: baseline; font-size: min(52px, 14vw); line-height: 64px; font-weight: 300; }
@@ -276,49 +302,56 @@
   .amount .in.xlong { font-size: min(28px, 7.4vw); }
   .amount input { border: 0; padding: 0; background: none; outline: none; width: 4ch; max-width: 85%; font-weight: 300; appearance: textfield; -moz-appearance: textfield; caret-color: var(--fill); }
   .amount input::-webkit-inner-spin-button, .amount input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-  .amount label { display: block; font-size: 13px; color: var(--muted); }
+  .amount label { display: block; font-size: calc(13 * var(--u)); color: var(--muted); }
   fieldset { border: 0; margin: 0 0 16px; padding: 0; min-width: 0; }
-  legend { padding: 0; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+  legend { padding: 0; margin-bottom: 8px; font-size: calc(13 * var(--u)); color: var(--muted); }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chips label { position: relative; cursor: pointer; }
   .chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .chips label > span { display: block; padding: 10px 16px; border-radius: 20px; background: var(--surface); font-size: 14px; overflow-wrap: anywhere; transition: background-color .2s var(--ease), color .2s var(--ease), transform .35s var(--ease); }
+  .chips label > span { display: block; padding: 12px 16px; border-radius: 22px; background: var(--surface); font-size: calc(14 * var(--u)); overflow-wrap: anywhere; transition: background-color .2s var(--ease), color .2s var(--ease), transform .35s var(--ease); }
   .chips input:checked + span { background: var(--chip); color: var(--on-chip); font-weight: 600; }
   /* Categories: a picture over the name. The picked one is filled in */
-  .cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0 -8px; }
-  .cats label > span { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; border-radius: 16px; background: none; font-size: 12px; line-height: 16px; text-align: center; }
-  @media (max-width: 359px) { .cats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(calc(82 * var(--u)), 22%), 1fr)); gap: 4px; margin: 0 -8px; }
+  .cats label > span { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; border-radius: 16px; background: none; font-size: calc(12 * var(--u)); line-height: calc(16 * var(--u)); text-align: center; }
   .cats .badge { width: 44px; height: 44px; border-radius: 22px; }
-  .cats label:hover .badge { background: var(--press); }
+  @media (hover: hover) { .cats label:hover .badge { background: var(--press); } }
   .cats input:checked + span { background: none; color: var(--text); font-weight: 400; }
   .cats input:checked + span .badge { background: var(--accent); color: var(--on-accent); animation: settle .4s var(--ease); }
   .chips input:focus-visible + span { outline: 2px solid var(--fill); outline-offset: 2px; }
   .quick { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
   .quick .ic { width: 18px; height: 18px; }
-  .quick button { display: flex; gap: 6px; min-height: 40px; max-width: 100%; align-items: center; padding: 0 14px; border-radius: 20px; background: var(--surface); font-size: 14px; }
-  .quick button:hover { background: var(--press); }
+  .quick button { display: flex; gap: 6px; min-height: 44px; max-width: 100%; align-items: center; padding: 0 14px; border-radius: 20px; background: var(--surface); font-size: calc(14 * var(--u)); }
+  @media (hover: hover) { .quick button:hover { background: var(--press); } }
   .quick span { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .quick b { font-weight: 400; color: var(--muted); }
   .terms { margin: 12px 0; }
   .sheet .searchbar { margin: 0; }
   .found { margin: 4px 16px 0; }
   .card .toggle { --mark: var(--surface); background: var(--bg); margin: 4px 0 8px; }
-  .pie { display: block; width: 100%; max-width: 280px; margin: 8px auto; overflow: visible; }
+  .pie-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin: 12px 0 8px; }
+  #pie { flex: 0 0 clamp(116px, 33vw, 168px); }
+  .pie { display: block; width: 100%; overflow: visible; }
   .pie path, .pie circle { stroke: var(--surface); stroke-width: 2; stroke-linejoin: round; cursor: pointer; }
   .pie g { transition: opacity .15s var(--ease); }
   .pie g.dim { opacity: .35; }
-  .pie text { fill: #1f1b16; font-size: 12px; text-anchor: middle; pointer-events: none; }
-  .pie .pct { font-weight: 600; }
-  .pie-msg { text-align: center; min-height: 40px; margin-bottom: 12px; }
+  .pie-msg { text-align: center; min-height: 40px; }
   .pie-msg button { padding: 12px 4px; margin: -12px 0; font-weight: 600; color: var(--save); }
-  .pie-msg b { display: block; font-weight: 600; color: var(--text); font-size: 15px; overflow-wrap: anywhere; }
-  .key { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 4px; }
-  .key button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 20px; background: var(--bg); font-size: 14px; max-width: 100%; overflow-wrap: anywhere; }
-  .key button:hover { background: var(--press); }
+  .pie-msg b { display: block; font-weight: 600; color: var(--text); font-size: calc(15 * var(--u)); overflow-wrap: anywhere; }
+  .key { flex: 1 1 calc(140 * var(--u)); min-width: 0; }
+  .key button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 8px; border-radius: 14px; font-size: calc(14 * var(--u)); }
+  @media (hover: hover) { .key button:hover { background: var(--press); } }
   .key button[aria-pressed="true"] { background: var(--chip); color: var(--on-chip); }
+  .key span { display: block; min-width: 0; overflow-wrap: anywhere; }
+  .key .s { font-size: calc(13 * var(--u)); color: var(--muted); }
+  .key button[aria-pressed="true"] .s { color: inherit; }
   .key i { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; }
-  .read { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 4px 0 8px; font-size: 14px; }
-  .read .when { flex-basis: 100%; font-size: 13px; color: var(--muted); }
+  #reviewBtn { margin-top: 12px; }
+  /* Entries by day, in one list */
+  .days h2 { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .days h2:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .days .item { border-top: 0; }
+  .read { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 4px 0 8px; font-size: calc(14 * var(--u)); }
+  .read .when { flex-basis: 100%; font-size: calc(13 * var(--u)); color: var(--muted); }
   .read i { display: inline-block; width: 16px; margin-right: 8px; vertical-align: 4px; border-top: 2px solid var(--fill); }
   .read i.put { border-top: 2px dashed var(--muted); }
   .line { display: block; width: 100%; overflow: visible; touch-action: pan-y; cursor: crosshair; border-radius: 8px; }
@@ -337,9 +370,9 @@
   .graph p { padding: 16px; }
   #stockRows { margin: 12px 0 0; }
   #stockSheet a { color: inherit; }
-  summary { min-height: 44px; display: flex; align-items: center; margin-bottom: -8px; font-size: 14px; font-weight: 600; color: var(--save); cursor: pointer; list-style: none; }
+  summary { min-height: 44px; display: flex; align-items: center; margin-bottom: -8px; font-size: calc(14 * var(--u)); font-weight: 600; color: var(--save); cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }
-  .nums { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 13px; }
+  .nums { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: calc(13 * var(--u)); }
   .nums th { font-weight: 400; color: var(--muted); }
   .nums th, .nums td { padding: 8px 0; text-align: right; border-top: 1px solid var(--line); }
   .nums th:first-child, .nums td:first-child { text-align: left; }
@@ -349,13 +382,13 @@
   .choice .btn { margin-top: 20px; }
   #addForm .toggle { margin-bottom: 0; border-radius: 22px; }
   #addForm .toggle::before { border-radius: 18px; }
-  #addKind button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; font-size: 13px; line-height: 18px; border-radius: 18px; }
+  #addKind button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; font-size: calc(13 * var(--uc)); line-height: calc(18 * var(--uc)); border-radius: 18px; }
   #actKind button { display: flex; align-items: center; justify-content: center; gap: 8px; }
   .forecast { margin-top: 16px; padding: 16px; border-radius: 18px; background: var(--surface); }
-  .forecast label { display: flex; justify-content: space-between; gap: 12px; }
+  .forecast label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
   .forecast output { font-weight: 600; }
   .forecast input { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--fill); cursor: pointer; }
-  .cushion { font-size: 22px; line-height: 28px; font-weight: 400; margin: 4px 0; }
+  .cushion { font-size: calc(22 * var(--u)); line-height: calc(28 * var(--u)); font-weight: 400; margin: 4px 0; }
   #addForm .amount { padding: 4px 0 8px; }
   /* One row that slides sideways, so the form stays short */
   #quick { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin: 8px -20px 0; padding: 4px 20px; }
@@ -364,8 +397,8 @@
   #quick button:first-child { margin-left: auto; }
   #quick button:last-child { margin-right: auto; }
   .extra > summary { margin: 8px 0 0; font-weight: 400; color: var(--text); }
-  .extra > summary .small { font-size: 14px; }
-  .extra > summary .now { flex: 1; min-width: 0; text-align: right; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .extra > summary .small { font-size: calc(14 * var(--u)); }
+  .extra > summary .now { flex: 1; min-width: 0; text-align: right; font-size: calc(16 * var(--u)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .extra > summary .ic { margin-left: -4px; transition: transform .15s var(--ease); }
   .extra[open] > summary .ic { transform: rotate(180deg); }
   .extra.one > summary { display: none; }
@@ -377,13 +410,13 @@
   .meter > span.over { background: var(--loss); }
   .meter-row { display: block; width: 100%; padding: 12px 0 8px; border-top: 1px solid var(--line); }
   li:first-child > .meter-row { border-top: 0; }
-  .meter-row .top { display: flex; justify-content: space-between; gap: 12px; }
+  .meter-row .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
   .meter-row .name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
-  .meter-row .of { font-size: 14px; color: var(--muted); white-space: nowrap; }
-  .meter-row .s { font-size: 13px; color: var(--muted); }
+  .meter-row .of { font-size: calc(14 * var(--u)); color: var(--muted); white-space: nowrap; }
+  .meter-row .s { font-size: calc(13 * var(--u)); color: var(--muted); }
   .meter-row .s.loss { color: var(--loss); }
-  button.meter-row:hover .name { color: var(--save); }
-  .left-num { font-size: 22px; line-height: 28px; margin: 4px 0 0; }
+  @media (hover: hover) { button.meter-row:hover .name { color: var(--save); } }
+  .left-num { font-size: calc(22 * var(--u)); line-height: calc(28 * var(--u)); margin: 4px 0 0; }
   #oweDir, #loanKind { margin-bottom: 12px; }
   /* How investments are spread: one bar split into parts, 2px gaps between them */
   .stack { display: flex; gap: 2px; height: 16px; margin: 12px 0 8px; border-radius: 8px; overflow: hidden; }
@@ -398,12 +431,11 @@
   .usual { margin-top: 12px; }
   #reviewGo { margin-top: 16px; }
   .loan .s { display: block; }
-  .choice .btn:disabled { opacity: .45; cursor: default; }
 
   /* A label that explains its number when tapped */
   .why { display: inline-flex; align-items: center; gap: 6px; padding: 12px; margin: -12px; color: var(--muted); }
   .why .ic { width: 16px; height: 16px; }
-  .why:hover { color: var(--text); }
+  @media (hover: hover) { .why:hover { color: var(--text); } }
   .why:active { opacity: .5; transition-duration: .05s; }
   div[data-why] { cursor: pointer; }
   .tag.why { padding: 4px 12px 4px 16px; margin: 8px 0 0; color: var(--text); position: relative; }
@@ -420,11 +452,11 @@
 
   /* The month as a calendar: deeper green for more spending, and the amount always written in the day */
   #actKind { margin-bottom: 16px; }
-  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 8px -8px; }
-  .cal .wd { text-align: center; font-size: 12px; line-height: 20px; color: var(--muted); }
-  .day { display: flex; flex-direction: column; align-items: center; height: 56px; padding-top: 6px; border-radius: 12px; text-align: center; background: var(--bg); }
-  .day .n { font-size: 13px; line-height: 16px; color: var(--muted); }
-  .day .a { font-size: 12px; line-height: 16px; min-height: 16px; font-weight: 600; }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin: 8px -16px; }
+  .cal .wd { text-align: center; font-size: calc(12 * var(--uc)); line-height: calc(20 * var(--uc)); color: var(--muted); }
+  .day { display: flex; flex-direction: column; align-items: center; min-height: 56px; padding-top: 6px; border-radius: 12px; text-align: center; background: var(--bg); }
+  .day .n { font-size: calc(13 * var(--uc)); line-height: calc(16 * var(--uc)); color: var(--muted); }
+  .day .a { font-size: calc(12 * var(--uc)); line-height: calc(16 * var(--uc)); min-height: 16px; font-weight: 600; }
   .day .m { display: flex; gap: 3px; height: 6px; margin-top: 3px; }
   .day.l1 { background: color-mix(in srgb, var(--fill) 9%, var(--bg)); }
   .day.l2 { background: color-mix(in srgb, var(--fill) 18%, var(--bg)); }
@@ -441,7 +473,7 @@
   .cal-key { display: flex; justify-content: center; gap: 16px; }
   .cal-key span { display: inline-flex; align-items: center; gap: 8px; }
   .cal-msg { text-align: center; margin-top: 8px; }
-  .cal-msg b { display: block; font-weight: 600; font-size: 15px; color: var(--text); }
+  .cal-msg b { display: block; font-weight: 600; font-size: calc(15 * var(--u)); color: var(--text); }
   #calBills { margin-top: 4px; }
   #calAdd { display: block; margin: 0 auto -8px; }
 
@@ -449,18 +481,18 @@
   .slides { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; scroll-padding: 0 20px; }
   .slides::-webkit-scrollbar { display: none; }
   .slide { flex: 0 0 100%; min-width: 0; min-height: 372px; display: flex; flex-direction: column; justify-content: center; scroll-snap-align: start; scroll-snap-stop: always; padding: 24px 20px; border-radius: 28px; background: var(--surface); }
-  .slide > h3 { margin: 0 0 12px; font-size: 13px; line-height: 20px; font-weight: 400; color: var(--muted); }
+  .slide > h3 { margin: 0 0 12px; font-size: calc(13 * var(--u)); line-height: calc(20 * var(--u)); font-weight: 400; color: var(--muted); }
   .slide.first { background: var(--accent); color: var(--on-accent); }
   .slide.first > h3, .slide.first .small { color: inherit; }
   .slide .big { font-size: min(44px, 11.5vw); line-height: 52px; font-weight: 300; letter-spacing: -.02em; overflow-wrap: anywhere; }
   .slide .big.long { font-size: min(34px, 9vw); line-height: 44px; }
   .slide .big.xlong { font-size: min(24px, 6.6vw); line-height: 36px; letter-spacing: 0; }
-  .slide .then { margin-top: 16px; font-size: 15px; line-height: 22px; }
+  .slide .then { margin-top: 16px; font-size: calc(15 * var(--u)); line-height: calc(22 * var(--u)); }
   .slide:not(.seen) > * { opacity: 0; }
   .slide.seen > * { animation: rise .6s calc(var(--i, 4) * .07s) var(--ease) backwards; }
   .slide > :nth-child(1) { --i: 0; } .slide > :nth-child(2) { --i: 1; } .slide > :nth-child(3) { --i: 2; } .slide > :nth-child(4) { --i: 3; }
   .bars { display: flex; align-items: flex-end; height: 168px; }
-  .bars button { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: 12px; line-height: 20px; color: var(--muted); text-align: center; }
+  .bars button { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: calc(12 * var(--uc)); line-height: calc(20 * var(--uc)); color: var(--muted); text-align: center; }
   .bars i { display: block; width: 14px; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--fill); opacity: .6; transform-origin: 50% 100%; transition: opacity .2s var(--ease); }
   .bars i.none { background: var(--track); opacity: 1; }
   .bars button[aria-pressed="true"] { color: var(--text); font-weight: 600; }
@@ -477,7 +509,7 @@
 
   /* A short message after each change, with Undo */
   .toast-at { position: fixed; left: 16px; right: 16px; bottom: calc(var(--tabs) + 12px + env(safe-area-inset-bottom)); z-index: 11; display: flex; justify-content: center; pointer-events: none; }
-  .toast { display: flex; align-items: center; gap: 8px; min-height: 48px; max-width: 480px; padding: 2px 8px 2px 20px; border-radius: 24px; background: var(--text); color: var(--bg); font-size: 14px; pointer-events: auto; transition: opacity .25s var(--ease), transform .4s var(--slide), visibility 0s; }
+  .toast { display: flex; align-items: center; gap: 8px; min-height: 48px; max-width: 480px; padding: 2px 8px 2px 20px; border-radius: 24px; background: var(--text); color: var(--bg); font-size: calc(14 * var(--u)); pointer-events: auto; transition: opacity .25s var(--ease), transform .4s var(--slide), visibility 0s; }
   .toast[hidden] { display: flex !important; visibility: hidden; opacity: 0; transform: translateY(12px) scale(.98); pointer-events: none; transition: opacity .18s ease-in, transform .18s ease-in, visibility 0s .18s; }
   .toast .tick { margin: 0 4px 0 -4px; stroke-width: 2; }
   .toast .tick path { stroke-dasharray: 1; }
@@ -488,7 +520,7 @@
 
   /* Tabs: along the bottom on a phone, down the side on a computer */
   .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: center; border-top: 1px solid var(--line); padding: 0 8px env(safe-area-inset-bottom); }
-  .tab { flex: 1; max-width: 104px; height: var(--tabs); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--muted); border-radius: 16px; }
+  .tab { flex: 1; max-width: 104px; height: var(--tabs); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: calc(12 * var(--uc)); line-height: calc(16 * var(--uc)); color: var(--muted); border-radius: 16px; }
   .tab[aria-current="page"] { color: var(--text); font-weight: 600; }
   .tab[aria-current="page"] .ic { fill: currentColor; fill-opacity: .2; }
   @media (max-width: 859px) {
@@ -501,9 +533,10 @@
   @media (min-width: 860px) {
     body { padding-left: 232px; padding-bottom: 48px; }
     .tabs { top: 0; right: auto; width: 232px; flex-direction: column; justify-content: flex-start; gap: 4px; border-top: 0; border-right: 1px solid var(--line); padding: 24px 16px; }
-    .brand { display: block; order: -2; font-size: 18px; font-weight: 400; padding: 0 16px 20px; }
-    .tab, .tab.wide { display: flex; flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; width: 100%; max-width: none; height: 44px; padding: 0 16px; border-radius: 22px; font-size: 15px; }
-    .tab:hover, .tab[aria-current="page"] { background: var(--surface); }
+    .brand { display: block; order: -2; font-size: calc(18 * var(--u)); font-weight: 400; padding: 0 16px 20px; }
+    .tab, .tab.wide { display: flex; flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; width: 100%; max-width: none; height: 44px; padding: 0 16px; border-radius: 22px; font-size: calc(15 * var(--uc)); }
+    .tab[aria-current="page"] { background: var(--surface); }
+    @media (hover: hover) { .tab:hover { background: var(--surface); } }
     .tab.plus { order: -1; margin-bottom: 12px; }
     .tab.plus, .tab.plus:hover { background: var(--accent); color: var(--on-accent); font-weight: 600; }
     .tab.plus .dot { width: auto; height: auto; background: none; }
@@ -514,6 +547,14 @@
     .sheet { border-radius: 28px; max-width: 460px; }
     .sheet-bg.open .sheet { animation: sheet-pop .3s var(--ease); }
     .sheet::before { display: none; }
+  }
+
+  /* Wide screens: two columns on the four main pages */
+  @media (min-width: 1100px) {
+    body:is([data-view="home"], [data-view="activity"], [data-view="goals"], [data-view="invest"]) :is(header, main) { max-width: 1000px; }
+    .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; align-items: start; }
+    .cols.one { display: block; max-width: 480px; }
+    .month { max-width: 480px; margin-left: auto; margin-right: auto; }
   }
 
   /* ---- Motion ----
@@ -589,6 +630,7 @@
   <symbol id="i-refund" viewBox="0 0 24 24"><path d="M8 14 3.5 9.5 8 5"/><path d="M4 9.5h10.5a5.2 5.2 0 0 1 0 10.5H11"/></symbol>
   <symbol id="i-trend" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
   <symbol id="i-pig" viewBox="0 0 24 24"><path d="M4.5 12.5c0-3.3 2.9-5.5 6.5-5.5h3l3-2.2v3.5c.8.6 1.4 1.4 1.8 2.3H21v4h-2.2a6.5 6.5 0 0 1-1.8 2V19h-3v-1.3h-4V19H7v-2.4a5.2 5.2 0 0 1-2.5-4.1Z"/><path d="M4.5 12C3.3 12 2.5 11.2 2.5 10"/><path d="M15.5 11h.01"/><path d="M9.5 9.8h3"/></symbol>
+  <symbol id="i-takeout" viewBox="0 0 24 24"><g transform="translate(-1 7) scale(.8)" stroke-width="1.8"><path d="M4.5 12.5c0-3.3 2.9-5.5 6.5-5.5h3l3-2.2v3.5c.8.6 1.4 1.4 1.8 2.3H21v4h-2.2a6.5 6.5 0 0 1-1.8 2V19h-3v-1.3h-4V19H7v-2.4a5.2 5.2 0 0 1-2.5-4.1Z"/><path d="M4.5 12C3.3 12 2.5 11.2 2.5 10"/><path d="M15.5 11h.01"/><path d="M9.5 9.8h3"/></g><path d="M18.5 9V2.5"/><path d="m15.5 5.5 3-3 3 3"/></symbol>
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 14V4"/><path d="m8 8 4-4 4 4"/><path d="M4 14v5h16v-5"/></symbol>
   <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M4 14v5h16v-5"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></symbol>
@@ -655,6 +697,7 @@
       <div class="small" id="pace"></div>
       <button type="button" class="tag why" data-why="saved"><span id="savedMonth">0</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></button>
     </div>
+    <div class="cols"><div>
     <div class="card" id="leftCard" hidden>
       <h2><button type="button" class="why" data-why="left">Left to spend<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></button></h2>
       <div class="left-num" id="leftNum" data-why="left"></div>
@@ -662,11 +705,15 @@
       <div class="small" id="leftDay"></div>
     </div>
     <div class="tiles" id="tiles" role="group" aria-label="Shortcuts"></div>
+    <div class="card" id="billCard" hidden>
+      <div class="card-head"><h2>Bills due</h2><button type="button" class="text-btn" data-goto="bills">All bills</button></div>
+      <ul id="billDue"></ul>
+    </div>
     <div class="card nudge" id="yearCard" hidden>
       <span class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bars"/></svg></span>
       <h2 id="yearCardTitle"></h2>
       <div class="small" id="yearCardText"></div>
-      <div class="acts"><button type="button" class="text-btn" id="yearOpen">See your year</button><button type="button" class="text-btn" id="yearLater">Not now</button></div>
+      <div class="acts"><button type="button" class="text-btn" id="yearOpen">Open My year</button><button type="button" class="text-btn" id="yearLater">Not now</button></div>
     </div>
     <div class="card nudge" id="reviewCard" hidden>
       <span class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bars"/></svg></span>
@@ -680,10 +727,7 @@
       <div class="small" id="backupDueText"></div>
       <div class="acts"><button type="button" class="text-btn" id="backupNow">Back up now</button><button type="button" class="text-btn" id="backupLater">Not now</button></div>
     </div>
-    <div class="card" id="billCard" hidden>
-      <div class="card-head"><h2>Bills due</h2><button type="button" class="text-btn" data-goto="bills">All bills</button></div>
-      <ul id="billDue"></ul>
-    </div>
+    </div><div>
     <button type="button" class="card goal" data-goto="goals" id="goalSlot" hidden></button>
     <div class="card" id="budgetCard" hidden>
       <div class="card-head"><h2>Budgets</h2><button type="button" class="text-btn" data-more="budgets">Edit</button></div>
@@ -704,17 +748,18 @@
       <ul id="recentList"></ul>
       <button type="button" class="more" data-goto="activity" id="seeAll">See all activity</button>
     </div>
+    </div></div>
   </section>
 
   <section data-section="activity" hidden>
-    <div class="searchbar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="search" type="search" placeholder="Search entries" aria-label="Search entries" autocomplete="off"></div>
+    <div class="searchbar" id="entrySearch" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="search" type="search" placeholder="Search entries" aria-label="Search entries" autocomplete="off"></div>
     <div class="month" id="txMonth">
       <button type="button" class="round" data-step="-1" aria-label="Previous month"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 17-5-5 5-5"/></svg></button>
       <span class="label"></span>
       <button type="button" class="round" data-step="1" aria-label="Next month"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 17 5-5-5-5"/></svg></button>
     </div>
     <p class="small note" id="txCount" role="status" hidden></p>
-    <button type="button" class="card link" id="reviewBtn" hidden><span class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bars"/></svg></span><span class="name">Month in review</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-next"/></svg></button>
+    <div class="cols" id="actCols"><div>
     <div class="toggle" id="actKind">
       <button type="button" data-act="chart"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pie"/></svg>Chart</button>
       <button type="button" data-act="calendar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar"/></svg>Calendar</button>
@@ -729,18 +774,27 @@
     <div class="card" id="pieCard" hidden>
       <div class="toggle" id="pieKind">
         <button type="button" data-pie="expense">Spending</button>
-        <button type="button" data-pie="income">Money in</button>
+        <button type="button" data-pie="income">Income</button>
         <button type="button" data-pie="saving">Saving</button>
       </div>
-      <div id="pie"></div>
+      <div class="pie-wrap">
+        <div id="pie"></div>
+        <div class="key" id="pieKey" role="group" aria-label="Show one part"></div>
+      </div>
       <div class="small pie-msg" id="pieMsg" role="status"></div>
-      <div class="key" id="pieKey" role="group" aria-label="Show one part"></div>
+      <button type="button" class="more" id="reviewBtn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bars"/></svg>Month in review</button>
     </div>
-    <div id="txList"></div>
+    </div><div id="txList"></div></div>
   </section>
 
   <section data-section="goals" hidden>
-    <div class="small lead"><button type="button" class="why" data-why="savedAll"><span id="savedAll"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></button></div>
+    <div class="small lead" id="goalLead"><button type="button" class="why" data-why="savedAll"><span id="savedAll"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></button></div>
+    <div class="cols" id="goalCols"><div>
+    <div class="card invite" id="goalInvite" hidden>
+      <h2>Save for something</h2>
+      <div class="small">Set a goal, such as a holiday or an emergency fund. This page then shows how far you are, how much to save each month and when it will be ready.</div>
+      <button class="btn" type="button" id="firstGoal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Set your first goal</button>
+    </div>
     <div id="goalList"></div>
     <button class="btn outline add" type="button" id="newGoal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>New goal</button>
     <div class="card" id="cushionCard" hidden>
@@ -748,14 +802,15 @@
       <div class="cushion" id="cushion"></div>
       <div class="small" id="cushionHow"></div>
     </div>
-    <div class="card">
+    </div><div class="card" id="savingsCard">
       <h2>In and out of savings</h2>
       <ul id="savingsList"></ul>
-    </div>
+    </div></div>
   </section>
 
   <section data-section="invest" hidden>
     <div class="hero" id="holdHero"></div>
+    <div class="cols"><div>
     <div class="card" id="chartCard" hidden>
       <h2>Worth over time</h2>
       <div id="worthChart"></div>
@@ -779,6 +834,7 @@
       <ul id="marketList"></ul>
     </div>
     <button class="btn outline add" type="button" id="newHold"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Add holding</button>
+    </div><div>
     <div class="card" id="fdCard" hidden>
       <h2>Fixed deposits</h2>
       <ul id="fdList"></ul>
@@ -797,6 +853,7 @@
     <p class="small note" id="chartSoon" hidden>A chart of what your holdings are worth starts once you have opened the app on two different days.</p>
     <div class="small note" id="rateMsg" role="status"></div>
     <p class="small note">This page only shows your own numbers. It is not financial advice.</p>
+    </div></div>
   </section>
 
   <section data-section="bills" hidden>
@@ -811,7 +868,7 @@
     <div class="hero" id="oweHero"></div>
     <div class="card" id="oweInCard"><h2>Owed to you</h2><ul id="oweIn"></ul></div>
     <div class="card" id="oweOutCard"><h2>You owe</h2><ul id="oweOut"></ul></div>
-    <button class="btn outline add" type="button" id="newOwe"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Add who owes what</button>
+    <button class="btn outline add" type="button" id="newOwe"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Add what is owed</button>
     <div class="card" id="oweDoneCard" hidden><details><summary id="oweDoneSum"></summary><ul id="oweDone"></ul></details></div>
     <p class="small note">A list to remember who owes what. It doesn't change your spending or wallets. When money changes hands, add an entry too if you want it counted.</p>
   </section>
@@ -884,7 +941,7 @@
       <details class="fine"><summary>What is sent, and to whom</summary>
         <ul class="small">
           <li>Your key stays on this device and is never part of a backup.</li>
-          <li>Finnhub gets what you type in the Investments search, and your tickers. Never your amounts.</li>
+          <li>Finnhub gets what you type in the Invest search, and your tickers. Never your amounts.</li>
           <li>TradingView draws the graph when you open a stock or ETF. It gets the ticker, this page's address and your IP address, never your amounts or key. It works without a key.</li>
           <li>Exchange rates are the European Central Bank's daily ones, from frankfurter.dev.</li>
         </ul>
@@ -924,7 +981,7 @@
   <button type="button" class="tab" data-view="goals"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h8l1 2h6v9h-7l-1-2H5"/></svg><span>Goals</span></button>
   <button type="button" class="tab" data-view="invest"><svg class="ic open" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Invest</span></button>
   <button type="button" class="tab wide" data-view="bills"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bill"/></svg><span>Bills</span></button>
-  <button type="button" class="tab wide" data-view="owed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-people"/></svg><span>Who owes who</span></button>
+  <button type="button" class="tab wide" data-view="owed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-people"/></svg><span>Owed</span></button>
   <button type="button" class="tab wide" data-view="loans"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bank"/></svg><span>Loans</span></button>
   <button type="button" class="tab wide" data-view="tax" id="taxTab" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-percent"/></svg><span>Tax relief</span></button>
   <button type="button" class="tab wide" data-view="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
@@ -937,7 +994,7 @@
       <button type="button" data-type="expense" class="on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-minus"/></svg>Expense</button>
       <button type="button" data-type="income"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plusc"/></svg>Income</button>
       <button type="button" data-type="saving"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pig"/></svg>Saving</button>
-      <button type="button" data-type="withdraw"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-out"/></svg>Take out</button>
+      <button type="button" data-type="withdraw"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-takeout"/></svg>Take out</button>
     </div>
     <div class="quick" id="quick" role="group" aria-label="Fill in something you add often" hidden></div>
     <div class="amount">
@@ -956,7 +1013,7 @@
       <div class="small hint" id="reliefHint" role="status"></div>
       <div class="field" id="repeatWrap"><label for="fRepeat">Repeats</label><select id="fRepeat"></select></div>
     </details>
-    <button class="btn" type="submit">Save entry</button>
+    <div class="save-bar"><button class="btn" type="submit">Save entry</button></div>
     <button class="btn quiet" type="button" id="delEntry" hidden>Delete entry</button>
   </form>
 </div>
@@ -976,7 +1033,7 @@
       <div id="gReady" role="status"></div>
       <div class="small">Slide to try other amounts. Nothing is saved from this, and interest isn't counted.</div>
     </div>
-    <button class="btn" type="submit">Save goal</button>
+    <div class="save-bar"><button class="btn" type="submit">Save goal</button></div>
     <button class="btn quiet" type="button" id="delGoal" hidden>Delete goal</button>
   </form>
 </div>
@@ -992,7 +1049,7 @@
     <div class="field"><label for="bCat">Category</label><select id="bCat"></select></div>
     <div class="field"><label for="bEvery">Repeats</label><select id="bEvery"></select></div>
     <div class="field"><label for="bNext">Next due</label><input id="bNext" type="date" max="2999-12-31" required></div>
-    <button class="btn" type="submit">Save bill</button>
+    <div class="save-bar"><button class="btn" type="submit">Save bill</button></div>
     <div class="pair" id="billActs" hidden>
       <button class="btn outline" type="button" id="payBill">Mark paid</button>
       <button class="btn outline" type="button" id="skipBill">Skip this time</button>
@@ -1006,7 +1063,7 @@
     <div class="sheet-head"><h2 id="budgetTitle">Monthly budgets</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
     <div class="small">The most you want to spend on each category in a month. Leave one blank for no budget.</div>
     <div id="budgetFields"></div>
-    <button class="btn" type="submit">Save budgets</button>
+    <div class="save-bar"><button class="btn" type="submit">Save budgets</button></div>
   </form>
 </div>
 
@@ -1020,7 +1077,7 @@
     <div class="field"><label for="wName">Name</label><input id="wName" type="text" maxlength="20" placeholder="e.g. Cash, Touch 'n Go" required></div>
     <div class="small hint" id="wHint">Type what is in it now. Entries you add with this wallet then move its balance.</div>
     <details id="wWhy" hidden><summary>How this balance is worked out</summary><ul id="wWhyRows"></ul></details>
-    <button class="btn" type="submit">Save wallet</button>
+    <div class="save-bar"><button class="btn" type="submit">Save wallet</button></div>
     <button class="btn quiet" type="button" id="delWallet" hidden>Delete wallet</button>
   </form>
 </div>
@@ -1037,14 +1094,14 @@
     <div class="small hint" id="moveHint" role="status"></div>
     <div class="field"><label for="mDate">Date</label><input id="mDate" type="date" max="9999-12-31" required></div>
     <div class="field"><label for="mNote">Note</label><input id="mNote" type="text" maxlength="60" placeholder="Optional"></div>
-    <button class="btn" type="submit">Save move</button>
+    <div class="save-bar"><button class="btn" type="submit">Save move</button></div>
     <button class="btn quiet" type="button" id="delMove" hidden>Delete move</button>
   </form>
 </div>
 
 <div class="sheet-bg" id="oweSheet" role="dialog" aria-modal="true" aria-labelledby="oweTitle">
   <form class="sheet" id="oweForm">
-    <div class="sheet-head"><h2 id="oweTitle">Add who owes what</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
+    <div class="sheet-head"><h2 id="oweTitle">Add what is owed</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
     <div class="toggle" id="oweDir">
       <button type="button" data-dir="in">They owe me</button>
       <button type="button" data-dir="out">I owe them</button>
@@ -1057,7 +1114,7 @@
     <datalist id="oweNames"></datalist>
     <div class="field"><label for="oNote">What for</label><input id="oNote" type="text" maxlength="60" placeholder="Optional"></div>
     <div class="field"><label for="oDate">Date</label><input id="oDate" type="date" max="9999-12-31" required></div>
-    <button class="btn" type="submit">Save</button>
+    <div class="save-bar"><button class="btn" type="submit">Save</button></div>
     <button class="btn outline" type="button" id="oSettle" hidden></button>
     <button class="btn quiet" type="button" id="delOwe" hidden>Delete</button>
   </form>
@@ -1085,7 +1142,7 @@
       <div id="lExtraResult" role="status"></div>
       <div class="small">Slide to try paying more. Nothing is saved from this. Check with your lender first: some charge for paying early.</div>
     </div>
-    <button class="btn" type="submit">Save loan</button>
+    <div class="save-bar"><button class="btn" type="submit">Save loan</button></div>
     <button class="btn quiet" type="button" id="delLoan" hidden>Delete loan</button>
   </form>
 </div>
@@ -1123,10 +1180,10 @@
 <div class="sheet-bg" id="mixSheet" role="dialog" aria-modal="true" aria-labelledby="mixTitle">
   <form class="sheet" id="mixForm">
     <div class="sheet-head"><h2 id="mixTitle">Target mix</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
-    <div class="small">How you would like your investments split, in percent. The parts add up to 100. Investments then shows how far each type is from its aim.</div>
+    <div class="small">How you would like your investments split, in percent. The parts add up to 100. Invest then shows how far each type is from its aim.</div>
     <div id="mixFields"></div>
     <div class="mix-total" id="mixTotal" role="status"></div>
-    <button class="btn" type="submit" id="mixSave">Save target mix</button>
+    <div class="save-bar"><button class="btn" type="submit" id="mixSave">Save target mix</button></div>
     <button class="btn quiet" type="button" id="mixClear" hidden>Remove target mix</button>
   </form>
 </div>
@@ -1161,7 +1218,7 @@
     <div class="chips terms" data-for="fd" id="hTerm" role="group" aria-label="Length"></div>
     <div class="field" data-for="fd"><label for="hEnd">Maturity date</label><input id="hEnd" type="date" max="9999-12-31" required></div>
     <div class="small hint" data-for="fd" id="fdHint" role="status"></div>
-    <button class="btn" type="submit">Save holding</button>
+    <div class="save-bar"><button class="btn" type="submit">Save holding</button></div>
     <button class="btn outline" type="button" id="holdDiv" hidden>Add dividend</button>
     <button class="btn quiet" type="button" id="delHold" hidden>Delete holding</button>
   </form>
@@ -1211,7 +1268,7 @@
     <label class="small" for="rText">Or paste backup text</label>
     <textarea id="rText"></textarea>
     <div class="small hint" id="restoreMsg" role="status"></div>
-    <button class="btn" type="submit" id="restoreBtn">Check backup</button>
+    <div class="save-bar"><button class="btn" type="submit" id="restoreBtn">Check backup</button></div>
   </form>
 </div>
 
@@ -1228,7 +1285,7 @@
 <div class="toast-at" role="status"><div class="toast" id="toast" hidden><svg class="ic tick" id="toastTick" viewBox="0 0 24 24" aria-hidden="true" hidden><path pathLength="1" d="m5 12.5 4.5 4.5L19 7.5"/></svg><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
 
 <script>
-  const APP_VERSION = "1.23.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.24.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   // Icons are the symbols at the top of the page
   const ic = (name) => svg(`<use href="#i-${name}"/>`);
@@ -1249,7 +1306,7 @@
   const own = (map, key) => Object.prototype.hasOwnProperty.call(map, key) ? map[key] : "";
   const catIcon = (name) => own(CAT_ICONS, name) || guess(String(name), "tag");
   const purseIcon = (name) => /cash|tunai/i.test(name) ? "cash" : /card|visa|master|credit|debit|amex/i.test(name) ? "card" : /bank|cimb|rhb|dbs|ocbc|uob|saving/i.test(name) ? "bank" : /pay|touch|tng|grab|boost|wallet/i.test(name) ? "phone" : "wallet";
-  const iconOf = (t) => t.type === "expense" ? catIcon(t.category) : t.type === "income" ? own(IN_ICONS, t.category) || "plusc" : t.type === "saving" ? "pig" : "out";
+  const iconOf = (t) => t.type === "expense" ? catIcon(t.category) : t.type === "income" ? own(IN_ICONS, t.category) || "plusc" : t.type === "saving" ? "pig" : "takeout";
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
   const INCOME_CATS = ["Salary", "Side income", "Dividends", "Gift", "Refund", "Other"];
@@ -1478,6 +1535,19 @@
       if (!old.includes(text)) localStorage.setItem(DAMAGED_KEY, old ? old + "\n\n" + text : text);
     } catch (e) { unsafe = true; }
   }
+  // The currency to start with, for someone new: from the phone's time zone, then its language's country
+  const ZONES = [["MYR", /^Asia\/(Kuala_Lumpur|Kuching)$/], ["SGD", /^(Asia\/)?Singapore$/], ["JPY", /^(Asia\/Tokyo|Japan)$/], ["CNY", /^(Asia\/(Shanghai|Urumqi|Chongqing|Harbin)|PRC)$/], ["INR", /^Asia\/(Kolkata|Calcutta)$/],
+    ["IDR", /^Asia\/(Jakarta|Makassar|Jayapura|Pontianak)$/], ["AUD", /^Australia\//], ["GBP", /^(Europe\/(London|Belfast)|GB)$/],
+    ["EUR", /^Europe\/(Amsterdam|Athens|Berlin|Bratislava|Brussels|Busingen|Dublin|Helsinki|Lisbon|Ljubljana|Luxembourg|Madrid|Malta|Monaco|Paris|Riga|Rome|San_Marino|Sofia|Tallinn|Vatican|Vienna|Vilnius|Zagreb)$/]];
+  const PLACES = { MY: "MYR", SG: "SGD", JP: "JPY", CN: "CNY", IN: "INR", ID: "IDR", AU: "AUD", GB: "GBP", ...Object.fromEntries("AT BE BG CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK".split(" ").map(c => [c, "EUR"])) };
+  function localCurrency() {
+    try {
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "", hit = ZONES.find(([, re]) => re.test(zone));
+      if (hit) return hit[0];
+      if (/^America\//.test(zone)) return "USD";
+      return PLACES[new Intl.Locale(navigator.language).region] || "USD";
+    } catch (e) { return "USD"; }
+  }
   function load() {
     let text = null;
     try { text = localStorage.getItem(STORE_KEY); } catch (e) {}
@@ -1488,7 +1558,7 @@
       if (!r || r.lost) setAside(text);
       if (r) return r.data;
     }
-    return { tx: [], goals: [], holdings: [], bills: [], categories: [], currency: "USD", history: [], budgets: [], wallets: [], moves: [], owes: [], loans: [], mix: [], taxRelief: false };
+    return { tx: [], goals: [], holdings: [], bills: [], categories: [], currency: localCurrency(), history: [], budgets: [], wallets: [], moves: [], owes: [], loans: [], mix: [], taxRelief: false };
   }
   let data = load();
 
@@ -1665,8 +1735,6 @@
     renderOwed();
     renderLoans();
     renderTax();
-    yearCardUi();
-    reviewCardUi();
     reviewBtnUi(inMonth);
     tilesUi();
     setUi();
@@ -1689,7 +1757,7 @@
     $("seeAll").hidden = !data.tx.length && !data.moves.length;
     renderActivity(inMonth);
     const deposits = newest(data.tx.filter(isSaving));
-    $("savingsList").innerHTML = deposits.length ? deposits.map(t => txRow(t, true)).join("") : `<li class="empty">No deposits yet</li>`;
+    $("savingsList").innerHTML = deposits.map(t => txRow(t, true)).join("");
     renderSearch();
     backupUi();
     troubleUi();
@@ -1719,7 +1787,7 @@
     $("leftBar").className = over ? "over" : left >= 0 && used > .9 ? "warn" : "";
     const now = todayStr(), cur = monthKey() === now.slice(0, 7);
     const days = new Date(viewYear, viewMonth + 1, 0).getDate() - Number(now.slice(8)) + 1;
-    $("leftDay").textContent = over ? "You spent more than came in" : left < 0 ? `You saved ${money(-left)} more than was left after spending` : cur && left > 0 ? days === 1 ? "For today, the last day of the month" : `About ${money(left / days)} a day for ${days} days` : "";
+    $("leftDay").textContent = over ? "You spent more than your income" : left < 0 ? `You saved ${money(-left)} more than was left after spending` : cur && left > 0 ? days === 1 ? "For today, the last day of the month" : `About ${money(left / days)} a day for ${days} days` : "";
   }
 
   // ---- Budgets: the most to spend on a category in a month ----
@@ -1786,7 +1854,7 @@
     const mine = data.tx.filter(t => t.walletId === w.id), into = data.moves.filter(m => m.to === w.id), out = data.moves.filter(m => m.from === w.id);
     const line = (title, list, sign) => list.length ? { title, sub: `${list.length} ${list.length === 1 ? "time" : "times"}`, val: signed(sign * cents(list.reduce((a, x) => a + x.amount, 0))) } : null;
     const of = (type) => mine.filter(t => t.type === type);
-    return whyRows([{ title: "Before any of these", val: money(w.start) }, line("Money in", of("income"), 1), line("Taken out of savings", of("withdraw"), 1), line("Spent", of("expense"), -1), line("Put into savings", of("saving"), -1),
+    return whyRows([{ title: "Before any of these", val: money(w.start) }, line("Income", of("income"), 1), line("Taken out of savings", of("withdraw"), 1), line("Spent", of("expense"), -1), line("Put into savings", of("saving"), -1),
       line("Moved in", into, 1), line("Moved out", out, -1)].filter(Boolean), { title: "Balance", val: money(walletBal(w)) });
   }
   let editingWallet = null, balTyped = false; // only a balance that was typed replaces the one worked out from the entries
@@ -1837,7 +1905,8 @@
   const movesIn = (start) => data.moves.filter(m => m.date.startsWith(start));
   const purseName = (id) => id ? (data.wallets.find(w => w.id === id) || {}).name || "Deleted wallet" : "Deleted wallet";
   const moveName = (m) => `${purseName(m.from)} to ${purseName(m.to)}`;
-  const moveRow = (m, withDate) => row({ icon: "move", title: moveName(m), sub: [withDate ? dateText(m, true) : "", "Moved", withDate === false ? "" : m.note].filter(Boolean).join(" · "), val: money(m.amount), attr: `data-move="${m.id}"` });
+  const nearDate = (t) => dateText(t, !sameYear(t.date)); // the year only when it isn't this one
+  const moveRow = (m, withDate) => row({ icon: "move", title: moveName(m), sub: [withDate ? nearDate(m) : "", "Moved", withDate === false ? "" : m.note].filter(Boolean).join(" · "), val: money(m.amount), attr: `data-move="${m.id}"` });
   const anyRow = (x, withDate) => isMove(x) ? moveRow(x, withDate) : txRow(x, withDate);
   const findMoves = (q) => data.moves.filter(m => matches(q, [moveName(m), "moved money between wallets transfer top up", m.note, m.date, dateText(m, true), monthText(m.date), ...nums(m.amount)]));
   let editingMove = null, sides = { mFrom: "", mTo: "" };
@@ -1927,7 +1996,7 @@
   function openOwe(id) {
     editingOwe = id;
     const o = data.owes.find(x => x.id === id);
-    $("oweTitle").textContent = o ? "Edit" : "Add who owes what";
+    $("oweTitle").textContent = o ? "Edit" : "Add what is owed";
     setOweDir(o ? o.dir : "in");
     $("oAmount").value = o ? grouped(o.amount) : "";
     $("oName").value = o ? o.name : "";
@@ -1943,7 +2012,7 @@
   }
   function typedOwe() {
     const amount = cents(amountIn("oAmount")), name = $("oName").value.trim().slice(0, 30);
-    if (!$("oweForm").reportValidity() || !name || !(amount > 0)) return null;
+    if (!complete($("oweForm")) || !name || !(amount > 0)) return null;
     const old = data.owes.find(x => x.id === editingOwe);
     return { id: old ? old.id : uid(), name, amount, dir: oweDir, note: $("oNote").value.trim().slice(0, 60), date: $("oDate").value, settled: old ? old.settled : "" };
   }
@@ -2154,7 +2223,7 @@
     const m = reviewMonth();
     let seen = "";
     try { seen = localStorage.getItem(REVIEW_KEY) || ""; } catch (e) {}
-    $("reviewCard").hidden = !m || seen === m || !$("yearCard").hidden; // one look back at a time
+    $("reviewCard").hidden = !m || seen === m || !$("backupDue").hidden || !$("yearCard").hidden;
     if ($("reviewCard").hidden) return;
     const list = inMonthOf(m), name = new Date(m + "-01T00:00").toLocaleDateString(undefined, { month: "long" });
     $("reviewCardTitle").textContent = `${name} in review`;
@@ -2184,10 +2253,10 @@
       const d = spent - usual, p = usual ? Math.round(Math.abs(d) / usual * 100) : 0;
       tag = Math.abs(d) < 1 || p < 3 ? "About the same as usual" : `${money(Math.abs(d))} ${d > 0 ? "more" : "less"} than usual (${p}%)`;
     }
-    if (income) rows.push({ title: "Money in", val: money(income) });
+    if (income) rows.push({ title: "Income", val: money(income) });
     if (saved) rows.push({ title: saved > 0 ? "Saved" : "Taken out of savings", val: money(Math.abs(saved)) });
     if (income) { const left = Math.round((income - spent - saved) * 100) / 100; const over = shortBy(income, spent, saved);
-      rows.push(over ? { title: "Spent more than came in", val: money(over), cls: "loss" } : { title: left < 0 ? "Saved more than was left" : "Left over", val: money(Math.abs(left)) }); }
+      rows.push(over ? { title: "Spent more than your income", val: money(over), cls: "loss" } : { title: left < 0 ? "Saved more than was left" : "Left over", val: money(Math.abs(left)) }); }
     // Category that moved most against its own usual
     const cats = [...new Set(list.filter(t => t.type === "expense").map(t => t.category))];
     const top = cats.map(c => ({ c, v: spentOn(c, m) })).sort((a, b) => b.v - a.v)[0];
@@ -2245,7 +2314,7 @@
       const list = data.tx.filter(t => t.date.startsWith(monthKey())), income = sum(list, "income"), spent = sum(list, "expense"), saved = net(list), left = cents(income - spent - saved), over = shortBy(income, spent, saved);
       const now = todayStr(), end = new Date(viewYear, viewMonth + 1, 0).getDate(), days = end - Number(now.slice(8)) + 1, cur = monthKey() === now.slice(0, 7);
       const due = cur ? [...billDays(monthKey())].filter(([d]) => d >= now).flatMap(([, b]) => b) : [], owed = cents(due.reduce((a, b) => a + b.amount, 0));
-      const rows = [{ title: "Came in", val: money(income) }, { title: "Spent", val: signed(-spent) }];
+      const rows = [{ title: "Income", val: money(income) }, { title: "Spent", val: signed(-spent) }];
       if (saved && !(over && saved > 0)) rows.push(saved > 0 ? { title: "Saved", val: signed(-saved) } : { title: "Taken out of savings", val: signed(-saved) });
       return { title: "Left to spend in " + monthText(monthKey() + "-01"), num: over ? money(over) + " over" : money(Math.max(0, left)), rows, total: over ? { title: "Over", val: money(-over), cls: "loss" } : { title: left < 0 ? "Saved past what was left" : "Left", val: money(left) },
         notes: [over && saved > 0 ? `The ${money(saved)} you saved isn't in this sum, because you still have it.` : "",
@@ -2301,9 +2370,9 @@
     const day = todayStr().slice(5), y = yearNow(), list = y ? inMonthOf(y + "-") : [];
     let seen = "";
     try { seen = localStorage.getItem(YEAR_KEY) || ""; } catch (e) {}
-    $("yearCard").hidden = !(day >= "12-15" || day <= "01-31") || list.length < 10 || seen === yearMark() || (day <= "01-31" && y === todayStr().slice(0, 4));
+    $("yearCard").hidden = !$("backupDue").hidden || !(day >= "12-15" || day <= "01-31") || list.length < 10 || seen === yearMark() || (day <= "01-31" && y === todayStr().slice(0, 4));
     if ($("yearCard").hidden) return;
-    $("yearCardTitle").textContent = `Your ${y} in review`;
+    $("yearCardTitle").textContent = `Look back on ${y}`;
     $("yearCardText").textContent = "Where your money went, and your best month";
   }
   const seenYear = () => { try { localStorage.setItem(YEAR_KEY, yearMark()); } catch (e) {} yearCardUi(); reviewCardUi(); };
@@ -2336,7 +2405,7 @@
     }
     if (saved || income) {
       const best = months.map(m => ({ m, v: of(m, "saved") })).reduce((a, b) => b.v > a.v ? b : a), rows = [];
-      if (income) rows.push({ title: "Came in", val: money(income) });
+      if (income) rows.push({ title: "Income", val: money(income) });
       if (income && saved > 0) rows.push({ title: "Share you saved", val: pctOfAll(Math.min(1, saved / income)) });
       if (best.v > 0) rows.push({ title: "Best month", sub: monthName(best.m), val: money(best.v) });
       cards.push(["", `<h3>${saved < 0 ? "Taken out of savings" : "What you put aside"}</h3>${big(money(Math.abs(saved)))}<ul style="margin-top:12px">${rows.map(row).join("")}</ul>`]);
@@ -2371,7 +2440,7 @@
   }
   function setYear(y) {
     const cards = yearCards(y), years = yearsWith().slice(-4);
-    $("yearTitle").textContent = "Year in review";
+    $("yearTitle").textContent = "My year";
     $("yearPick").hidden = years.length < 2;
     $("yearPick").innerHTML = years.map(x => `<button type="button" data-year="${x}" aria-pressed="${x === y}">${x}</button>`).join("");
     $("slides").innerHTML = cards.map(([cls, html], i) => `<div class="slide ${cls}" role="group" aria-label="Card ${i + 1} of ${cards.length}">${html}</div>`).join("");
@@ -2435,10 +2504,10 @@
       { icon: "gauge", name: "Budgets", attr: 'data-more="budgetsHere"' },
       { icon: "wallet", name: "Wallets", attr: 'data-more="walletsHere"' },
       { icon: "calendar", name: "Calendar", attr: 'data-more="calendar"' },
-      { icon: "people", name: "Owed", attr: 'data-goto="owed"', label: "Who owes who" },
+      { icon: "people", name: "Owed", attr: 'data-goto="owed"' },
       { icon: "bank", name: "Loans", attr: 'data-goto="loans"' },
       (data.taxRelief || data.currency === "MYR") && { icon: "percent", name: "Tax relief", attr: 'data-goto="tax"' },
-      yearsWith().length && { icon: "bars", name: "My year", attr: 'data-more="year"', label: "Year in review" },
+      yearsWith().length && { icon: "bars", name: "My year", attr: 'data-more="year"' },
       { icon: "calc", name: "Calculator", attr: 'data-more="calc"', label: "Growth calculator" },
       { icon: "backup", name: "Backup", attr: 'data-goto="settings" data-at="setBackup"' },
     ].filter(Boolean).slice(0, 8);
@@ -2530,16 +2599,16 @@
     { icon: "home", title: "Home", sub: "Month, categories, recent entries", words: "overview spent", goto: "home" },
     { icon: "list", title: "Activity", sub: "Every entry, by day", words: "transactions history pie chart breakdown", goto: "activity" },
     { icon: "flag", title: "Goals", sub: "Savings goals, deposits and safety cushion", words: "target forecast withdraw take out", goto: "goals" },
-    { icon: "trend", title: "Investments", sub: "Holdings and gain or loss", words: "stocks shares funds etf fixed deposit bank savings chart worth over time maturity", goto: "invest" },
+    { icon: "trend", title: "Invest", sub: "Holdings and gain or loss", words: "stocks shares funds etf fixed deposit bank savings chart worth over time maturity", goto: "invest" },
     { icon: "bill", title: "Bills", sub: "What is due, and repeating bills", words: "subscriptions rent monthly weekly yearly", goto: "bills" },
-    { icon: "calc", title: "Growth calculator", sub: "Investments", words: "compound interest example future", goto: "invest", at: "openCalc" },
+    { icon: "calc", title: "Growth calculator", sub: "Invest", words: "compound interest example future", goto: "invest", at: "openCalc" },
     { icon: "screen", title: "Currency and theme", sub: "Settings", words: "display dark light mode symbol exchange rate conversion", goto: "settings", at: "setDisplay" },
     { icon: "tag", title: "Your categories", sub: "Settings", words: "custom", goto: "settings", at: "setCats" },
     { icon: "trend", title: "Live prices", sub: "Settings", words: "finnhub key ticker", goto: "settings", at: "setLive" },
     { icon: "backup", title: "Backup and restore", sub: "Settings", words: "export import download copy file", goto: "settings", at: "setBackup" },
-    { icon: "people", title: "Who owes who", sub: "Money lent and borrowed", words: "owe owed lend lent borrow debt friend iou", goto: "owed" },
+    { icon: "people", title: "Owed", sub: "Money lent and borrowed", words: "who owes who owe owed lend lent borrow debt friend iou", goto: "owed" },
     { icon: "bank", title: "Loans", sub: "Payoff date and paying extra", words: "loan debt ptptn car home mortgage payoff interest", goto: "loans" },
-    { icon: "pie", title: "Target mix", sub: "Investments", words: "allocation spread rebalance portfolio split", goto: "invest", at: "allocCard" },
+    { icon: "pie", title: "Target mix", sub: "Invest", words: "allocation spread rebalance portfolio split", goto: "invest", at: "allocCard" },
     { icon: "percent", title: "Tax relief", sub: "Malaysian personal reliefs by year", words: "tax relief lhdn hasil income tax lifestyle sports medical sspn prs epf insurance receipts", goto: "tax" },
     { icon: "bars", title: "Month in review", sub: "How a month went against your usual", words: "review summary report recap last month", more: "review" },
     { icon: "table", title: "Export to CSV", sub: "Settings", words: "csv excel spreadsheet sheets export download", goto: "settings", at: "setBackup" },
@@ -2547,7 +2616,7 @@
     { icon: "wallet", title: "Wallets", sub: "Cash, cards and e-wallets", words: "wallet cash card ewallet e-wallet touch n go grabpay balance", more: "wallet" },
     { icon: "move", title: "Move money between wallets", sub: "Top-ups and cash withdrawals", words: "transfer topup top up reload atm cash wallet move", more: "move" },
     { icon: "calendar", title: "Month calendar", sub: "Spending and bills by day", words: "calendar day days heatmap bills due", more: "calendar" },
-    { icon: "bars", title: "Year in review", sub: "Your year in a few cards", words: "year annual yearly recap summary wrapped review", more: "year" },
+    { icon: "bars", title: "My year", sub: "Your year in a few cards", words: "year annual yearly recap summary wrapped review", more: "year" },
     { icon: "eye", title: "Hide or show amounts", sub: "For when someone is next to you", words: "hide show privacy private blur eye amounts", more: "hide" },
   ];
   const MAX_FOUND = 20;
@@ -2570,12 +2639,12 @@
     $("findMsg").textContent = n ? `${n} ${n === 1 ? "result" : "results"}` : `Nothing matches “${q}”`;
     const group = (name, rows, extra = "") => rows.length ? `<div class="card"><h2>${name}</h2><ul>${rows.join("")}</ul>${extra}</div>` : "";
     $("findResults").innerHTML =
-      group("Entries", tx.slice(0, MAX_FOUND).map(t => txRow(t, true)), tx.length > MAX_FOUND ? `<button type="button" class="more" id="allFound">Show all ${tx.length} in Activity</button>` : "")
+      group("Entries", tx.slice(0, MAX_FOUND).map(t => txRow(t, true, q)), tx.length > MAX_FOUND ? `<button type="button" class="more" id="allFound">Show all ${tx.length} in Activity</button>` : "")
       + group("Moved between wallets", moved.slice(0, MAX_FOUND).map(m => moveRow(m, true)))
       + group("Goals", goals.map(g => row({ icon: "flag", title: g.name, val: `${money(savedOf(g))} of ${money(g.target)}`, attr: `data-goal="${g.id}"` })))
       + group("Holdings", holds.map(holdRow))
       + group("Bills", bills.map(laterRow))
-      + group("Who owes who", owes.map(o => row({ icon: "people", title: o.name, sub: [o.dir === "in" ? "Owes you" : "You owe", o.note, o.settled ? "settled" : ""].filter(Boolean).join(" · "), val: money(o.amount), attr: `data-owe="${o.id}"` })))
+      + group("Owed", owes.map(o => row({ icon: "people", title: o.name, sub: [o.dir === "in" ? "Owes you" : "You owe", o.note, o.settled ? "settled" : ""].filter(Boolean).join(" · "), val: money(o.amount), attr: `data-owe="${o.id}"` })))
       + group("Loans", loans.map(l => row({ icon: "bank", title: l.name, sub: loanSays(l).text, val: money(loanNow(l).balance), attr: `data-loan="${l.id}"` })))
       + group("Pages and settings", pages.map(p => row({ icon: p.icon, title: p.title, sub: p.sub, attr: p.more ? `data-more="${p.more}"` : `data-goto="${p.goto}"${p.at ? ` data-at="${p.at}"` : ""}` })));
   }
@@ -2592,12 +2661,16 @@
     const moved = q ? findMoves(q) : part ? [] : movesIn(monthKey());
     const list = newest([...(q ? findTx(q) : part ? inMonth.filter(part) : inMonth), ...moved]).filter(t => !dayPick || t.date === dayPick);
     $("txMonth").hidden = !!q;
+    // The search at the top finds entries too. This box only shows while it holds a search brought over from there
+    if (q) $("entrySearch").hidden = false;
+    else if (document.activeElement !== $("search")) $("entrySearch").hidden = true;
+    $("actCols").classList.toggle("one", !!q);
     $("txCount").hidden = !q;
     $("txCount").textContent = q ? `${list.length} ${list.length === 1 ? "result" : "results"} in all months` : "";
     const days = new Map();
     list.forEach(t => { if (!days.has(t.date)) days.set(t.date, []); days.get(t.date).push(t); });
     $("txList").innerHTML = list.length
-      ? [...days].map(([d, txs]) => `<div class="card"><h2>${esc(dayText(d))}</h2><ul>${txs.map(t => anyRow(t)).join("")}</ul></div>`).join("")
+      ? `<div class="card days">${[...days].map(([d, txs]) => `<h2>${esc(dayText(d))}</h2><ul>${txs.map(t => anyRow(t)).join("")}</ul>`).join("")}</div>`
       : `<div class="card empty">${q ? "No entries match" : dayPick ? "No entries on this day" : "Nothing this month. Tap + to add an entry"}</div>`;
   }
 
@@ -2623,13 +2696,14 @@
       const date = `${month}-${String(i + 1).padStart(2, "0")}`, list = inMonth.filter(t => t.date === date);
       return { date, list, spent: sum(list, "expense"), income: sum(list, "income"), saved: net(list), bills: due.get(date) || [] };
     });
-    const top = Math.max(...days.map(d => d.spent));
-    const says = (d) => [d.spent ? `${money(d.spent)} spent` : "", d.income ? `${money(d.income)} came in` : "", d.saved ? `${money(Math.abs(d.saved))} ${d.saved > 0 ? "saved" : "taken out of savings"}` : ""].filter(Boolean).join(", ");
+    // Shades go by a day's place among the days with spending, so one large day, such as rent, doesn't make the rest look alike
+    const costs = days.map(d => d.spent).filter(n => n > 0), level = (n) => Math.ceil(4 * costs.filter(x => x <= n).length / costs.length);
+    const says = (d) => [d.spent ? `${money(d.spent)} spent` : "", d.income ? `${money(d.income)} income` : "", d.saved ? `${money(Math.abs(d.saved))} ${d.saved > 0 ? "saved" : "taken out of savings"}` : ""].filter(Boolean).join(", ");
     const lead = (new Date(viewYear, viewMonth, 1).getDay() - weekStart + 7) % 7;
     $("cal").innerHTML = Array.from({ length: 7 }, (_, i) => `<span class="wd" aria-hidden="true">${esc(new Date(2023, 0, 1 + weekStart + i).toLocaleDateString(undefined, { weekday: "narrow" }))}</span>`).join("")
-      + days.map((d, i) => `<button type="button" class="day${d.spent ? " l" + Math.ceil(4 * Math.sqrt(d.spent / top) - 1e-9) : ""}${d.date === today ? " today" : ""}" data-day="${d.date}" aria-pressed="${d.date === dayPick}"${i ? "" : ` style="grid-column-start:${lead + 1}"`} aria-label="${esc([dayText(d.date), says(d) || (d.bills.length ? "" : "nothing"), ...d.bills.map(b => b.name + " due")].filter(Boolean).join(", "))}">
+      + days.map((d, i) => `<button type="button" class="day${d.spent ? " l" + level(d.spent) : ""}${d.date === today ? " today" : ""}" data-day="${d.date}" aria-pressed="${d.date === dayPick}"${i ? "" : ` style="grid-column-start:${lead + 1}"`} aria-label="${esc([dayText(d.date), says(d) || (d.bills.length ? "" : "nothing"), ...d.bills.map(b => b.name + " due")].filter(Boolean).join(", "))}">
         <span class="n">${i + 1}</span><span class="a">${d.spent ? brief(d.spent) : ""}</span><span class="m">${d.bills.length ? '<i class="m-bill"></i>' : ""}${d.income ? '<i class="m-in"></i>' : ""}</span></button>`).join("");
-    $("calKey").innerHTML = (due.size ? '<span><i class="m-bill"></i>Bill due</span>' : "") + (days.some(d => d.income) ? '<span><i class="m-in"></i>Money in</span>' : "");
+    $("calKey").innerHTML = (due.size ? '<span><i class="m-bill"></i>Bill due</span>' : "") + (days.some(d => d.income) ? '<span><i class="m-in"></i>Income</span>' : "");
     const day = days.find(d => d.date === dayPick), spentDays = days.filter(d => d.spent), most = spentDays.reduce((a, d) => !a || d.spent > a.spent ? d : a, null);
     $("calMsg").innerHTML = day ? `<b>${esc(dayText(day.date))}</b>${esc(says(day) || (day.date > today ? "Nothing here yet" : "Nothing spent"))}`
       : most ? `<b>${money(sum(inMonth, "expense"))} spent on ${spentDays.length} ${spentDays.length === 1 ? "day" : "days"}</b>Most on ${esc(dateText(most))}, ${money(most.spent)}. Tap a day to see it` : "<b>Nothing spent this month</b>Tap a day to see it";
@@ -2698,28 +2772,10 @@
     return `<svg class="pie" viewBox="0 0 240 240" role="img" aria-label="${esc(parts.map(p => `${p.name} ${pctOfAll(p.sum / total)}`).join(", "))}">` + parts.map((p, i) => {
       const f = p.sum / total, to = from + f * 2 * Math.PI, mid = (from + to) / 2;
       const shape = f > .9999 ? `<circle cx="120" cy="120" r="${R}"` : `<path d="M120 120L${at(from, R)}A${R} ${R} 0 ${f > .5 ? 1 : 0} 1 ${at(to, R)}Z"`;
-      const whole = f > .9999, start = from;
+      const whole = f > .9999;
       from = to;
-      // Finds a spot where a box this size sits fully inside the slice, or nothing if there is no room
-      const spot = (w, h) => {
-        if (whole) return w < 200 ? [120, 120] : null;
-        for (let r = f < .2 ? 88 : 72; r >= 44; r -= 4) {
-          const [x, y] = at(mid, r).split(" ").map(Number);
-          const inside = [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([a, b]) => {
-            const dx = x + a * w / 2 - 120, dy = y + b * h / 2 - 120;
-            const turn = (Math.atan2(dx, -dy) - start + 4 * Math.PI) % (2 * Math.PI);
-            return Math.hypot(dx, dy) < R - 4 && turn > .02 && turn < to - start - .02;
-          });
-          if (inside) return [x, y];
-        }
-        return null;
-      };
-      // Names go on slices with room for them. The buttons below the chart name every one.
-      const big = spot(Math.max(26, p.name.length * 7), 30), small = big || spot(26, 14);
-      const label = big ? `<text x="${big[0]}" y="${big[1] - 3}">${esc(p.name)}</text><text class="pct" x="${big[0]}" y="${big[1] + 12}">${pctOfAll(f)}</text>`
-        : small ? `<text class="pct" x="${small[0]}" y="${small[1] + 4}">${pctOfAll(f)}</text>` : "";
       const out = p.id === piePick && !whole ? ` transform="translate(${(6 * Math.sin(mid)).toFixed(1)} ${(-6 * Math.cos(mid)).toFixed(1)})"` : "";
-      return `<g data-part="${i}"${piePick && p.id !== piePick ? ' class="dim"' : ""}${out}>${shape} style="fill:var(--c${p.color})"/>${label}</g>`;
+      return `<g data-part="${i}"${piePick && p.id !== piePick ? ' class="dim"' : ""}${out}>${shape} style="fill:var(--c${p.color})"/></g>`;
     }).join("") + "</svg>";
   }
 
@@ -2743,14 +2799,14 @@
     if (!pieParts.some(p => p.id === piePick)) piePick = "";
     $("pie").innerHTML = pieSvg(pieParts, total);
     $("pieKey").innerHTML = pieParts.map((p, i) =>
-      `<button type="button" data-part="${i}" aria-pressed="${p.id === piePick}"><i style="background:var(--c${p.color})"></i><span>${esc(p.name)} ${money(p.sum)}</span></button>`).join("");
+      `<button type="button" data-part="${i}" aria-pressed="${p.id === piePick}"><i style="background:var(--c${p.color})"></i><span>${esc(p.name)} <span class="s">${money(p.sum)} · ${pctOfAll(p.sum / total)}</span></span></button>`).join("");
     const inPart = (p) => list.filter(t => p.keys.includes(partKey(t)));
     pieParts.forEach(p => {
       const n = inPart(p).length;
-      p.text = `<b>${esc(p.name)} ${money(p.sum)}</b>${pctOfAll(p.sum / total)} of ${{ expense: "spending", income: "money in", saving: "saving" }[type]}, ${n} ${n === 1 ? "entry" : "entries"}`;
+      p.text = `<b>${esc(p.name)} ${money(p.sum)}</b>${pctOfAll(p.sum / total)} of ${{ expense: "spending", income: "income", saving: "saving" }[type]}, ${n} ${n === 1 ? "entry" : "entries"}`;
     });
     const picked = pieParts.find(p => p.id === piePick);
-    pieRest = picked ? picked.text.replace(/, (\d+ entr\w+)$/, ' · <button type="button" id="pieGo">See $1</button>') : `<b>${money(total)} ${{ expense: "spent", income: "came in", saving: "put into savings" }[type]}</b>Tap a part to see its entries`;
+    pieRest = picked ? picked.text.replace(/, (\d+ entr\w+)$/, ' · <button type="button" id="pieGo">See $1</button>') : `<b>${money(total)} ${{ expense: "spent", income: "income", saving: "put into savings" }[type]}</b>Tap a part to see its entries`;
     $("pieMsg").innerHTML = pieRest;
     return picked ? (t) => t.type === type && picked.keys.includes(partKey(t)) : null;
   }
@@ -2834,6 +2890,12 @@
   function renderSavings() {
     const gs = data.goals;
     $("goalSlot").hidden = !gs.length;
+    const any = data.tx.some(isSaving);
+    $("goalInvite").hidden = gs.length > 0;
+    $("newGoal").hidden = !gs.length;
+    $("goalLead").hidden = !any && !gs.length;
+    $("savingsCard").hidden = !any;
+    $("goalCols").classList.toggle("one", !any);
     $("goalSlot").innerHTML = gs.slice(0, 3).map(g => goalBar(g, 'span class="goal"')).join("");
     $("savedAll").textContent = money(net(data.tx)) + " saved in total";
     $("goalList").innerHTML = gs.map(g =>
@@ -2960,7 +3022,7 @@
   function mixUi() {
     const total = typedMix().reduce((a, m) => a + m.pct, 0);
     $("mixTotal").textContent = total === 100 ? "Total 100%" : `Total ${total}%, ${total < 100 ? `${100 - total}% still to place` : `${total - 100}% too much`}`;
-    $("mixTotal").classList.toggle("loss", total !== 100);
+    $("mixTotal").classList.toggle("loss", total > 100); // too little is only unfinished
     $("mixSave").disabled = total !== 100;
   }
   $("mixForm").addEventListener("input", () => { typed = true; mixUi(); });
@@ -3169,17 +3231,18 @@
     if (ago === "yesterday") return "Yesterday, " + dateText(t);
     return dateText(t, d.slice(0, 4) !== todayStr().slice(0, 4));
   }
-  // withDate: true adds the date, false shows the name only, left out shows the category (the day is already the heading)
-  function txRow(t, withDate) {
+  // withDate: true adds the date, false shows the name only, left out shows the category (the day is already the heading).
+  // q: a search, which names the wallet only when that is what matched
+  function txRow(t, withDate, q) {
     const isE = t.type === "expense", isOut = t.type === "withdraw", isIn = t.type === "income";
     const title = isE || isIn ? (t.note || t.category) : titleOf(t);
-    const about = isE || isIn ? (t.note ? t.category : isIn ? "Money in" : "") : [isOut ? "Taken out" : goalName(t) ? "Saving" : "", t.note].filter(Boolean).join(" · ");
-    const sub = withDate === false ? (isOut ? "Taken out" : "") : [withDate ? dateText(t, true) : "", about, walletName(t)].filter(Boolean).join(" · ");
+    const about = isE || isIn ? (t.note ? t.category : isIn ? "Income" : "") : [isOut ? "Taken out" : goalName(t) ? "Saving" : "", t.note].filter(Boolean).join(" · ");
+    const sub = withDate === false ? (isOut ? "Taken out" : "") : [withDate ? nearDate(t) : "", about, q && !matches(q, [walletName(t)]) ? "" : walletName(t)].filter(Boolean).join(" · ");
     return row({ icon: iconOf(t), iconCls: isE || isOut ? "" : "in", title, sub, val: (isE || isOut ? "−" : "+") + money(t.amount), cls: isE || isOut ? "" : "save", attr: `data-tx="${t.id}"` });
   }
 
   // ---- Screens and tabs ----
-  const TITLES = { tax: "Tax relief", home: "My Money", activity: "Activity", goals: "Goals", invest: "Investments", bills: "Bills", owed: "Who owes who", loans: "Loans", search: "Search", settings: "Settings" };
+  const TITLES = { tax: "Tax relief", home: "My Money", activity: "Activity", goals: "Goals", invest: "Invest", bills: "Bills", owed: "Owed", loans: "Loans", search: "Search", settings: "Settings" };
   let view = "home";
   // Pages opened from another page remember the way back: [{ view, y }]. Tabs start again from Home.
   const MAIN = ["home", "activity", "goals", "invest"];
@@ -3203,6 +3266,7 @@
   function draw(next, y, how) {
     view = next;
     document.body.dataset.view = view;
+    if (!$("search").value.trim()) $("entrySearch").hidden = true;
     document.querySelectorAll("[data-section]").forEach(el => el.hidden = el.dataset.section !== view);
     document.querySelectorAll(".tab[data-view]").forEach(el => el.dataset.view === view ? el.setAttribute("aria-current", "page") : el.removeAttribute("aria-current"));
     // On a phone these pages have no tab of their own: mark the one they were opened from
@@ -3287,6 +3351,50 @@
   $("pieCard").addEventListener("mouseleave", () => { $("pieMsg").innerHTML = pieRest; });
   $("allCats").addEventListener("click", () => { showAllCats = !showAllCats; render(); });
 
+  // ---- What is missing in a form ----
+  document.querySelectorAll("form").forEach(f => { f.noValidate = true; });
+  const ABOVE_ZERO = ["fAmount", "gAmount", "bAmount", "mAmount", "oAmount", "lPay"];
+  const NEEDS = { oName: "Type who it is", hTicker: "Type a ticker, such as VOO", hUnits: "Type how many units you own", lRate: "Type a rate from 0 to 100", hRate: "Type a rate from 0 to 100" };
+  function lacks(el) {
+    if (!el.willValidate || el.type === "file" || el.closest("[hidden]")) return "";
+    const blank = el.required && !el.value.trim();
+    if (!blank && el.validity.valid && !(ABOVE_ZERO.includes(el.id) && !(amountIn(el) > 0))) return "";
+    return NEEDS[el.id] || (el.matches(".cents") ? "Type an amount" : el.getAttribute("type") === "date" ? "Pick a date" : el.tagName === "SELECT" ? "Choose one" : el.type === "number" ? `Type a number from ${el.min || 0} to ${el.max || 100}` : "Type a name");
+  }
+  function clearWrong(root) {
+    root.querySelectorAll('[aria-invalid="true"]').forEach(el => { el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); });
+    root.querySelectorAll(".err").forEach(el => el.remove());
+  }
+  function wrong(el, text) {
+    const note = document.createElement("div"), big = el.closest(".amount");
+    note.className = "small hint err";
+    note.id = "err-" + el.id;
+    note.textContent = text;
+    if (big) big.append(note); else (el.closest(".field, .add-cat") || el).after(note);
+    el.setAttribute("aria-invalid", "true");
+    el.setAttribute("aria-describedby", note.id);
+  }
+  // Says everything that is missing and goes to the first
+  function complete(form) {
+    clearWrong(form);
+    const bad = [...form.elements].map(el => [el, lacks(el)]).filter(([, text]) => text);
+    bad.forEach(([el, text]) => wrong(el, text));
+    if (bad.length) goWrong(bad[0][0]);
+    return !bad.length;
+  }
+  function goWrong(el) {
+    el.focus({ preventScroll: true });
+    (el.closest(".amount") || el.closest(".field") || el).scrollIntoView({ block: "center" });
+  }
+  document.addEventListener("submit", e => { if (!complete(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener("input", e => {
+    const el = e.target, note = el.id && $("err-" + el.id);
+    if (!note) return;
+    note.remove();
+    el.removeAttribute("aria-invalid");
+    el.removeAttribute("aria-describedby");
+  });
+
   // ---- Sheets ----
   let opener = null;   // what was tapped, so keyboard focus can go back there
   let typed = false;   // something was typed in the open sheet and not saved yet
@@ -3302,6 +3410,7 @@
     typed = false;
     hideToast();
     behind(true);
+    clearWrong(sheet);
     sheet.style.animation = sheet.style.transform = sheet.style.transition = "";
     bg.classList.toggle("swap", last.length > 0);
     bg.classList.add("open");
@@ -3811,7 +3920,7 @@
   }
   $("gMonthly").addEventListener("input", () => { slid = true; sliderUi(); });
   ["gAmount", "gDeadline"].forEach(id => $(id).addEventListener("input", fitSlider));
-  $("newGoal").addEventListener("click", () => openGoal(null));
+  ["newGoal", "firstGoal"].forEach(id => $(id).addEventListener("click", () => openGoal(null)));
   $("goalForm").addEventListener("submit", e => {
     e.preventDefault();
     const name = $("gName").value.trim().slice(0, 30);
@@ -3856,7 +3965,7 @@
   // What is in the form, or nothing if something is missing
   function typedBill() {
     const amount = Math.round(amountIn("bAmount") * 100) / 100, name = $("bName").value.trim(), next = $("bNext").value;
-    if (!$("billForm").reportValidity() || !name || !(amount > 0)) return null;
+    if (!complete($("billForm")) || !name || !(amount > 0)) return null;
     const old = data.bills.find(x => x.id === editingBill), every = $("bEvery").value;
     const same = old && old.next === next && old.every === every;
     return { id: old ? old.id : uid(), name, amount, category: $("bCat").value || "Other", every, next, day: same ? old.day : dayOf(next) };
@@ -4005,7 +4114,7 @@
     const next = { id: h ? h.id : uid(), name, type: kind === "bank" ? (isFd() ? FD : "Cash") : $("hType").value, invested, value: 0, updated: todayStr() };
     if (isFd()) {
       const d = { ...typedDeposit(), invested };
-      if (!depositOk(d)) return;
+      if (!depositOk(d)) { wrong($("hEnd"), "Pick a date after the start date"); return goWrong($("hEnd")); }
       Object.assign(next, { rate: d.rate, start: d.start, end: d.end, value: depositWorth(d, todayStr()) });
     } else {
       const raw = amountIn("hValue");
@@ -4454,6 +4563,7 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
   }
   function leaveStock() {
     clearTimeout(stockTimer);
+    clearTimeout(graphTimer);
     $("stockGraph").classList.remove("wait");
     $("stockGraph").textContent = "";
     const { quote, id, ticker } = stock;
@@ -4466,9 +4576,17 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
     save();
     render();
   }
+  let graphTimer = 0;
   function drawGraph() {
     const el = $("stockGraph");
-    if (!navigator.onLine) { el.innerHTML = `<p class="small">The graph needs a connection.</p>`; return; }
+    clearTimeout(graphTimer);
+    const miss = (text) => {
+      clearTimeout(graphTimer);
+      el.classList.remove("wait");
+      el.innerHTML = `<p class="small" role="status">${text}</p><button type="button" class="text-btn">Try again</button>`;
+      el.querySelector("button").addEventListener("click", drawGraph);
+    };
+    if (!navigator.onLine) return miss("The graph needs a connection.");
     const css = getComputedStyle(document.documentElement), color = (name) => css.getPropertyValue(name).trim();
     const f = document.createElement("iframe");
     f.title = `Price graph of ${stock.name}`;
@@ -4482,7 +4600,11 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
     }));
     el.innerHTML = `<p class="small">Loading the graph…</p>`; // sits behind the frame until it draws
     el.classList.add("wait");
-    f.addEventListener("load", () => el.classList.remove("wait"));
+    // A frame says "load" even when its page couldn't be reached, so ask for that page separately. Only whether it answers is used.
+    const lost = () => { if (el.contains(f)) miss("Couldn't load the graph. Check your connection, or a blocker may be stopping TradingView."); };
+    graphTimer = setTimeout(lost, 12000);
+    f.addEventListener("load", () => { clearTimeout(graphTimer); el.classList.remove("wait"); });
+    fetch(`${GRAPH_HOST}/embed-widget/symbol-overview/`, { method: "HEAD", mode: "no-cors", cache: "no-store" }).catch(lost);
     el.append(f);
   }
   async function stockTick() {
@@ -4602,8 +4724,8 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
     if (!/^[A-Za-z0-9_-]{8,80}$/.test(k)) { $("keyMsg").textContent = "That doesn't look like a Finnhub key."; return; }
     apiKey = k;
     try { localStorage.setItem(KEY_KEY, k); $("keyMsg").textContent = data.holdings.some(h => h.ticker)
-      ? "Key saved on this device. Prices are updating in Investments."
-      : "Key saved on this device. Next, search for a stock or ETF in Investments."; }
+      ? "Key saved on this device. Prices are updating in Invest."
+      : "Key saved on this device. Next, search for a stock or ETF in Invest."; }
     catch (e) { $("keyMsg").textContent = "Key is used until you close this page, but couldn't be saved."; }
     $("apiKey").value = "";
     renderInvest();
@@ -4734,6 +4856,8 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
     const ago = days < 1 ? "today" : days === 1 ? "yesterday" : days + " days ago";
     const items = data.tx.length + data.goals.length + data.holdings.length + data.bills.length;
     $("backupDue").hidden = inViewer || items < 5 || Date.now() < lastBackup.later || (lastBackup.at > 0 && days < 30);
+    yearCardUi(); // one reminder at a time: a backup first, then the year, then the month
+    reviewCardUi();
     $("backupDueText").textContent = lastBackup.at ? `Your last one was ${ago}` : "Your entries are only on this device";
     $("lastBackup").textContent = lastBackup.at ? "" : "Save a backup now and then so you don't lose it.";
     $("nowBackup").textContent = lastBackup.at ? `Last saved ${ago}` : "None yet";

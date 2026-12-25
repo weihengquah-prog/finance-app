@@ -2,6 +2,23 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.24.0
+- The save button stays at the bottom of every form, so it is on screen on small phones and with many categories
+- Text follows the text size set in the browser or, where the browser passes it on, the phone, up to twice as big. Rows, buttons and fields make room for it
+- Home shows bills due right after the shortcuts, and one reminder at a time: a backup first, then the look back on the year, then the month
+- Activity is shorter: one list with a small heading for each day, the chart beside its names, and one search, the one at the top
+- Take out has its own icon, a piggy bank with an arrow. The old one looked like Share on an iPhone
+- When the graph of a stock can't load, it says so and offers Try again
+- One name for each thing: Owed, My year, Invest and Income
+- A new app starts in the currency of where the phone is, from its time zone, then its language. Saved data keeps its currency
+- What is missing in a form is said under the field, for all fields at once, and no longer in the browser's own bubble
+- Buttons no longer stay darker after a tap. Switches and calendar days are easier to tap
+- Target mix only turns red above 100%
+- Search results are shorter: the year only when it isn't this one, the wallet only when that is what matched
+- Calendar shades compare each day with the other days, so one large day such as rent doesn't make the rest look alike
+- An empty Goals page says what goals do
+- On a wide screen, Home, Activity, Goals and Invest use two columns
+
 ## 1.23.0
 - One icon for each idea, used everywhere it appears and always next to its name: categories, kinds of entry, wallets, holdings, pages and settings
 - Home has eight shortcut buttons, each a picture and a word: Bills, Budgets, Wallets, Calendar, Owed, Loans, Tax relief and My year. Bills shows how many are due this week. They replace the More list and the empty bills and goals cards. What friends owe you and what is left on loans is now on those pages, not on Home
