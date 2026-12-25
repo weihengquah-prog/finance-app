@@ -2,6 +2,11 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.24.1
+- On phones with a home bar, the Save button no longer covers the button below it: Add dividend, Mark paid, Skip this time, Mark settled and the Delete buttons
+- Add dividend is easier to find: under the price on the page of a stock, and above Save in Edit holding
+- Tapping Add dividend in Edit holding saves what you changed there first
+
 ## 1.24.0
 - The save button stays at the bottom of every form, so it is on screen on small phones and with many categories
 - Text follows the text size set in the browser or, where the browser passes it on, the phone, up to twice as big. Rows, buttons and fields make room for it

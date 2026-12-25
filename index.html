@@ -276,8 +276,9 @@
   .sheet:focus { outline: none; }
   /* The main button of a form stays at the bottom, however long the form is */
   form.sheet { padding-bottom: 0; scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-  form.sheet::after { content: ""; display: block; height: calc(8px + env(safe-area-inset-bottom)); }
-  .save-bar { position: sticky; bottom: 0; z-index: 2; margin: 12px -20px calc(-1 * env(safe-area-inset-bottom)); padding: 4px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); }
+  /* The phone's home bar gets its own strip at the very end, never inside .save-bar: there it would cover the button below */
+  form.sheet::after { content: ""; display: block; position: sticky; bottom: 0; z-index: 2; height: env(safe-area-inset-bottom); margin: 8px -20px 0; background: var(--bg); }
+  .save-bar { position: sticky; bottom: env(safe-area-inset-bottom); z-index: 2; margin: 12px -20px 0; padding: 4px 20px 12px; background: var(--bg); }
   .save-bar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 12px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
   .save-bar .btn { margin: 0; }
   .save-bar + .btn.quiet { margin-top: 0; }
@@ -403,6 +404,8 @@
   .extra[open] > summary .ic { transform: rotate(180deg); }
   .extra.one > summary { display: none; }
   .pair { display: flex; gap: 8px; }
+  .pair.stock-acts { flex-wrap: wrap; margin-top: 16px; }
+  .pair.stock-acts .btn { flex: 1 1 calc(136 * var(--u)); width: auto; min-height: 48px; margin: 0; padding: 12px; }
   /* A bar of how much is used: amber near the limit, red past it, always with words beside it */
   .meter { display: block; height: 6px; border-radius: 3px; background: var(--track); margin: 8px 0 4px; overflow: hidden; }
   .meter > span { display: block; height: 100%; border-radius: 3px; background: var(--fill); }
@@ -1218,8 +1221,8 @@
     <div class="chips terms" data-for="fd" id="hTerm" role="group" aria-label="Length"></div>
     <div class="field" data-for="fd"><label for="hEnd">Maturity date</label><input id="hEnd" type="date" max="9999-12-31" required></div>
     <div class="small hint" data-for="fd" id="fdHint" role="status"></div>
-    <div class="save-bar"><button class="btn" type="submit">Save holding</button></div>
     <button class="btn outline" type="button" id="holdDiv" hidden>Add dividend</button>
+    <div class="save-bar"><button class="btn" type="submit">Save holding</button></div>
     <button class="btn quiet" type="button" id="delHold" hidden>Delete holding</button>
   </form>
 </div>
@@ -1232,11 +1235,13 @@
       <div class="small" id="stockSub"></div>
       <div class="tag" id="stockTag"></div>
     </div>
+    <div class="pair stock-acts">
+      <button class="btn" type="button" id="stockEdit"></button>
+      <button class="btn outline" type="button" id="stockDiv" hidden>Add dividend</button>
+    </div>
     <div class="graph" id="stockGraph"></div>
     <div class="small hint">Graph by <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView</a>. It can run behind the live price.</div>
     <ul id="stockRows"></ul>
-    <button class="btn" type="button" id="stockEdit"></button>
-    <button class="btn outline" type="button" id="stockDiv" hidden>Add dividend</button>
   </div>
 </div>
 
@@ -1285,7 +1290,7 @@
 <div class="toast-at" role="status"><div class="toast" id="toast" hidden><svg class="ic tick" id="toastTick" viewBox="0 0 24 24" aria-hidden="true" hidden><path pathLength="1" d="m5 12.5 4.5 4.5L19 7.5"/></svg><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
 
 <script>
-  const APP_VERSION = "1.24.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.24.1"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   // Icons are the symbols at the top of the page
   const ic = (name) => svg(`<use href="#i-${name}"/>`);
@@ -4026,6 +4031,7 @@
     return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
   }
   let editingHold = null;
+  let holdWas = ""; // the holding form as it was opened
   let kind = "market";
   const bankIsFd = () => $("hBank").querySelector('[value="fd"]').checked;
   const isFd = () => kind === "bank" && bankIsFd();
@@ -4099,12 +4105,23 @@
     syncHold();
     $("delHold").hidden = $("holdDiv").hidden = !h;
     disarm($("delHold"), "Delete holding");
+    holdWas = holdTyped();
     openBg("holdSheet");
     $("holdForm").scrollTop = 0;
     if (!h) setTimeout(() => $(found ? "hUnits" : live() ? "hFind" : "hName").focus({ preventScroll: true }), 50);
   }
   $("newHold").addEventListener("click", () => openHold(null));
-  $("holdDiv").addEventListener("click", () => { const id = editingHold; closeBg("holdSheet", true); openDividend(id); });
+  const holdTyped = () => JSON.stringify([kind, ...[...$("holdForm").elements].filter(e => e.id !== "hFind").map(e => e.type === "radio" ? e.checked : e.value)]);
+  // Anything changed in the form is saved first, or stays open if something in it is missing
+  $("holdDiv").addEventListener("click", () => {
+    const id = editingHold;
+    if (holdTyped() === holdWas) closeBg("holdSheet", true);
+    else {
+      $("holdForm").querySelector("[type=submit]").click();
+      if ($("holdSheet").classList.contains("open")) return;
+    }
+    openDividend(id);
+  });
   $("holdForm").addEventListener("submit", e => {
     e.preventDefault();
     const name = $("hName").value.trim().slice(0, 30);
