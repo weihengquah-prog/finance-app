@@ -2,6 +2,16 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.22.0
+- Hide amounts: tap the eye at the top and every figure turns into dots, for when someone is next to you. It stays that way on this device until you tap it again. Percentages, bars and public share prices still show. In a form, a saved amount is blurred until you tap it. Backups and CSV files are not affected
+- Move money between wallets, such as a Touch 'n Go top-up or a cash withdrawal. It changes both balances and doesn't count as spending. Moves show in Recent, Activity, search and the CSV. Edit wallet now shows how the balance was worked out
+- Calendar in Activity, next to the chart: what each day cost, deeper green for more, with marks for bills due and money in. Tap a day to see only its entries, or to add one for it
+- Year in review: a few cards to swipe through, with the months side by side, where the money went, your best month for saving, and how investments did. Home offers it from the middle of December to the end of January, and it is always under More
+- Explain a number: tap a total with the small i, such as Spent this month, Left to spend, Safety cushion or Total worth, to see the lines it adds up from and what isn't counted
+- Fixed: changing only the name of a wallet whose balance was below zero set its balance to zero
+- On a phone, pages with a back arrow no longer show the Settings button beside it. Settings is on the four main pages
+- Older versions of the app leave moves out of a backup, so wallet balances there would not include them
+
 ## 1.21.0
 - A short opening when the app starts: its icon writes its lines, then the page arrives and the month's total counts up. It takes under a second before the page shows, a tap skips it, and it is left out on a reload and from the icon shortcuts. Dark mode no longer flashes light at the start
 - Pages move the way you go: a page further in comes from the right, going back from the left, tabs rise gently, and months slide in from their side
