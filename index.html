@@ -137,7 +137,8 @@
   input::placeholder { color: var(--muted); opacity: 1; }
   .findbar { display: flex; align-items: center; gap: 4px; padding: 20px 0 8px; }
   .findbar .searchbar { margin: 0; }
-  .text-btn { min-height: 44px; padding: 0 8px; font-weight: 600; font-size: 14px; color: var(--save); }
+  .text-btn .ic, .more .ic { width: 18px; height: 18px; }
+  .text-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; font-weight: 600; font-size: 14px; color: var(--save); }
   .findbar .text-btn { margin-right: -8px; }
 
   .month { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
@@ -178,8 +179,37 @@
     .owe > .item { flex-basis: 100%; }
   }
   .bill .s.loss { color: var(--loss); }
-  .more { display: block; width: 100%; min-height: 44px; margin-bottom: -8px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--save); }
+  .more { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-bottom: -8px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--save); }
 
+  /* A picture for what a row, button or setting is about, always next to its name */
+  .badge { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 20px; background: var(--surface); flex-shrink: 0; transition: background-color .2s var(--ease), color .2s var(--ease), transform .35s var(--ease); }
+  .card .badge { background: var(--bg); }
+  .badge.in { background: var(--chip); color: var(--on-chip); }
+  .item > .badge { margin-right: -4px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; margin: 0 -4px 20px; }
+  .tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0; border-radius: 16px; font-size: 13px; line-height: 20px; text-align: center; }
+  .tile .badge { width: 56px; height: 56px; border-radius: 28px; }
+  .tile .badge .ic { width: 24px; height: 24px; }
+  .tile:hover .badge { background: var(--press); }
+  .tile .count { position: absolute; top: 2px; left: calc(50% + 10px); min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; border: 2px solid var(--bg); box-sizing: border-box; background: var(--accent); color: var(--on-accent); font-size: 12px; line-height: 18px; font-weight: 600; }
+  .link { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px 12px 20px; }
+  .link:hover { background: var(--press); }
+  .link .name { flex: 1; }
+  .link > .ic, .set > summary > .ic { color: var(--muted); }
+  .nudge { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; }
+  .nudge > .badge { grid-row: 1 / span 2; margin-top: 2px; }
+  .nudge > :not(.badge) { grid-column: 2; }
+  .nudge > h2 { margin: 0; font-size: 15px; color: var(--text); }
+  .set { padding: 0 20px; }
+  .set[open] { padding-bottom: 16px; }
+  .set > summary { min-height: 64px; margin: 0; gap: 12px; font-size: 15px; font-weight: 400; color: var(--text); }
+  .set > summary h2 { font-size: 15px; color: var(--text); flex-shrink: 0; }
+  .set > summary .now { flex: 1; min-width: 0; text-align: right; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .set > summary > .ic { margin-left: -4px; transition: transform .15s var(--ease); }
+  .set[open] > summary > .ic { transform: rotate(180deg); }
+  .set > .field:first-of-type { margin-top: 0; }
+  .fine { margin-bottom: 8px; }
+  .fine li { padding: 4px 0; }
   .goal { display: block; width: 100%; }
   button.goal:hover { background: var(--press); }
   .goal .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
@@ -252,10 +282,19 @@
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chips label { position: relative; cursor: pointer; }
   .chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .chips span { display: block; padding: 10px 16px; border-radius: 20px; background: var(--surface); font-size: 14px; overflow-wrap: anywhere; transition: background-color .2s var(--ease), color .2s var(--ease), transform .35s var(--ease); }
+  .chips label > span { display: block; padding: 10px 16px; border-radius: 20px; background: var(--surface); font-size: 14px; overflow-wrap: anywhere; transition: background-color .2s var(--ease), color .2s var(--ease), transform .35s var(--ease); }
   .chips input:checked + span { background: var(--chip); color: var(--on-chip); font-weight: 600; }
+  /* Categories: a picture over the name. The picked one is filled in */
+  .cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0 -8px; }
+  .cats label > span { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; border-radius: 16px; background: none; font-size: 12px; line-height: 16px; text-align: center; }
+  @media (max-width: 359px) { .cats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .cats .badge { width: 44px; height: 44px; border-radius: 22px; }
+  .cats label:hover .badge { background: var(--press); }
+  .cats input:checked + span { background: none; color: var(--text); font-weight: 400; }
+  .cats input:checked + span .badge { background: var(--accent); color: var(--on-accent); animation: settle .4s var(--ease); }
   .chips input:focus-visible + span { outline: 2px solid var(--fill); outline-offset: 2px; }
   .quick { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+  .quick .ic { width: 18px; height: 18px; }
   .quick button { display: flex; gap: 6px; min-height: 40px; max-width: 100%; align-items: center; padding: 0 14px; border-radius: 20px; background: var(--surface); font-size: 14px; }
   .quick button:hover { background: var(--press); }
   .quick span { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -308,7 +347,10 @@
   .alert .text-btn { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
   .acts { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0 -8px -8px; }
   .choice .btn { margin-top: 20px; }
-  #addForm .toggle { margin-bottom: 0; }
+  #addForm .toggle { margin-bottom: 0; border-radius: 22px; }
+  #addForm .toggle::before { border-radius: 18px; }
+  #addKind button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; font-size: 13px; line-height: 18px; border-radius: 18px; }
+  #actKind button { display: flex; align-items: center; justify-content: center; gap: 8px; }
   .forecast { margin-top: 16px; padding: 16px; border-radius: 18px; background: var(--surface); }
   .forecast label { display: flex; justify-content: space-between; gap: 12px; }
   .forecast output { font-weight: 600; }
@@ -336,6 +378,7 @@
   .meter-row { display: block; width: 100%; padding: 12px 0 8px; border-top: 1px solid var(--line); }
   li:first-child > .meter-row { border-top: 0; }
   .meter-row .top { display: flex; justify-content: space-between; gap: 12px; }
+  .meter-row .name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
   .meter-row .of { font-size: 14px; color: var(--muted); white-space: nowrap; }
   .meter-row .s { font-size: 13px; color: var(--muted); }
   .meter-row .s.loss { color: var(--loss); }
@@ -477,6 +520,8 @@
      Things arrive slowing down and leave faster than they came. Only position, opacity and masks move, so nothing on the page shifts. */
   /* Pressing: a small, quick give, and an easy return */
   .btn:active, .pay:active, .round:active, .pill-search:active, .tab.plus:active .dot, .quick button:active, .key button:active, .chips label:active span { transform: scale(.96); transition-duration: .1s; }
+  .tile:active .badge, .cats label:active .badge { transform: scale(.88); transition-duration: .1s; }
+  .chips.cats label:active > span { transform: none; }
   button.card:active { transform: scale(.985); transition-duration: .1s; }
   button.item:active, .text-btn:active, .more:active, button.meter-row:active, .tab:not(.plus):active { opacity: .5; transition-duration: .05s; }
   .tab.plus .dot { transition: transform .35s var(--ease); }
@@ -504,6 +549,8 @@
   .graph.wait p { position: relative; }
   @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
   #refreshPrices[aria-busy="true"] { opacity: .5; }
+  #refreshPrices[aria-busy="true"] .ic { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
   /* The opening: the app's own icon writes its lines, then gives way to the page. Under a second, and a tap skips it */
   .splash { display: none; }
@@ -527,14 +574,71 @@
 </style>
 </head>
 <body>
+<!-- One icon for each idea, used everywhere it appears -->
+<svg hidden aria-hidden="true">
+  <symbol id="i-food" viewBox="0 0 24 24"><path d="M4 3v5a3 3 0 0 0 6 0V3"/><path d="M7 3v18"/><path d="M17 21V3c-2.4 1.2-3.5 4-3.5 7.5V14H17"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 11l1.6-4.6A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.4L19 11"/><path d="M4.5 11h15A1.5 1.5 0 0 1 21 12.5V17H3v-4.5A1.5 1.5 0 0 1 4.5 11Z"/><path d="M6 17v2.5"/><path d="M18 17v2.5"/><path d="M7 14h.01"/><path d="M17 14h.01"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 8h12l1.2 12H4.8Z"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/></symbol>
+  <symbol id="i-bill" viewBox="0 0 24 24"><path d="M5 3v18l2.3-1.5L9.7 21l2.3-1.5 2.3 1.5 2.4-1.5L19 21V3Z"/><path d="M9 8h6"/><path d="M9 12h6"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4Z"/><path d="M14 7.5v1.5"/><path d="M14 11.2v1.6"/><path d="M14 15v1.5"/></symbol>
+  <symbol id="i-health" viewBox="0 0 24 24"><path d="M12 20S3.5 15.2 3.5 9.3A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.5 2.5C20.5 15.2 12 20 12 20Z"/><path d="M7.5 12h2.2l1.5-2.7 2 5 1.2-2.3h2.1"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/></symbol>
+  <symbol id="i-work" viewBox="0 0 24 24"><path d="M4 8h16v11H4Z"/><path d="M9 8V5h6v3"/><path d="M4 13h16"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><path d="M6 5h12v10H6Z"/><path d="M3 19h18"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><path d="M5 12h14v8H5Z"/><path d="M3.5 8h17v4h-17Z"/><path d="M12 8v12"/><path d="M12 8c-1-3-2.5-4.5-4-4.5a2.2 2.2 0 0 0 0 4.5Z"/><path d="M12 8c1-3 2.5-4.5 4-4.5a2.2 2.2 0 0 1 0 4.5Z"/></symbol>
+  <symbol id="i-refund" viewBox="0 0 24 24"><path d="M8 14 3.5 9.5 8 5"/><path d="M4 9.5h10.5a5.2 5.2 0 0 1 0 10.5H11"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+  <symbol id="i-pig" viewBox="0 0 24 24"><path d="M4.5 12.5c0-3.3 2.9-5.5 6.5-5.5h3l3-2.2v3.5c.8.6 1.4 1.4 1.8 2.3H21v4h-2.2a6.5 6.5 0 0 1-1.8 2V19h-3v-1.3h-4V19H7v-2.4a5.2 5.2 0 0 1-2.5-4.1Z"/><path d="M4.5 12C3.3 12 2.5 11.2 2.5 10"/><path d="M15.5 11h.01"/><path d="M9.5 9.8h3"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 14V4"/><path d="m8 8 4-4 4 4"/><path d="M4 14v5h16v-5"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M4 14v5h16v-5"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></symbol>
+  <symbol id="i-plusc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/><path d="M12 8v8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4.5 6h.01"/><path d="M4.5 12h.01"/><path d="M4.5 18h.01"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h8l1 2h6v9h-7l-1-2H5"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.6 18a9 9 0 1 1 14.8 0"/><path d="m12 14 4-4.5"/><circle cx="12" cy="14" r="1.2"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M17 8V5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14V8H6"/><path d="M16 13.5h.01"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.5-5.5 6-5.5s6 2.2 6 5.5"/><path d="M15.5 5.2a3.2 3.2 0 0 1 0 5.7"/><path d="M17.5 14c2.2.7 3.5 2.5 3.5 5"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 10 12 4l9 6Z"/><path d="M5.5 10v7"/><path d="M10 10v7"/><path d="M14 10v7"/><path d="M18.5 10v7"/><path d="M3 20h18"/></symbol>
+  <symbol id="i-percent" viewBox="0 0 24 24"><path d="M18 6 6 18"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M4 10h16"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6.5 16v-4"/><path d="M12 16V5"/><path d="M17.5 16V9"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M4 8h14"/><path d="m15 5 3 3-3 3"/><path d="M20 16H6"/><path d="m9 13-3 3 3 3"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><path d="M6 3h12v18H6Z"/><path d="M9 7h6"/><path d="M9 12h.01"/><path d="M12 12h.01"/><path d="M15 12h.01"/><path d="M9 16h.01"/><path d="M12 16h.01"/><path d="M15 16h.01"/></symbol>
+  <symbol id="i-backup" viewBox="0 0 24 24"><path d="M12 3 5 5.5V11c0 4.5 2.8 8 7 10 4.2-2 7-5.5 7-10V5.5Z"/><path d="m9 11.5 2.2 2.2L15.2 9.5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M10.2 5.3L10.4 2.8L13.6 2.8L13.8 5.3L15.4 6L17.4 4.4L19.6 6.6L18 8.6L18.7 10.2L21.2 10.4L21.2 13.6L18.7 13.8L18 15.4L19.6 17.4L17.4 19.6L15.4 18L13.8 18.7L13.6 21.2L10.4 21.2L10.2 18.7L8.6 18L6.6 19.6L4.4 17.4L6 15.4L5.3 13.8L2.8 13.6L2.8 10.4L5.3 10.2L6 8.6L4.4 6.6L6.6 4.4L8.6 6Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h8l8.5 8.5-8 8L4 12Z"/><path d="M8 8h.01"/></symbol>
+  <symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12Z"/><path d="M16 3.8A8.5 8.5 0 0 1 20.2 8H16Z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9Z"/><path d="M5 15H4V4h11v1"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><path d="M4 5h16v14H4Z"/><path d="M4 10h16"/><path d="M4 14.5h16"/><path d="M10 5v14"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-3.5L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4 13a8 8 0 0 0 14.5 3.5L20 15"/><path d="M20 19.5V15h-4.5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m10 17 5-5-5-5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><path d="M3 6h18v12H3Z"/><path d="M6.5 12h.01"/><path d="M17.5 12h.01"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><path d="M3 6h18v12H3Z"/><path d="M3 10h18"/><path d="M6.5 14.5h3"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4Z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3v2.5"/><path d="M12.5 3v2.5"/></symbol>
+  <symbol id="i-paw" viewBox="0 0 24 24"><circle cx="6" cy="11" r="1.7"/><circle cx="9.8" cy="6.8" r="1.7"/><circle cx="14.2" cy="6.8" r="1.7"/><circle cx="18" cy="11" r="1.7"/><path d="M12 11.5c-2.5 0-4.5 2.7-4.5 4.8 0 3 2.8 1.9 4.5 1.9s4.5 1.1 4.5-1.9c0-2.1-2-4.8-4.5-4.8Z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M21 4 3 11l6.5 2.5L12 20Z"/><path d="M21 4 9.5 13.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5Z"/><path d="M12 6.5v13"/></symbol>
+  <symbol id="i-gym" viewBox="0 0 24 24"><path d="M8 12h8"/><path d="M8 7v10"/><path d="M16 7v10"/><path d="M5 9v6"/><path d="M19 9v6"/><path d="M2.5 12H5"/><path d="M19 12h2.5"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2.5l2 11h10.5L20 8H6.3"/><circle cx="9" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15"/><path d="M3.5 20h12"/><path d="M8 8h3"/><path d="M14 11h2v5.5a1.5 1.5 0 0 0 3 0V9l-2.5-2.5"/></symbol>
+  <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0Z"/></symbol>
+  <symbol id="i-child" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c.8 1.3 2 2 3.5 2s2.7-.7 3.5-2"/><path d="M9 10h.01"/><path d="M15 10h.01"/></symbol>
+  <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6.5" cy="7" r="2.5"/><circle cx="6.5" cy="17" r="2.5"/><path d="M8.7 8.3 20 16"/><path d="M8.7 15.7 20 8"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
 <div class="splash" aria-hidden="true"><svg viewBox="0 0 112 112"><rect width="112" height="112" rx="26" fill="#0f5f56"/><rect x="29" y="25" width="54" height="62" rx="7" fill="#fff"/><g fill="#0f5f56"><g class="ln" style="--i:0"><rect x="36" y="39.5" width="14" height="4" rx="2"/><circle cx="55" cy="41.5" r="1.1"/><circle cx="58.7" cy="41.5" r="1.1"/><circle cx="62.4" cy="41.5" r="1.1"/><rect x="68" y="39.5" width="8" height="4" rx="2"/></g><g class="ln" style="--i:1"><rect x="36" y="54" width="14" height="4" rx="2"/><circle cx="55" cy="56" r="1.1"/><circle cx="58.7" cy="56" r="1.1"/><circle cx="62.4" cy="56" r="1.1"/><rect x="68" y="54" width="8" height="4" rx="2"/></g><g class="ln" style="--i:2"><rect x="36" y="68.5" width="14" height="4" rx="2"/><circle cx="55" cy="70.5" r="1.1"/><circle cx="58.7" cy="70.5" r="1.1"/><circle cx="62.4" cy="70.5" r="1.1"/><rect x="65" y="68.5" width="11" height="4" rx="2"/></g></g></svg></div>
 
 <header>
   <button type="button" class="round" id="goBack" aria-label="Back" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
   <h1 id="viewTitle">My Money</h1>
-  <button type="button" class="pill-search" id="openSearch" aria-label="Search everything"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Search everything</span></button>
+  <button type="button" class="pill-search" id="openSearch" aria-label="Search everything" title="Search everything"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Search everything</span></button>
   <button type="button" class="round" id="hushBtn" aria-pressed="false" aria-label="Hide amounts"><svg class="ic eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="ic eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5c1.8 2.5 4.6 4.2 8 4.2s6.2-1.7 8-4.2"/><path d="M12 13.7V17"/><path d="m6.8 12.5-1.6 2.7"/><path d="m17.2 12.5 1.6 2.7"/></svg></button>
-  <button type="button" class="round" id="openSettings" data-view="settings" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9"/><path d="M19 7h1"/><circle cx="16" cy="7" r="2.5"/><path d="M4 17h1"/><path d="M11 17h9"/><circle cx="8" cy="17" r="2.5"/></svg></button>
+  <button type="button" class="round" id="openSettings" data-view="settings" aria-label="Settings" title="Settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg></button>
 </header>
 
 <main>
@@ -555,29 +659,32 @@
       <h2><button type="button" class="why" data-why="left">Left to spend<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></button></h2>
       <div class="left-num" id="leftNum" data-why="left"></div>
       <span class="meter" aria-hidden="true"><span id="leftBar"></span></span>
-      <div class="small" id="leftHow"></div>
       <div class="small" id="leftDay"></div>
     </div>
-    <div class="card" id="yearCard" hidden>
+    <div class="tiles" id="tiles" role="group" aria-label="Shortcuts"></div>
+    <div class="card nudge" id="yearCard" hidden>
+      <span class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bars"/></svg></span>
       <h2 id="yearCardTitle"></h2>
       <div class="small" id="yearCardText"></div>
       <div class="acts"><button type="button" class="text-btn" id="yearOpen">See your year</button><button type="button" class="text-btn" id="yearLater">Not now</button></div>
     </div>
-    <div class="card" id="reviewCard" hidden>
+    <div class="card nudge" id="reviewCard" hidden>
+      <span class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bars"/></svg></span>
       <h2 id="reviewCardTitle"></h2>
       <div class="small" id="reviewCardText"></div>
       <div class="acts"><button type="button" class="text-btn" id="reviewOpen">See the review</button><button type="button" class="text-btn" id="reviewLater">Not now</button></div>
     </div>
-    <div class="card" id="backupDue" hidden>
-      <div id="backupDueText"></div>
+    <div class="card nudge" id="backupDue" hidden>
+      <span class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-backup"/></svg></span>
+      <h2>Save a backup</h2>
+      <div class="small" id="backupDueText"></div>
       <div class="acts"><button type="button" class="text-btn" id="backupNow">Back up now</button><button type="button" class="text-btn" id="backupLater">Not now</button></div>
     </div>
     <div class="card" id="billCard" hidden>
       <div class="card-head"><h2>Bills due</h2><button type="button" class="text-btn" data-goto="bills">All bills</button></div>
       <ul id="billDue"></ul>
     </div>
-    <button type="button" class="card goal" data-goto="bills" id="billSlot"></button>
-    <button type="button" class="card goal" data-goto="goals" id="goalSlot"></button>
+    <button type="button" class="card goal" data-goto="goals" id="goalSlot" hidden></button>
     <div class="card" id="budgetCard" hidden>
       <div class="card-head"><h2>Budgets</h2><button type="button" class="text-btn" data-more="budgets">Edit</button></div>
       <ul id="budgetList"></ul>
@@ -585,7 +692,7 @@
     <div class="card" id="walletCard" hidden>
       <div class="card-head"><h2>Wallets</h2><button type="button" class="text-btn" data-more="wallet">Add</button></div>
       <ul id="walletList"></ul>
-      <button type="button" class="more" data-more="move" id="moveMoney">Move money between wallets</button>
+      <button type="button" class="more" data-more="move" id="moveMoney"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-move"/></svg>Move money between wallets</button>
     </div>
     <div class="card" id="catCard">
       <h2>Top categories</h2>
@@ -597,7 +704,6 @@
       <ul id="recentList"></ul>
       <button type="button" class="more" data-goto="activity" id="seeAll">See all activity</button>
     </div>
-    <div class="card" id="moreCard"><h2>More</h2><ul id="moreList"></ul></div>
   </section>
 
   <section data-section="activity" hidden>
@@ -608,10 +714,10 @@
       <button type="button" class="round" data-step="1" aria-label="Next month"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 17 5-5-5-5"/></svg></button>
     </div>
     <p class="small note" id="txCount" role="status" hidden></p>
-    <button type="button" class="card goal" id="reviewBtn" hidden><span class="top"><span class="name">Month in review</span></span><span class="small" id="reviewBtnText"></span></button>
+    <button type="button" class="card link" id="reviewBtn" hidden><span class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bars"/></svg></span><span class="name">Month in review</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-next"/></svg></button>
     <div class="toggle" id="actKind">
-      <button type="button" data-act="chart">Chart</button>
-      <button type="button" data-act="calendar">Calendar</button>
+      <button type="button" data-act="chart"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pie"/></svg>Chart</button>
+      <button type="button" data-act="calendar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar"/></svg>Calendar</button>
     </div>
     <div class="card" id="calCard" hidden>
       <div class="cal" id="cal" role="group" aria-label="Days of the month"></div>
@@ -636,7 +742,7 @@
   <section data-section="goals" hidden>
     <div class="small lead"><button type="button" class="why" data-why="savedAll"><span id="savedAll"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></button></div>
     <div id="goalList"></div>
-    <button class="btn outline add" type="button" id="newGoal">New goal</button>
+    <button class="btn outline add" type="button" id="newGoal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>New goal</button>
     <div class="card" id="cushionCard" hidden>
       <h2><button type="button" class="why" data-why="cushion">Safety cushion<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></button></h2>
       <div class="cushion" id="cushion"></div>
@@ -664,7 +770,7 @@
     <div class="searchbar" id="holdSearchBar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="holdSearch" type="search" placeholder="Search holdings" aria-label="Search holdings" autocomplete="off"></div>
     <div class="small note" id="priceMsg" role="status"></div>
     <div class="card" id="holdCard" hidden>
-      <div class="card-head"><h2 id="holdHeading" role="status">Holdings</h2><button class="text-btn" type="button" id="refreshPrices" hidden>Refresh prices</button></div>
+      <div class="card-head"><h2 id="holdHeading" role="status">Holdings</h2><button class="text-btn" type="button" id="refreshPrices" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh prices</button></div>
       <ul id="holdList"></ul>
     </div>
     <div class="card" id="marketCard" hidden>
@@ -672,7 +778,7 @@
       <div class="small" id="marketMsg" role="status"></div>
       <ul id="marketList"></ul>
     </div>
-    <button class="btn outline add" type="button" id="newHold">Add holding</button>
+    <button class="btn outline add" type="button" id="newHold"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Add holding</button>
     <div class="card" id="fdCard" hidden>
       <h2>Fixed deposits</h2>
       <ul id="fdList"></ul>
@@ -687,7 +793,7 @@
       <ul id="holdAlloc"></ul>
       <div class="small" id="mixNote" style="margin-top:8px"></div>
     </div>
-    <button type="button" class="card goal" id="openCalc"><span class="top"><span class="name">Growth calculator</span><span class="of">Try an example</span></span></button>
+    <button type="button" class="card link" id="openCalc"><span class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calc"/></svg></span><span class="name">Growth calculator</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-next"/></svg></button>
     <p class="small note" id="chartSoon" hidden>A chart of what your holdings are worth starts once you have opened the app on two different days.</p>
     <div class="small note" id="rateMsg" role="status"></div>
     <p class="small note">This page only shows your own numbers. It is not financial advice.</p>
@@ -697,7 +803,7 @@
     <div class="hero" id="billHero"></div>
     <div class="card" id="dueCard"><h2>Due in the next 7 days</h2><ul id="dueList"></ul></div>
     <div class="card" id="laterCard"><h2>Later</h2><ul id="laterList"></ul></div>
-    <button class="btn outline add" type="button" id="newBill">Add bill</button>
+    <button class="btn outline add" type="button" id="newBill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Add bill</button>
     <p class="small note">Mark paid adds the bill to your spending and moves it to its next date. Nothing is paid for you.</p>
   </section>
 
@@ -705,7 +811,7 @@
     <div class="hero" id="oweHero"></div>
     <div class="card" id="oweInCard"><h2>Owed to you</h2><ul id="oweIn"></ul></div>
     <div class="card" id="oweOutCard"><h2>You owe</h2><ul id="oweOut"></ul></div>
-    <button class="btn outline add" type="button" id="newOwe">Add who owes what</button>
+    <button class="btn outline add" type="button" id="newOwe"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Add who owes what</button>
     <div class="card" id="oweDoneCard" hidden><details><summary id="oweDoneSum"></summary><ul id="oweDone"></ul></details></div>
     <p class="small note">A list to remember who owes what. It doesn't change your spending or wallets. When money changes hands, add an entry too if you want it counted.</p>
   </section>
@@ -713,7 +819,7 @@
   <section data-section="loans" hidden>
     <div class="hero" id="loanHero"></div>
     <div id="loanList"></div>
-    <button class="btn outline add" type="button" id="newLoan">Add loan</button>
+    <button class="btn outline add" type="button" id="newLoan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Add loan</button>
     <p class="small note">Payoff dates and interest are estimates from what you typed, counted from the day you last updated each balance. Update the balance when you get a statement. This is not financial advice.</p>
   </section>
 
@@ -744,8 +850,8 @@
   </section>
 
   <section data-section="settings" hidden>
-    <div class="card" id="setDisplay">
-      <h2>Display</h2>
+    <details class="card set" id="setDisplay">
+      <summary><span class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-screen"/></svg></span><h2>Display</h2><span class="now" id="nowDisplay"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></summary>
       <div class="field"><label for="currency">Currency</label><select id="currency"></select></div>
       <div class="small hint">You choose whether to convert your amounts or only change the symbol.</div>
       <div class="field"><label for="theme">Theme</label>
@@ -755,26 +861,34 @@
           <option value="dark">Dark</option>
         </select>
       </div>
-    </div>
-    <div class="card" id="setCats">
-      <h2>Your categories</h2>
+    </details>
+    <details class="card set" id="setCats">
+      <summary><span class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tag"/></svg></span><h2>Your categories</h2><span class="now" id="nowCats"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></summary>
       <div id="catList"></div>
       <form id="catForm" class="add-cat">
         <input class="plain" id="catName" type="text" maxlength="20" placeholder="New category" aria-label="New category name" required>
         <button class="btn" type="submit">Add</button>
       </form>
       <div class="small hint" id="catMsg" role="status"></div>
-    </div>
-    <div class="card" id="setTax">
-      <h2>Malaysian tax relief</h2>
+    </details>
+    <details class="card set" id="setTax">
+      <summary><span class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-percent"/></svg></span><h2>Tax relief</h2><span class="now" id="nowTax"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></summary>
       <div class="field"><label for="taxOn">Tag entries for tax relief</label>
         <select id="taxOn"><option value="off">Off</option><option value="on">On</option></select>
       </div>
       <div class="small hint">Adds a Tax relief choice to expenses and savings, and a page that adds them up against each year's limits.</div>
-    </div>
-    <div class="card" id="setLive">
-      <h2>Live prices</h2>
-      <div class="small">Optional. Search and prices for US stocks and ETFs come from Finnhub, using your own free key from finnhub.io. The key stays on this device and is never part of a backup. What you type in the Investments search is sent to Finnhub; your amounts are not. Opening a stock or ETF shows a graph from TradingView, which works without a key. TradingView gets the ticker, this page's address and your IP address, never your amounts or key. Prices are in US dollars, converted to your currency with the European Central Bank's daily rates from frankfurter.dev.</div>
+    </details>
+    <details class="card set" id="setLive">
+      <summary><span class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trend"/></svg></span><h2>Live prices</h2><span class="now" id="nowLive"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></summary>
+      <div class="small">Optional. Shows prices for US stocks and ETFs, using your own free key from finnhub.io.</div>
+      <details class="fine"><summary>What is sent, and to whom</summary>
+        <ul class="small">
+          <li>Your key stays on this device and is never part of a backup.</li>
+          <li>Finnhub gets what you type in the Investments search, and your tickers. Never your amounts.</li>
+          <li>TradingView draws the graph when you open a stock or ETF. It gets the ticker, this page's address and your IP address, never your amounts or key. It works without a key.</li>
+          <li>Exchange rates are the European Central Bank's daily ones, from frankfurter.dev.</li>
+        </ul>
+      </details>
       <div class="small" id="liveBlocked" style="margin-top:8px" hidden>Live prices can't work on this page. The Claude artifact page blocks calls to other websites, including Finnhub. They work when the app runs from its own website, such as GitHub Pages. Here, type each holding's worth yourself.</div>
       <div id="keyFields" style="margin-top:12px">
         <input class="plain" id="apiKey" type="password" aria-label="Finnhub key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your key">
@@ -782,14 +896,14 @@
       </div>
       <button class="btn quiet" type="button" id="removeKey" hidden>Remove key</button>
       <div class="small hint" id="keyMsg" role="status"></div>
-    </div>
-    <div class="card" id="setBackup">
-      <h2>Backup</h2>
-      <div class="small">Your data is stored only in this browser. Save a backup now and then so you don't lose it. <span id="lastBackup"></span></div>
-      <button class="btn outline" type="button" id="exportFile">Download backup file</button>
-      <button class="btn outline" type="button" id="exportText">Copy backup as text</button>
-      <button class="btn outline" type="button" id="openRestore">Restore from backup</button>
-      <button class="btn outline" type="button" id="exportCsv">Download entries as CSV</button>
+    </details>
+    <details class="card set" id="setBackup">
+      <summary><span class="badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-backup"/></svg></span><h2>Backup</h2><span class="now" id="nowBackup"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></summary>
+      <div class="small">Your data is stored only in this browser. <span id="lastBackup"></span></div>
+      <button class="btn outline" type="button" id="exportFile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-in"/></svg>Download backup file</button>
+      <button class="btn outline" type="button" id="exportText"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>Copy backup as text</button>
+      <button class="btn outline" type="button" id="openRestore"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-out"/></svg>Restore from backup</button>
+      <button class="btn outline" type="button" id="exportCsv"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-table"/></svg>Download entries as CSV</button>
       <div class="small hint" id="backupMsg" role="status"></div>
       <div id="damagedBox" hidden>
         <div class="small" style="margin-top:16px">Some saved data couldn't be read earlier. The original text is still kept here.</div>
@@ -797,7 +911,7 @@
         <button class="btn quiet" type="button" id="damagedDel">Delete the unreadable copy</button>
       </div>
       <textarea id="backupText" aria-label="Backup text" readonly hidden></textarea>
-    </div>
+    </details>
     <p class="version" id="version"></p>
   </section>
 </main>
@@ -805,32 +919,32 @@
 <nav class="tabs" aria-label="Sections">
   <div class="brand">My Money</div>
   <button type="button" class="tab" data-view="home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z"/></svg><span>Home</span></button>
-  <button type="button" class="tab" data-view="activity"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l2.3-1.5L9.7 21l2.3-1.5 2.3 1.5 2.4-1.5L19 21V3Z"/><path d="M9 8h6"/><path d="M9 12h6"/></svg><span>Activity</span></button>
+  <button type="button" class="tab" data-view="activity"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-list"/></svg><span>Activity</span></button>
   <button type="button" class="tab plus" id="openAdd" aria-label="Add entry"><span class="dot"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span><span class="tab-text">Add entry</span></button>
   <button type="button" class="tab" data-view="goals"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h8l1 2h6v9h-7l-1-2H5"/></svg><span>Goals</span></button>
   <button type="button" class="tab" data-view="invest"><svg class="ic open" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Invest</span></button>
-  <button type="button" class="tab wide" data-view="bills"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M4 10h16"/></svg><span>Bills</span></button>
-  <button type="button" class="tab wide" data-view="owed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14"/><path d="m15 5 3 3-3 3"/><path d="M20 16H6"/><path d="m9 13-3 3 3 3"/></svg><span>Who owes who</span></button>
-  <button type="button" class="tab wide" data-view="loans"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6"/><path d="M5 10v8"/><path d="M10 10v8"/><path d="M14 10v8"/><path d="M19 10v8"/><path d="M3 20h18"/></svg><span>Loans</span></button>
-  <button type="button" class="tab wide" data-view="tax" id="taxTab" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21z"/><path d="M10 8h4"/><path d="M10 12h4"/></svg><span>Tax relief</span></button>
-  <button type="button" class="tab wide" data-view="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9"/><path d="M19 7h1"/><circle cx="16" cy="7" r="2.5"/><path d="M4 17h1"/><path d="M11 17h9"/><circle cx="8" cy="17" r="2.5"/></svg><span>Settings</span></button>
+  <button type="button" class="tab wide" data-view="bills"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bill"/></svg><span>Bills</span></button>
+  <button type="button" class="tab wide" data-view="owed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-people"/></svg><span>Who owes who</span></button>
+  <button type="button" class="tab wide" data-view="loans"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bank"/></svg><span>Loans</span></button>
+  <button type="button" class="tab wide" data-view="tax" id="taxTab" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-percent"/></svg><span>Tax relief</span></button>
+  <button type="button" class="tab wide" data-view="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
 </nav>
 
 <div class="sheet-bg" id="addSheet" role="dialog" aria-modal="true" aria-labelledby="addTitle">
   <form class="sheet" id="addForm">
     <div class="sheet-head"><h2 id="addTitle">Add entry</h2><button type="button" class="round" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17"/><path d="m7 7 10 10"/></svg></button></div>
     <div class="toggle three four" id="addKind">
-      <button type="button" data-type="expense" class="on">Expense</button>
-      <button type="button" data-type="income">Income</button>
-      <button type="button" data-type="saving">Saving</button>
-      <button type="button" data-type="withdraw">Take out</button>
+      <button type="button" data-type="expense" class="on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-minus"/></svg>Expense</button>
+      <button type="button" data-type="income"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plusc"/></svg>Income</button>
+      <button type="button" data-type="saving"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pig"/></svg>Saving</button>
+      <button type="button" data-type="withdraw"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-out"/></svg>Take out</button>
     </div>
     <div class="quick" id="quick" role="group" aria-label="Fill in something you add often" hidden></div>
     <div class="amount">
       <div class="in"><span class="cur"></span><input id="fAmount" class="cents" type="text" inputmode="numeric" autocomplete="off" placeholder="0.00" required></div>
       <label for="fAmount">Amount</label>
     </div>
-    <fieldset id="catWrap"><legend>Category</legend><div class="chips" id="catChips"></div><div class="small hint" id="budgetHint" role="status"></div></fieldset>
+    <fieldset id="catWrap"><legend class="sr">Category</legend><div class="chips cats" id="catChips"></div><div class="small hint" id="budgetHint" role="status"></div></fieldset>
     <fieldset id="holdWrap" hidden><legend>From</legend><div class="chips" id="holdChips"></div></fieldset>
     <fieldset id="goalWrap"><legend id="goalLegend">Goal</legend><div class="chips" id="goalChips"></div><div class="small hint" id="outHint" role="status"></div></fieldset>
     <div class="field"><label for="fDate">Date</label><input id="fDate" type="date" max="9999-12-31" required></div>
@@ -1114,8 +1228,28 @@
 <div class="toast-at" role="status"><div class="toast" id="toast" hidden><svg class="ic tick" id="toastTick" viewBox="0 0 24 24" aria-hidden="true" hidden><path pathLength="1" d="m5 12.5 4.5 4.5L19 7.5"/></svg><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
 
 <script>
-  const APP_VERSION = "1.22.0"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.23.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+  // Icons are the symbols at the top of the page
+  const ic = (name) => svg(`<use href="#i-${name}"/>`);
+  const badge = (name, cls = "") => `<span class="badge ${cls}">${ic(name)}</span>`;
+  const CAT_ICONS = { Food: "food", Transport: "car", Shopping: "bag", Bills: "bill", Entertainment: "ticket", Health: "health", Other: "dots" };
+  const IN_ICONS = { Salary: "work", "Side income": "laptop", Dividends: "trend", Gift: "gift", Refund: "refund", Other: "dots" };
+  const HOLD_ICONS = { Cash: "cash", "Fixed deposit": "bank", Funds: "pie", Shares: "trend", Property: "home", Other: "dots" };
+  // Your own categories get a picture from their name, or a plain tag when no word is known
+  const GUESS = [
+    ["cup", "coffee|kopi|cafe|café|tea|teh|drinks?|boba"], ["cart", "grocer(y|ies)|supermarket|market|pasar"], ["food", "eat(ing)?|dining|lunch|dinner|breakfast|meals?|snacks?|makan|restaurants?"],
+    ["fuel", "petrol|fuel|gas|diesel|minyak"], ["plane", "travel|trips?|flights?|holidays?|vacation|hotels?|cuti"], ["car", "cars?|parking|tolls?|taxi|grab|bus|train|mrt|lrt|kereta"],
+    ["paw", "pets?|dogs?|cats?|vet"], ["home", "home|house|rent|rumah|sewa|furniture|household"], ["book", "books?|school|study|education|tuition|courses?|uni(versity)?|college"],
+    ["gym", "gym|sports?|fitness|badminton|football|futsal|yoga"], ["phone", "phone|mobile|internet|wifi|data|telco"], ["shirt", "cloth(es|ing)|fashion|shoes|baju"], ["child", "kids?|bab(y|ies)|child(ren)?|anak"],
+    ["scissors", "hair(cut)?|beauty|salon|barber|skincare|makeup"], ["gift", "gifts?|presents?|donations?|charity|zakat|angpow"], ["ticket", "movies?|games?|gaming|music|concerts?|hobb(y|ies)|fun|streaming"],
+    ["people", "family|parents|friends?|wedding"], ["health", "medical|medicine|doctor|dentist|clinic|insurance|pharmacy"], ["bill", "utilit(y|ies)|electricity|water|subscriptions?|tax"], ["work", "work|office|business"],
+  ].map(([name, words]) => [name, new RegExp(`(^|[^\\p{L}])(${words})($|[^\\p{L}])`, "iu")]);
+  const guess = (name, other) => (GUESS.find(([, re]) => re.test(name)) || [other])[0];
+  const own = (map, key) => Object.prototype.hasOwnProperty.call(map, key) ? map[key] : "";
+  const catIcon = (name) => own(CAT_ICONS, name) || guess(String(name), "tag");
+  const purseIcon = (name) => /cash|tunai/i.test(name) ? "cash" : /card|visa|master|credit|debit|amex/i.test(name) ? "card" : /bank|cimb|rhb|dbs|ocbc|uob|saving/i.test(name) ? "bank" : /pay|touch|tng|grab|boost|wallet/i.test(name) ? "phone" : "wallet";
+  const iconOf = (t) => t.type === "expense" ? catIcon(t.category) : t.type === "income" ? own(IN_ICONS, t.category) || "plusc" : t.type === "saving" ? "pig" : "out";
   const CLOSE = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
   const CATEGORIES = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"];
   const INCOME_CATS = ["Salary", "Side income", "Dividends", "Gift", "Refund", "Other"];
@@ -1476,6 +1610,7 @@
   function hushUi() {
     document.body.classList.toggle("hushed", hush);
     $("hushBtn").setAttribute("aria-pressed", String(hush));
+    $("hushBtn").title = hush ? "Show amounts" : "Hide amounts";
   }
   function setHush(on) {
     hush = on;
@@ -1502,7 +1637,7 @@
   const sizeOf = (text) => text.length > 15 ? "xlong" : text.length > 10 ? "long" : "";
   // One row: a name on the left, a figure on the right. Anything tappable is a real button.
   const row = (r) => `
-    <li><${r.attr ? `button type="button" ${r.attr}` : "div"} class="item">
+    <li><${r.attr ? `button type="button" ${r.attr}` : "div"} class="item">${r.icon ? badge(r.icon, r.iconCls) : ""}
       <span class="info"><span class="t">${esc(r.title)}</span>${r.sub ? `<span class="s">${esc(r.sub)}</span>` : ""}</span>
       <span class="val">${r.share ? `<span class="share">${r.share}</span>` : ""}<span class="${r.cls || ""}">${esc(r.val || "")}</span>${r.valSub ? `<span class="s ${r.subCls || ""}">${esc(r.valSub)}</span>` : ""}</span>
     </${r.attr ? "button" : "div"}></li>`;
@@ -1533,7 +1668,8 @@
     yearCardUi();
     reviewCardUi();
     reviewBtnUi(inMonth);
-    moreUi();
+    tilesUi();
+    setUi();
     renderBills();
     renderInvest();
 
@@ -1543,7 +1679,7 @@
     const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
     $("catCard").hidden = !cats.length;
     $("breakdown").innerHTML = cats.slice(0, showAllCats ? cats.length : 4)
-      .map(([cat, amt]) => row({ title: cat, share: Math.round(amt / spent * 100) + "%", val: money(amt) })).join("");
+      .map(([cat, amt]) => row({ icon: catIcon(cat), title: cat, share: Math.round(amt / spent * 100) + "%", val: money(amt) })).join("");
     $("allCats").hidden = cats.length <= 4;
     $("allCats").textContent = showAllCats ? "Show fewer" : `Show all ${cats.length}`;
 
@@ -1581,10 +1717,9 @@
     const used = (spent + Math.max(0, saved)) / income;
     $("leftBar").style.transform = `translateX(${Math.min(100, used * 100) - 100}%)`;
     $("leftBar").className = over ? "over" : left >= 0 && used > .9 ? "warn" : "";
-    $("leftHow").textContent = `${money(income)} came in, ${money(spent)} spent, ${saved < 0 ? money(-saved) + " taken out of savings" : money(saved) + " saved"}`;
     const now = todayStr(), cur = monthKey() === now.slice(0, 7);
     const days = new Date(viewYear, viewMonth + 1, 0).getDate() - Number(now.slice(8)) + 1;
-    $("leftDay").textContent = over ? "You spent more than came in" : left < 0 ? `You saved ${money(-left)} more than was left after spending` : cur && left > 0 ? `About ${money(left / days)} a day for the ${days} ${days === 1 ? "day" : "days"} left this month` : "";
+    $("leftDay").textContent = over ? "You spent more than came in" : left < 0 ? `You saved ${money(-left)} more than was left after spending` : cur && left > 0 ? days === 1 ? "For today, the last day of the month" : `About ${money(left / days)} a day for ${days} days` : "";
   }
 
   // ---- Budgets: the most to spend on a category in a month ----
@@ -1595,7 +1730,7 @@
     const left = Math.round((r.limit - r.used) * 100) / 100;
     const say = state === "over" ? `${money(-left)} over` : `${money(left)} left${state ? ", " + Math.round(f * 100) + "% used" : ""}`;
     return `<li><${r.attr ? `button type="button" ${r.attr}` : "div"} class="meter-row">
-      <span class="top"><span class="name">${esc(r.name)}</span><span class="of">${money(r.used)} of ${money(r.limit)}</span></span>
+      <span class="top"><span class="name">${r.icon ? ic(r.icon) : ""}${esc(r.name)}</span><span class="of">${money(r.used)} of ${money(r.limit)}</span></span>
       <span class="meter" aria-hidden="true"><span class="${state}" style="width:${Math.min(100, f * 100)}%"></span></span>
       <span class="s${state === "over" ? " loss" : ""}">${esc(say)}</span></${r.attr ? "button" : "div"}></li>`;
   }
@@ -1603,7 +1738,7 @@
     const list = data.budgets.filter(b => b.amount > 0);
     $("budgetCard").hidden = !list.length;
     // Fullest first, so the ones to watch are on top
-    $("budgetList").innerHTML = list.map(b => ({ name: b.category, used: spentOn(b.category, monthKey()), limit: b.amount, attr: 'data-more="budgets"' }))
+    $("budgetList").innerHTML = list.map(b => ({ icon: catIcon(b.category), name: b.category, used: spentOn(b.category, monthKey()), limit: b.amount, attr: 'data-more="budgets"' }))
       .sort((a, b) => b.used / b.limit - a.used / a.limit).map(meterRow).join("");
   }
   function openBudgets() {
@@ -1642,7 +1777,7 @@
     $("walletCard").hidden = !data.wallets.length;
     $("walletList").innerHTML = data.wallets.map(w => {
       const n = data.tx.filter(t => t.walletId === w.id).length, moved = data.moves.filter(m => m.from === w.id || m.to === w.id).length;
-      return row({ title: w.name, sub: [n ? `${n} ${n === 1 ? "entry" : "entries"}` : "", moved ? `${moved} ${moved === 1 ? "move" : "moves"}` : ""].filter(Boolean).join(", ") || "No entries yet", val: money(walletBal(w)), cls: walletBal(w) < 0 ? "loss" : "", attr: `data-wallet="${w.id}"` });
+      return row({ icon: purseIcon(w.name), title: w.name, sub: [n ? `${n} ${n === 1 ? "entry" : "entries"}` : "", moved ? `${moved} ${moved === 1 ? "move" : "moves"}` : ""].filter(Boolean).join(", ") || "No entries yet", val: money(walletBal(w)), cls: walletBal(w) < 0 ? "loss" : "", attr: `data-wallet="${w.id}"` });
     }).join("");
     $("moveMoney").hidden = data.wallets.length < 2;
   }
@@ -1702,7 +1837,7 @@
   const movesIn = (start) => data.moves.filter(m => m.date.startsWith(start));
   const purseName = (id) => id ? (data.wallets.find(w => w.id === id) || {}).name || "Deleted wallet" : "Deleted wallet";
   const moveName = (m) => `${purseName(m.from)} to ${purseName(m.to)}`;
-  const moveRow = (m, withDate) => row({ title: moveName(m), sub: [withDate ? dateText(m, true) : "", "Moved", withDate === false ? "" : m.note].filter(Boolean).join(" · "), val: money(m.amount), attr: `data-move="${m.id}"` });
+  const moveRow = (m, withDate) => row({ icon: "move", title: moveName(m), sub: [withDate ? dateText(m, true) : "", "Moved", withDate === false ? "" : m.note].filter(Boolean).join(" · "), val: money(m.amount), attr: `data-move="${m.id}"` });
   const anyRow = (x, withDate) => isMove(x) ? moveRow(x, withDate) : txRow(x, withDate);
   const findMoves = (q) => data.moves.filter(m => matches(q, [moveName(m), "moved money between wallets transfer top up", m.note, m.date, dateText(m, true), monthText(m.date), ...nums(m.amount)]));
   let editingMove = null, sides = { mFrom: "", mTo: "" };
@@ -2029,9 +2164,8 @@
   $("reviewOpen").addEventListener("click", () => { const m = reviewMonth(); seenReview(); openReview(m); });
   $("reviewLater").addEventListener("click", seenReview);
   function reviewBtnUi(inMonth) {
-    const now = monthKey() === todayStr().slice(0, 7), searching = !!$("search").value.trim();
+    const searching = !!$("search").value.trim();
     $("reviewBtn").hidden = searching || !inMonth.some(t => t.type === "expense") || monthKey() > todayStr().slice(0, 7);
-    $("reviewBtnText").textContent = now ? "How this month is going so far" : "How the month went, against your usual month";
   }
   $("reviewBtn").addEventListener("click", () => openReview(monthKey()));
   let reviewing = "";
@@ -2170,9 +2304,9 @@
     $("yearCard").hidden = !(day >= "12-15" || day <= "01-31") || list.length < 10 || seen === yearMark() || (day <= "01-31" && y === todayStr().slice(0, 4));
     if ($("yearCard").hidden) return;
     $("yearCardTitle").textContent = `Your ${y} in review`;
-    $("yearCardText").textContent = "See where your money went, which month cost the most and which was best for saving.";
+    $("yearCardText").textContent = "Where your money went, and your best month";
   }
-  const seenYear = () => { try { localStorage.setItem(YEAR_KEY, yearMark()); } catch (e) {} yearCardUi(); reviewCardUi(); moreUi(); };
+  const seenYear = () => { try { localStorage.setItem(YEAR_KEY, yearMark()); } catch (e) {} yearCardUi(); reviewCardUi(); };
   $("yearOpen").addEventListener("click", () => { openYear(); seenYear(); });
   $("yearLater").addEventListener("click", seenYear);
 
@@ -2293,24 +2427,41 @@
     $("barSay").innerHTML = barText(yearBars[b.dataset.bar]);
   });
 
-  // ---- More: everything that isn't set up yet, or doesn't need its own card ----
-  function moreUi() {
-    const rows = [];
-    if (!data.budgets.length) rows.push({ title: "Budgets", sub: "Set the most to spend on each category in a month", attr: 'data-more="budgets"' });
-    const years = yearsWith();
-    if (years.length && $("yearCard").hidden) rows.unshift({ title: "Year in review", sub: `Your ${yearNow()} in a few cards`, attr: 'data-more="year"' });
-    if (!data.wallets.length) rows.push({ title: "Wallets", sub: "Track cash, cards and e-wallets with their balances", attr: 'data-more="wallet"' });
-    const open = data.owes.filter(o => !o.settled), mine = owedSum("in"), theirs = owedSum("out");
-    rows.push({ title: "Who owes who", sub: open.length ? [mine ? `${money(mine)} owed to you` : "", theirs ? `You owe ${money(theirs)}` : ""].filter(Boolean).join(", ") : "Remember money lent to friends or borrowed", attr: 'data-goto="owed"' });
-    const left = data.loans.reduce((a, l) => a + loanNow(l).balance, 0);
-    if (data.taxRelief || data.currency === "MYR") rows.push({ title: "Tax relief", sub: data.taxRelief ? `${money(reliefTotal(todayStr().slice(0, 4)))} tagged in ${todayStr().slice(0, 4)}` : "Add up receipts against Malaysian tax relief limits", attr: 'data-goto="tax"' });
-    rows.push({ title: "Loans", sub: data.loans.length ? `${data.loans.length} ${data.loans.length === 1 ? "loan" : "loans"}, about ${money(left)} left to pay` : "See when a loan is paid off, and what paying extra saves", attr: 'data-goto="loans"' });
-    $("moreCard").hidden = !rows.length;
-    $("moreList").innerHTML = rows.map(row).join("");
+  // ---- Shortcuts on Home: always eight, each a picture and a word ----
+  function tilesUi() {
+    const due = data.bills.filter(b => daysTo(b.next) <= SOON).length;
+    const all = [
+      { icon: "bill", name: "Bills", attr: 'data-goto="bills"', count: due, say: `${due} due` },
+      { icon: "gauge", name: "Budgets", attr: 'data-more="budgetsHere"' },
+      { icon: "wallet", name: "Wallets", attr: 'data-more="walletsHere"' },
+      { icon: "calendar", name: "Calendar", attr: 'data-more="calendar"' },
+      { icon: "people", name: "Owed", attr: 'data-goto="owed"', label: "Who owes who" },
+      { icon: "bank", name: "Loans", attr: 'data-goto="loans"' },
+      (data.taxRelief || data.currency === "MYR") && { icon: "percent", name: "Tax relief", attr: 'data-goto="tax"' },
+      yearsWith().length && { icon: "bars", name: "My year", attr: 'data-more="year"', label: "Year in review" },
+      { icon: "calc", name: "Calculator", attr: 'data-more="calc"', label: "Growth calculator" },
+      { icon: "backup", name: "Backup", attr: 'data-goto="settings" data-at="setBackup"' },
+    ].filter(Boolean).slice(0, 8);
+    $("tiles").innerHTML = all.map(x => `<button type="button" class="tile" ${x.attr}${x.label || x.count ? ` aria-label="${esc((x.label || x.name) + (x.count ? ", " + x.say : ""))}"` : ""}>${badge(x.icon)}<span>${x.name}</span>${x.count ? `<span class="count">${x.count > 99 ? "99+" : x.count}</span>` : ""}</button>`).join("");
+  }
+  const goTo = (el) => el.scrollIntoView({ block: "start", behavior: still() ? "auto" : "smooth" });
+  // What each folded part of Settings is set to
+  function setUi() {
+    $("nowDisplay").textContent = `${data.currency}, ${$("theme").selectedOptions[0].textContent.toLowerCase()}`;
+    $("nowCats").textContent = data.categories.length ? `${data.categories.length} added` : "None added";
+    $("nowTax").textContent = data.taxRelief ? "On" : "Off";
+  }
+  function openPart(id) {
+    if ($(id).tagName === "DETAILS") $(id).open = true;
+    $(id).scrollIntoView({ block: "start" });
   }
   function runMore(what) {
     if (what === "review") openReview(reviewMonth() || monthKey());
     if (what === "budgets") openBudgets();
+    // From a shortcut: to the card on this page once there is one, otherwise straight to making the first
+    if (what === "budgetsHere") data.budgets.length ? goTo($("budgetCard")) : openBudgets();
+    if (what === "walletsHere") data.wallets.length ? goTo($("walletCard")) : openWallet(null);
+    if (what === "calc") $("openCalc").click();
     if (what === "wallet") openWallet(null);
     if (what === "move") openMove(null);
     if (what === "year") openYear();
@@ -2349,16 +2500,12 @@
   const dueRow = (b) => `
     <li class="bill"><button type="button" class="item" data-bill="${b.id}"><span class="info"><span class="t">${esc(b.name)}</span><span class="s${daysTo(b.next) < 0 ? " loss" : ""}">${money(b.amount)} · ${esc(dueText(b.next))}</span></span></button>
       <button type="button" class="pay" data-pay="${b.id}" aria-label="Mark ${esc(b.name)} paid">Mark paid</button></li>`;
-  const laterRow = (b) => row({ title: b.name, sub: `${EVERY[b.every]} · ${dueText(b.next)}`, val: money(b.amount), attr: `data-bill="${b.id}"` });
+  const laterRow = (b) => row({ icon: catIcon(b.category), title: b.name, sub: `${EVERY[b.every]} · ${dueText(b.next)}`, val: money(b.amount), attr: `data-bill="${b.id}"` });
   function renderBills() {
     const all = [...data.bills].sort(byDue);
     const due = all.filter(b => daysTo(b.next) <= SOON), later = all.filter(b => daysTo(b.next) > SOON);
     $("billCard").hidden = !due.length;
     $("billDue").innerHTML = due.slice(0, 4).map(dueRow).join("") + (due.length > 4 ? `<li class="empty small">${due.length - 4} more in All bills</li>` : "");
-    $("billSlot").hidden = !!due.length;
-    $("billSlot").innerHTML = all.length
-      ? `<span class="top"><span class="name">Bills</span><span class="of">Nothing due this week</span></span><span class="small">Next: ${esc(all[0].name)}, ${dateText({ date: all[0].next }, !sameYear(all[0].next))}</span>`
-      : `<span class="top"><span class="name">Repeating bills</span><span class="of">Add your first one</span></span>`;
     const month = all.reduce((a, b) => a + b.amount * { week: 52 / 12, month: 1, year: 1 / 12 }[b.every], 0);
     $("billHero").innerHTML = `
       <div class="num ${sizeOf(money(month))}">${money(month)}</div>
@@ -2380,28 +2527,28 @@
     new Date(t.date + "T00:00").toLocaleDateString(undefined, { month: "long" }), ...nums(t.amount)])));
   const findHold = (q) => data.holdings.filter(h => matches(q, [h.name, h.type, h.ticker, curOf(h), ...nums(h.value, curOf(h)), ...(hasRate(h) ? nums(inMain(h, h.value)) : []), ...(h.type === FD ? ["bank", h.rate + "%", h.end, dateText({ date: h.end }, true)] : h.type === "Cash" ? ["bank savings"] : [])]));
   const PAGES = [
-    { title: "Home", sub: "Month, categories, recent entries", words: "overview spent", goto: "home" },
-    { title: "Activity", sub: "Every entry, by day", words: "transactions history pie chart breakdown", goto: "activity" },
-    { title: "Goals", sub: "Savings goals, deposits and safety cushion", words: "target forecast withdraw take out", goto: "goals" },
-    { title: "Investments", sub: "Holdings and gain or loss", words: "stocks shares funds etf fixed deposit bank savings chart worth over time maturity", goto: "invest" },
-    { title: "Bills", sub: "What is due, and repeating bills", words: "subscriptions rent monthly weekly yearly", goto: "bills" },
-    { title: "Growth calculator", sub: "Investments", words: "compound interest example future", goto: "invest", at: "openCalc" },
-    { title: "Currency and theme", sub: "Settings", words: "display dark light mode symbol exchange rate conversion", goto: "settings", at: "setDisplay" },
-    { title: "Your categories", sub: "Settings", words: "custom", goto: "settings", at: "setCats" },
-    { title: "Live prices", sub: "Settings", words: "finnhub key ticker", goto: "settings", at: "setLive" },
-    { title: "Backup and restore", sub: "Settings", words: "export import download copy file", goto: "settings", at: "setBackup" },
-    { title: "Who owes who", sub: "Money lent and borrowed", words: "owe owed lend lent borrow debt friend iou", goto: "owed" },
-    { title: "Loans", sub: "Payoff date and paying extra", words: "loan debt ptptn car home mortgage payoff interest", goto: "loans" },
-    { title: "Target mix", sub: "Investments", words: "allocation spread rebalance portfolio split", goto: "invest", at: "allocCard" },
-    { title: "Tax relief", sub: "Malaysian personal reliefs by year", words: "tax relief lhdn hasil income tax lifestyle sports medical sspn prs epf insurance receipts", goto: "tax" },
-    { title: "Month in review", sub: "How a month went against your usual", words: "review summary report recap last month", more: "review" },
-    { title: "Export to CSV", sub: "Settings", words: "csv excel spreadsheet sheets export download", goto: "settings", at: "setBackup" },
-    { title: "Budgets", sub: "Monthly limits by category", words: "budget limit spending plan", more: "budgets" },
-    { title: "Wallets", sub: "Cash, cards and e-wallets", words: "wallet cash card ewallet e-wallet touch n go grabpay balance", more: "wallet" },
-    { title: "Move money between wallets", sub: "Top-ups and cash withdrawals", words: "transfer topup top up reload atm cash wallet move", more: "move" },
-    { title: "Month calendar", sub: "Spending and bills by day", words: "calendar day days heatmap bills due", more: "calendar" },
-    { title: "Year in review", sub: "Your year in a few cards", words: "year annual yearly recap summary wrapped review", more: "year" },
-    { title: "Hide or show amounts", sub: "For when someone is next to you", words: "hide show privacy private blur eye amounts", more: "hide" },
+    { icon: "home", title: "Home", sub: "Month, categories, recent entries", words: "overview spent", goto: "home" },
+    { icon: "list", title: "Activity", sub: "Every entry, by day", words: "transactions history pie chart breakdown", goto: "activity" },
+    { icon: "flag", title: "Goals", sub: "Savings goals, deposits and safety cushion", words: "target forecast withdraw take out", goto: "goals" },
+    { icon: "trend", title: "Investments", sub: "Holdings and gain or loss", words: "stocks shares funds etf fixed deposit bank savings chart worth over time maturity", goto: "invest" },
+    { icon: "bill", title: "Bills", sub: "What is due, and repeating bills", words: "subscriptions rent monthly weekly yearly", goto: "bills" },
+    { icon: "calc", title: "Growth calculator", sub: "Investments", words: "compound interest example future", goto: "invest", at: "openCalc" },
+    { icon: "screen", title: "Currency and theme", sub: "Settings", words: "display dark light mode symbol exchange rate conversion", goto: "settings", at: "setDisplay" },
+    { icon: "tag", title: "Your categories", sub: "Settings", words: "custom", goto: "settings", at: "setCats" },
+    { icon: "trend", title: "Live prices", sub: "Settings", words: "finnhub key ticker", goto: "settings", at: "setLive" },
+    { icon: "backup", title: "Backup and restore", sub: "Settings", words: "export import download copy file", goto: "settings", at: "setBackup" },
+    { icon: "people", title: "Who owes who", sub: "Money lent and borrowed", words: "owe owed lend lent borrow debt friend iou", goto: "owed" },
+    { icon: "bank", title: "Loans", sub: "Payoff date and paying extra", words: "loan debt ptptn car home mortgage payoff interest", goto: "loans" },
+    { icon: "pie", title: "Target mix", sub: "Investments", words: "allocation spread rebalance portfolio split", goto: "invest", at: "allocCard" },
+    { icon: "percent", title: "Tax relief", sub: "Malaysian personal reliefs by year", words: "tax relief lhdn hasil income tax lifestyle sports medical sspn prs epf insurance receipts", goto: "tax" },
+    { icon: "bars", title: "Month in review", sub: "How a month went against your usual", words: "review summary report recap last month", more: "review" },
+    { icon: "table", title: "Export to CSV", sub: "Settings", words: "csv excel spreadsheet sheets export download", goto: "settings", at: "setBackup" },
+    { icon: "gauge", title: "Budgets", sub: "Monthly limits by category", words: "budget limit spending plan", more: "budgets" },
+    { icon: "wallet", title: "Wallets", sub: "Cash, cards and e-wallets", words: "wallet cash card ewallet e-wallet touch n go grabpay balance", more: "wallet" },
+    { icon: "move", title: "Move money between wallets", sub: "Top-ups and cash withdrawals", words: "transfer topup top up reload atm cash wallet move", more: "move" },
+    { icon: "calendar", title: "Month calendar", sub: "Spending and bills by day", words: "calendar day days heatmap bills due", more: "calendar" },
+    { icon: "bars", title: "Year in review", sub: "Your year in a few cards", words: "year annual yearly recap summary wrapped review", more: "year" },
+    { icon: "eye", title: "Hide or show amounts", sub: "For when someone is next to you", words: "hide show privacy private blur eye amounts", more: "hide" },
   ];
   const MAX_FOUND = 20;
   function renderSearch() {
@@ -2425,12 +2572,12 @@
     $("findResults").innerHTML =
       group("Entries", tx.slice(0, MAX_FOUND).map(t => txRow(t, true)), tx.length > MAX_FOUND ? `<button type="button" class="more" id="allFound">Show all ${tx.length} in Activity</button>` : "")
       + group("Moved between wallets", moved.slice(0, MAX_FOUND).map(m => moveRow(m, true)))
-      + group("Goals", goals.map(g => row({ title: g.name, val: `${money(savedOf(g))} of ${money(g.target)}`, attr: `data-goal="${g.id}"` })))
+      + group("Goals", goals.map(g => row({ icon: "flag", title: g.name, val: `${money(savedOf(g))} of ${money(g.target)}`, attr: `data-goal="${g.id}"` })))
       + group("Holdings", holds.map(holdRow))
       + group("Bills", bills.map(laterRow))
-      + group("Who owes who", owes.map(o => row({ title: o.name, sub: [o.dir === "in" ? "Owes you" : "You owe", o.note, o.settled ? "settled" : ""].filter(Boolean).join(" · "), val: money(o.amount), attr: `data-owe="${o.id}"` })))
-      + group("Loans", loans.map(l => row({ title: l.name, sub: loanSays(l).text, val: money(loanNow(l).balance), attr: `data-loan="${l.id}"` })))
-      + group("Pages and settings", pages.map(p => row({ title: p.title, sub: p.sub, attr: p.more ? `data-more="${p.more}"` : `data-goto="${p.goto}"${p.at ? ` data-at="${p.at}"` : ""}` })));
+      + group("Who owes who", owes.map(o => row({ icon: "people", title: o.name, sub: [o.dir === "in" ? "Owes you" : "You owe", o.note, o.settled ? "settled" : ""].filter(Boolean).join(" · "), val: money(o.amount), attr: `data-owe="${o.id}"` })))
+      + group("Loans", loans.map(l => row({ icon: "bank", title: l.name, sub: loanSays(l).text, val: money(loanNow(l).balance), attr: `data-loan="${l.id}"` })))
+      + group("Pages and settings", pages.map(p => row({ icon: p.icon, title: p.title, sub: p.sub, attr: p.more ? `data-more="${p.more}"` : `data-goto="${p.goto}"${p.at ? ` data-at="${p.at}"` : ""}` })));
   }
 
   // Activity: entries grouped by day
@@ -2686,9 +2833,8 @@
         ${more}<span class="bar"><span style="width:${pctOf(g)}%"></span></span></${tag.split(" ")[0]}>`;
   function renderSavings() {
     const gs = data.goals;
-    $("goalSlot").innerHTML = gs.length
-      ? gs.slice(0, 3).map(g => goalBar(g, 'span class="goal"')).join("")
-      : `<span class="top"><span class="name">Savings goals</span><span class="of">Set your first one</span></span>`;
+    $("goalSlot").hidden = !gs.length;
+    $("goalSlot").innerHTML = gs.slice(0, 3).map(g => goalBar(g, 'span class="goal"')).join("");
     $("savedAll").textContent = money(net(data.tx)) + " saved in total";
     $("goalList").innerHTML = gs.map(g =>
       goalBar(g, `button type="button" class="card goal" data-goal="${g.id}"`, `<span class="small">${esc(plan(g, savedOf(g)))}</span>${paceText(g) ? `<span class="small">${esc(paceText(g))}</span>` : ""}`)).join("");
@@ -2714,11 +2860,12 @@
     const own = converted && !none ? money(h.value, cur) + " · " : "";
     const stale = h.updated && Math.round((new Date(todayStr() + "T00:00") - new Date(h.updated + "T00:00")) / 864e5) > 30;
     return row({
+      icon: HOLD_ICONS[h.type],
       title: h.name,
       sub: h.type === FD
         ? `${own}${h.rate}% · ${h.end <= todayStr() ? "matured" : "matures"} ${dateText({ date: h.end }, true)}`
         : h.ticker
-        ? `${h.ticker} × ${howMany(h.units)} · ${h.price ? cash(h.price, "USD") + " at " + atText(h.priceAt) : "no price yet"}${priceErr[h.id] ? ", " + priceErr[h.id] : ""}`
+        ? `${h.ticker} × ${howMany(h.units)} · ${h.price ? cash(h.price, "USD") + " at " + atText(h.priceAt, true) : "no price yet"}${priceErr[h.id] ? ", " + priceErr[h.id] : ""}`
         : `${own}${h.type} · updated ${daysAgo(h.updated)}${stale ? ", check it" : ""}`,
       val: none ? "—" : converted ? money(inMain(h, h.value)) : money(h.value, cur),
       valSub: none ? "no value yet" : !hasRate(h) ? "no rate yet" : pctText(g, h.invested) || signed(inMain(h, g)),
@@ -3028,7 +3175,7 @@
     const title = isE || isIn ? (t.note || t.category) : titleOf(t);
     const about = isE || isIn ? (t.note ? t.category : isIn ? "Money in" : "") : [isOut ? "Taken out" : goalName(t) ? "Saving" : "", t.note].filter(Boolean).join(" · ");
     const sub = withDate === false ? (isOut ? "Taken out" : "") : [withDate ? dateText(t, true) : "", about, walletName(t)].filter(Boolean).join(" · ");
-    return row({ title, sub, val: (isE || isOut ? "−" : "+") + money(t.amount), cls: isE || isOut ? "" : "save", attr: `data-tx="${t.id}"` });
+    return row({ icon: iconOf(t), iconCls: isE || isOut ? "" : "in", title, sub, val: (isE || isOut ? "−" : "+") + money(t.amount), cls: isE || isOut ? "" : "save", attr: `data-tx="${t.id}"` });
   }
 
   // ---- Screens and tabs ----
@@ -3277,7 +3424,7 @@
     const act = e.target.dataset.act;
     if (act === "backup") backUp();
     if (act === "retry") toast(save() ? "Saved" : "Still couldn't save");
-    if (act === "settings") { show("settings"); $("setBackup").scrollIntoView({ block: "start" }); }
+    if (act === "settings") { show("settings"); openPart("setBackup"); }
     if (act === "ok") { damaged = false; troubleUi(); }
     if (act === "get" && await saveFile(`my-money-unreadable-${todayStr()}.txt`, savedText)) { unsafe = false; save(); render(); }
   });
@@ -3380,6 +3527,7 @@
     theme = $("theme").value;
     try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
     applyTheme();
+    setUi();
   });
 
   $("catForm").addEventListener("submit", e => {
@@ -3416,7 +3564,7 @@
       b.setAttribute("aria-pressed", String(b.dataset.type === type));
     });
     $("catWrap").hidden = type !== "expense" && type !== "income";
-    if (type === "income") $("catChips").innerHTML = chips("cat", INCOME_CATS.map(n => [n, n]), catFor.income);
+    if (type === "income") $("catChips").innerHTML = inChips(catFor.income);
     else if (type === "expense" && (was !== "expense" || !$("catChips").children.length)) $("catChips").innerHTML = catChips(catFor.expense);
     $("goalWrap").hidden = !isSaving({ type });
     $("walletWrap").hidden = !data.wallets.length;
@@ -3447,8 +3595,8 @@
   $("catChips").addEventListener("change", () => { budgetHintUi(); holdChipsUi(); });
   ["fAmount", "fDate"].forEach(id => $(id).addEventListener("input", budgetHintUi));
 
-  const chips = (name, list, picked) => list.map(([value, text]) =>
-    `<label><input type="radio" name="${name}" value="${esc(String(value))}"${value === picked ? " checked" : ""}><span>${esc(text)}</span></label>`).join("");
+  const chips = (name, list, picked, icon) => list.map(([value, text]) =>
+    `<label><input type="radio" name="${name}" value="${esc(String(value))}"${value === picked ? " checked" : ""}><span>${icon ? badge(icon(value)) : ""}${esc(text)}</span></label>`).join("");
   const pickedIn = (id) => ($(id).querySelector("input:checked") || { value: "" }).value;
 
   // What a goal holds, or the savings without one (""), leaving out the entry being edited
@@ -3484,7 +3632,7 @@
     });
     quicks = [...seen.values()].filter(q => q.n > 1).sort((a, b) => b.n - a.n).slice(0, MAX_QUICK);
     $("quick").hidden = !quicks.length;
-    $("quick").innerHTML = quicks.map((q, i) => `<button type="button" data-quick="${i}"><span>${esc(q.name)}</span><b>${money(q.t.amount)}</b></button>`).join("");
+    $("quick").innerHTML = quicks.map((q, i) => `<button type="button" data-quick="${i}">${ic(iconOf(q.t))}<span>${esc(q.name)}</span><b>${money(q.t.amount)}</b></button>`).join("");
   }
   $("quick").addEventListener("click", e => {
     const b = e.target.closest("[data-quick]");
@@ -3494,7 +3642,7 @@
     fitAmount($("fAmount"));
     $("fNote").value = t.note;
     if (t.type === "expense") $("catChips").innerHTML = catChips(t.category);
-    else if (t.type === "income") $("catChips").innerHTML = chips("cat", INCOME_CATS.map(n => [n, n]), t.category);
+    else if (t.type === "income") $("catChips").innerHTML = inChips(t.category);
     else $("goalChips").innerHTML = goalChips(partKey(t));
     if (data.wallets.some(w => w.id === t.walletId)) $("fWallet").value = String(t.walletId);
     extraUi();
@@ -3508,7 +3656,8 @@
     const names = [...CATEGORIES.filter(n => n !== "Other"), ...data.categories, "Other"];
     return keep && !names.includes(keep) ? [...names, keep] : names; // a category removed since
   };
-  const catChips = (picked) => chips("cat", catNames(picked).map(n => [n, n]), picked);
+  const catChips = (picked) => chips("cat", catNames(picked).map(n => [n, n]), picked, catIcon);
+  const inChips = (picked) => chips("cat", INCOME_CATS.map(n => [n, n]), picked, n => IN_ICONS[n]);
   // Taking out only offers places with money in them, and says how much
   function goalChips(picked) {
     const all = [...data.goals.map(g => [String(g.id), g.name]), ["", "No specific goal"]];
@@ -3526,7 +3675,7 @@
     $("addTitle").textContent = t ? "Edit entry" : "Add entry";
     formType = t ? t.type : "expense"; // the goal list depends on it
     if (t && (t.type === "expense" || t.type === "income")) catFor[t.type] = t.category;
-    $("catChips").innerHTML = t && t.type === "income" ? chips("cat", INCOME_CATS.map(n => [n, n]), t.category) : catChips(catFor.expense);
+    $("catChips").innerHTML = t && t.type === "income" ? inChips(t.category) : catChips(catFor.expense);
     $("goalChips").innerHTML = goalChips(t && isSaving(t) ? partKey(t) : data.goals.length ? String(data.goals[0].id) : "");
     $("fAmount").value = t ? grouped(t.amount) : "";
     $("fWallet").innerHTML = `<option value="">None</option>` + data.wallets.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join("");
@@ -3954,12 +4103,12 @@
   let priceBusy = false;
   const priceErr = Object.create(null);
   const setPriceMsg = (t) => { $("priceMsg").textContent = t; };
-  const atText = (ms) => {
+  const atText = (ms, brief) => {
     if (!ms) return "an unknown time";
     const d = new Date(ms);
     return d.toDateString() === new Date().toDateString()
       ? d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
-      : d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+      : d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + (brief ? "" : " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }));
   };
 
   // The Claude artifact page blocks calls to other sites, so live prices only work on the app's own website
@@ -4397,6 +4546,7 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
     $("refreshPrices").hidden = !(live() && has);
     $("apiKey").placeholder = apiKey ? "Key saved on this device" : "Paste your key";
     $("removeKey").hidden = !apiKey;
+    $("nowLive").textContent = apiKey ? "Key saved" : "Off";
     $("liveBlocked").hidden = !blocked();
     $("keyFields").hidden = blocked();
     if (blocked()) { setPriceMsg(has ? "Live prices don't work on this Claude page. Tap a holding to type its worth now. See Settings, Live prices." : ""); return; }
@@ -4484,7 +4634,7 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
     const go = e.target.closest("[data-goto]");
     if (go) {
       show(go.dataset.goto);
-      if (go.dataset.at) $(go.dataset.at).scrollIntoView({ block: "start" });
+      if (go.dataset.at) openPart(go.dataset.at);
       return;
     }
     const t = e.target.closest("[data-tx]");
@@ -4584,8 +4734,9 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
     const ago = days < 1 ? "today" : days === 1 ? "yesterday" : days + " days ago";
     const items = data.tx.length + data.goals.length + data.holdings.length + data.bills.length;
     $("backupDue").hidden = inViewer || items < 5 || Date.now() < lastBackup.later || (lastBackup.at > 0 && days < 30);
-    $("backupDueText").textContent = lastBackup.at ? `Last backup ${ago}. Save a new one so you don't lose anything since.` : "Your entries are only on this device. Save a backup so you can't lose them.";
-    $("lastBackup").textContent = lastBackup.at ? `Last backup ${ago}.` : "";
+    $("backupDueText").textContent = lastBackup.at ? `Your last one was ${ago}` : "Your entries are only on this device";
+    $("lastBackup").textContent = lastBackup.at ? "" : "Save a backup now and then so you don't lose it.";
+    $("nowBackup").textContent = lastBackup.at ? `Last saved ${ago}` : "None yet";
     let kept = false;
     try { kept = !!localStorage.getItem(DAMAGED_KEY); } catch (e) {}
     $("damagedBox").hidden = !kept;

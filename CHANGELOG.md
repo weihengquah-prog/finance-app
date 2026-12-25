@@ -2,6 +2,16 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.23.0
+- One icon for each idea, used everywhere it appears and always next to its name: categories, kinds of entry, wallets, holdings, pages and settings
+- Home has eight shortcut buttons, each a picture and a word: Bills, Budgets, Wallets, Calendar, Owed, Loans, Tax relief and My year. Bills shows how many are due this week. They replace the More list and the empty bills and goals cards. What friends owe you and what is left on loans is now on those pages, not on Home
+- Without Malaysian tax relief or any entries yet, Calculator and Backup take the spare places
+- Add entry: pick a category by its picture, and the kinds of entry have icons too
+- Your own categories get a picture from their name, such as a cup for Coffee or a paw for Pets. Others get a tag
+- Settings is five lines that say what each is set to. Tap one to open it. What Live prices sends, and to whom, is under its own line
+- Shorter text on Left to spend, the review cards and Month in review. Tap the small i to see what came in, was spent and was saved
+- Settings now has a gear, and Activity a list
+
 ## 1.22.0
 - Hide amounts: tap the eye at the top and every figure turns into dots, for when someone is next to you. It stays that way on this device until you tap it again. Percentages, bars and public share prices still show. In a form, a saved amount is blurred until you tap it. Backups and CSV files are not affected
 - Move money between wallets, such as a Touch 'n Go top-up or a cash withdrawal. It changes both balances and doesn't count as spending. Moves show in Recent, Activity, search and the CSV. Edit wallet now shows how the balance was worked out
