@@ -419,6 +419,17 @@
   .meter-row .s { font-size: calc(13 * var(--u)); color: var(--muted); }
   .meter-row .s.loss { color: var(--loss); }
   @media (hover: hover) { button.meter-row:hover .name { color: var(--save); } }
+  .day-row .item .t { white-space: normal; }
+  .day-row .t .ic { width: 16px; height: 16px; margin-left: 6px; vertical-align: -3px; color: var(--muted); }
+  #monthMeter { margin: 8px 0; }
+  #monthLeft { padding-bottom: 12px; }
+  #monthLeft + ul > li > .item { border-top: 1px solid var(--line); }
+  .tip { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 8px; border-top: 1px solid var(--line); }
+  .tip:first-child { border-top: 0; }
+  .tip > .item { flex: 1 1 calc(180 * var(--u)); min-width: 0; border-top: 0; flex-wrap: nowrap; }
+  .tip .item .t { white-space: normal; overflow-wrap: anywhere; }
+  .tip > .text-btn { margin-right: -8px; flex-shrink: 0; }
+  #tipCard > h2:focus { outline: none; }
   .left-num { font-size: calc(22 * var(--u)); line-height: calc(28 * var(--u)); margin: 4px 0 0; }
   #oweDir, #loanKind { margin-bottom: 12px; }
   /* How investments are spread: one bar split into parts, 2px gaps between them */
@@ -444,6 +455,7 @@
   .tag.why { padding: 4px 12px 4px 16px; margin: 8px 0 0; color: var(--text); position: relative; }
   .tag.why::after { content: ""; position: absolute; inset: -8px 0; }
   #whyBody .hero { padding: 0 0 12px; }
+  .again { margin-top: 16px; }
   .total > .item { border-top: 1px solid var(--muted); font-weight: 600; }
   #whyNote p { margin: 12px 0 0; }
   #wWhy { margin: 8px 16px 0; }
@@ -584,7 +596,7 @@
   @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   @keyframes sweep { from { --sweep: 0deg; } }
   @keyframes appear { from { opacity: 0; } }
-  #leftBar { transition: transform .6s var(--ease), background-color .2s var(--ease); }
+  #leftBar, #monthBar { transition: transform .6s var(--ease), background-color .2s var(--ease); }
   details[open] > :not(summary) { animation: unfold .3s var(--ease); }
   @keyframes unfold { from { opacity: 0; transform: translateY(-6px); } }
 
@@ -694,13 +706,31 @@
       <span class="label"></span>
       <button type="button" class="round" data-step="1" aria-label="Next month"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 17 5-5-5-5"/></svg></button>
     </div>
-    <div class="hero">
+    <div class="hero" id="roomHero">
+      <div class="num" id="roomNum" data-why="room">0</div>
+      <div class="small"><button type="button" class="why" data-why="room"><span id="roomLabel"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></button></div>
+      <div class="small" id="roomNote"></div>
+    </div>
+    <div class="hero" id="spentHero" hidden>
       <div class="num" id="spentMonth" data-why="spent">0</div>
       <div class="small"><button type="button" class="why" data-why="spent"><span id="spentLabel">Spent this month</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></button></div>
       <div class="small" id="pace"></div>
       <button type="button" class="tag why" data-why="saved"><span id="savedMonth">0</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></button>
     </div>
     <div class="cols"><div>
+    <div class="card" id="dayCard">
+      <ul class="day-row">
+        <li><button type="button" class="item" data-why="spent"><span class="info"><span class="t">Spent this month<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></span></span><span class="val"><span id="spentNow"></span></span></button></li>
+        <li id="savedRow" hidden><button type="button" class="item" data-why="saved"><span class="info"><span class="t"><span id="savedNowLabel"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></span></span><span class="val"><span id="savedNow"></span></span></button></li>
+      </ul>
+      <span class="meter" id="monthMeter" aria-hidden="true"><span id="monthBar"></span></span>
+      <div class="small" id="monthLeft"></div>
+      <ul id="yesterday"></ul>
+    </div>
+    <div class="card" id="tipCard" hidden>
+      <h2 tabindex="-1">Worth knowing</h2>
+      <ul id="tipList"></ul>
+    </div>
     <div class="card" id="leftCard" hidden>
       <h2><button type="button" class="why" data-why="left">Left to spend<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></button></h2>
       <div class="left-num" id="leftNum" data-why="left"></div>
@@ -1290,7 +1320,7 @@
 <div class="toast-at" role="status"><div class="toast" id="toast" hidden><svg class="ic tick" id="toastTick" viewBox="0 0 24 24" aria-hidden="true" hidden><path pathLength="1" d="m5 12.5 4.5 4.5L19 7.5"/></svg><span id="toastText"></span><button type="button" id="toastBtn"></button></div></div>
 
 <script>
-  const APP_VERSION = "1.24.1"; // raise this with every update, and add it to CHANGELOG.md
+  const APP_VERSION = "1.25.0"; // raise this with every update, and add it to CHANGELOG.md
   const svg = (paths) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   // Icons are the symbols at the top of the page
   const ic = (name) => svg(`<use href="#i-${name}"/>`);
@@ -1702,6 +1732,7 @@
 
   let viewYear = new Date().getFullYear();
   let viewMonth = new Date().getMonth(); // 0-11
+  const isNow = () => monthKey() === todayStr().slice(0, 7);
   const monthKey = () => `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
 
   // ---- Render ----
@@ -1727,13 +1758,18 @@
 
     const inMonth = data.tx.filter(t => t.date.startsWith(monthKey()));
     const spent = sum(inMonth, "expense");
-    roll("spent", () => $("spentMonth"), spent, money1);
+    // This month opens with what there is to spend today, any other month with what was spent in it
+    const cur = isNow();
+    $("roomHero").hidden = $("dayCard").hidden = !cur;
+    $("spentHero").hidden = cur;
+    roll("spent", () => $(isNow() ? "spentNow" : "spentMonth"), spent, money1);
     $("spentMonth").className = "num " + sizeOf(money(spent));
     const saved = net(inMonth);
-    $("spentLabel").textContent = monthKey() === todayStr().slice(0, 7) ? "Spent this month" : "Spent in " + new Date(viewYear, viewMonth, 1).toLocaleDateString(undefined, { month: "long" });
+    $("spentLabel").textContent = "Spent in " + new Date(viewYear, viewMonth, 1).toLocaleDateString(undefined, { month: "long" });
     $("savedMonth").textContent = saved < 0 ? money(-saved) + " taken out of savings" : money(saved) + " saved";
     renderSavings();
     paceUi();
+    if (cur) todayUi();
     leftUi(inMonth);
     budgetUi();
     walletUi();
@@ -1781,8 +1817,8 @@
   const shortBy = (income, spent, saved) => Math.max(0, cents(spent - income - Math.max(0, -saved)));
   function leftUi(inMonth) {
     const income = sum(inMonth, "income");
-    $("leftCard").hidden = !(income > 0);
-    if (!(income > 0)) return;
+    $("leftCard").hidden = !(income > 0) || isNow(); // this month has its own card
+    if ($("leftCard").hidden) return;
     const spent = sum(inMonth, "expense"), saved = net(inMonth), left = Math.round((income - spent - saved) * 100) / 100;
     const over = shortBy(income, spent, saved);
     roll("left", () => $("leftNum"), over ? -over : Math.max(0, left), n => n < -.004 ? `${money(-n)} over` : `${money(Math.max(0, n))} left`);
@@ -1790,9 +1826,198 @@
     const used = (spent + Math.max(0, saved)) / income;
     $("leftBar").style.transform = `translateX(${Math.min(100, used * 100) - 100}%)`;
     $("leftBar").className = over ? "over" : left >= 0 && used > .9 ? "warn" : "";
-    const now = todayStr(), cur = monthKey() === now.slice(0, 7);
-    const days = new Date(viewYear, viewMonth + 1, 0).getDate() - Number(now.slice(8)) + 1;
-    $("leftDay").textContent = over ? "You spent more than your income" : left < 0 ? `You saved ${money(-left)} more than was left after spending` : cur && left > 0 ? days === 1 ? "For today, the last day of the month" : `About ${money(left / days)} a day for ${days} days` : "";
+    $("leftDay").textContent = over ? "You spent more than your income" : left < 0 ? `You saved ${money(-left)} more than was left after spending` : "";
+  }
+
+  // ---- Today: what there is to spend, once savings and the month's bills are set aside ----
+  const yesterdayStr = () => new Date(Date.parse(todayStr()) - 864e5).toISOString().slice(0, 10);
+  const daysText = (n) => `${n} ${n === 1 ? "day" : "days"}`;
+  // An entry is a bill when it is in Bills, or written the way Mark paid writes one of your bills
+  const isBill = (t) => t.category === "Bills" || data.bills.some(b => b.category === t.category && billNote(b) === t.note && (t.note || b.amount === t.amount));
+  // Pay often comes late in the month. Until this month's income is higher, plan with the lowest of the last three months.
+  // Gifts and refunds aren't a month's pay, and a last month without any income means there may be none to come.
+  function monthIncome(mine) {
+    const got = wholeMonths("").map(m => ({ m, sum: sum(inMonthOf(m).filter(t => t.category !== "Gift" && t.category !== "Refund"), "income") })).filter(x => x.sum > 0);
+    if (!got.length || got[0].m !== yesterMonth()) return { base: mine, past: 0 };
+    const whole = got.filter(x => x.m >= firstWhole()), from = whole.length ? whole : got, low = Math.min(...from.map(x => x.sum));
+    return low > mine ? { base: low, past: from.length } : { base: mine, past: 0 };
+  }
+  const yesterMonth = () => addMonths(todayStr().slice(0, 8) + "01", -1).slice(0, 7);
+  function dayNow() {
+    const now = todayStr(), month = now.slice(0, 7), end = Number(addMonths(month + "-31", 0).slice(8)), left = end - Number(now.slice(8)) + 1;
+    const list = inMonthOf(month), mine = sum(list, "income"), { base, past } = monthIncome(mine);
+    const budgets = data.budgets.filter(b => b.amount > 0);
+    const mode = base > 0 ? "income" : budgets.length ? "budget" : "none";
+    const counts = (x) => mode !== "budget" || budgets.some(b => b.category === x.category); // without income, only what has a budget
+    const out = list.filter(t => t.type === "expense" && counts(t)), other = out.filter(t => !isBill(t));
+    const due = [...billDays(month).values()].flat().filter(counts);
+    const saved = mode === "income" ? net(list) : 0;
+    const total = mode === "budget" ? cents(budgets.reduce((a, b) => a + b.amount, 0)) : base;
+    const paid = sum(out.filter(isBill), "expense"), owed = cents(due.reduce((a, b) => a + b.amount, 0));
+    const today = sum((mode === "none" ? out : other).filter(t => t.date === now), "expense"), before = sum(other.filter(t => t.date !== now), "expense");
+    const pool = cents(total - saved - paid - owed - before), rest = cents(pool - today), share = cents(pool / left), room = cents(share - today);
+    // over: the month is spent. saved: only because more was saved than was left. day: today's share is spent, the month isn't.
+    const kind = mode === "none" ? "none" : rest < 0 ? saved > 0 && rest + saved >= 0 ? "saved" : "over" : room < 0 && left > 1 ? "day" : "ok";
+    return { mode, kind, end, left, mine, base, past, total, saved, paid, owed, due, today, before, pool, rest, share, room: kind === "none" ? today : kind === "over" ? rest : kind === "saved" ? 0 : room,
+      later: other.some(t => t.date > now) };
+  }
+  function todayUi() {
+    const d = dayNow(), budget = d.mode === "budget", bad = d.kind === "over" || d.kind === "day", taken = Math.max(0, -d.saved);
+    roll("room", () => $("roomNum"), d.room, n => money(Math.abs(n)));
+    $("roomNum").className = `num ${sizeOf(money(Math.abs(d.room)))}${bad ? " loss" : ""}`;
+    $("roomLabel").textContent = d.kind === "none" ? "spent today" : d.kind === "over" ? budget ? "over your budgets this month" : "over this month"
+      : d.kind === "day" ? budget ? "over your budgets for today" : "over for today" : budget ? "left in your budgets today" : "to spend today";
+    $("roomNote").textContent = d.kind === "none" ? "Add your income or a budget to see what you can spend each day"
+      : d.kind === "saved" ? `You saved ${money(-d.rest)} more than was left`
+      : d.kind === "day" ? `About ${money(d.rest / (d.left - 1))} a day from tomorrow`
+      : budget ? "" : `Based on ${money(d.base)} a month`;
+
+    const all = inMonthOf(todayStr().slice(0, 7)), saved = net(all);
+    $("savedRow").hidden = !saved;
+    $("savedNowLabel").textContent = saved < 0 ? "Taken out of savings" : "Saved this month";
+    $("savedNow").textContent = money(Math.abs(saved));
+    const used = d.mode === "none" ? 0 : 1 - d.rest / (d.total + taken);
+    $("monthMeter").hidden = $("monthLeft").hidden = d.mode === "none";
+    $("monthBar").style.transform = `translateX(${Math.max(0, Math.min(100, used * 100)) - 100}%)`;
+    $("monthBar").className = d.kind === "over" ? "over" : used > .9 ? "warn" : "";
+    $("monthLeft").textContent = d.kind === "saved" ? "Nothing left to spend this month"
+      : d.rest < 0 ? `${money(-d.rest)} over${budget ? " your budgets" : ""}${d.owed ? `, counting ${money(d.owed)} of bills still due` : ""}`
+      : `${money(d.rest)} left${budget ? " in your budgets" : ""}${d.owed ? ` after ${money(d.owed)} of bills still due` : " this month"}`;
+
+    // Yesterday, next to an ordinary day: the middle one of the days with spending in the last three whole months
+    const y = yesterdayStr(), list = data.tx.filter(t => t.type === "expense" && t.date === y), known = data.tx.some(t => t.date <= y);
+    const day = sum(list.filter(t => !isBill(t)), "expense"), bills = sum(list.filter(isBill), "expense"), usual = usualDay(), gap = cents(day - usual);
+    const say = !list.length ? "Nothing logged" : [!day || !usual ? "" : Math.abs(gap) < usual * .1 ? "About a usual day" : `${money(Math.abs(gap))} ${gap > 0 ? "more" : "less"} than a usual day`,
+      bills ? `${day ? "and " : ""}${money(bills)} of bills` : ""].filter(Boolean).join(", ");
+    $("yesterday").innerHTML = known ? row({ title: "Yesterday", sub: say, val: list.length ? money(day) : "", attr: 'data-more="yesterday"' }) : "";
+  }
+  function usualDay() {
+    const { months } = usualSpend(), by = new Map();
+    data.tx.forEach(t => { if (t.type === "expense" && months.includes(t.date.slice(0, 7)) && !isBill(t)) by.set(t.date, (by.get(t.date) || 0) + t.amount); });
+    const all = [...by.values()].sort((a, b) => a - b), mid = all.length >> 1;
+    return all.length < 5 ? 0 : cents(all.length % 2 ? all[mid] : (all[mid - 1] + all[mid]) / 2);
+  }
+  function whyRoom() {
+    const d = dayNow(), budget = d.mode === "budget", less = (n) => n ? signed(-n) : money(0);
+    if (d.mode === "none") {
+      const list = data.tx.filter(t => t.type === "expense" && t.date === todayStr());
+      return { title: "Spent today", num: money(d.today), rows: list.map(t => ({ title: t.category, sub: t.note, val: money(t.amount) })), total: { title: "Spent today", val: money(d.today) },
+        notes: ["Add your income, or a budget for a category, and this shows what you can still spend today."] };
+    }
+    const rows = [{ title: budget ? "Your budgets" : d.past ? "Usual income" : "Income this month", sub: d.past > 1 ? `The lowest of your last ${d.past} months` : d.past ? "Last month's" : "", val: money(d.total) }];
+    if (d.saved) rows.push({ title: d.saved > 0 ? "Saved" : "Taken out of savings", val: signed(-d.saved) });
+    if (d.paid) rows.push({ title: "Bills paid", val: less(d.paid) });
+    if (d.owed) rows.push({ title: "Bills still due", sub: `${d.due.length} ${d.due.length === 1 ? "bill" : "bills"}`, val: less(d.owed) });
+    if (d.before) rows.push({ title: d.later ? "Other spending" : "Other spending before today", val: less(d.before) });
+    const cls = (n) => n < 0 ? "loss" : "", old = data.bills.filter(b => b.next < todayStr().slice(0, 8) + "01" && (!budget || data.budgets.some(x => x.category === b.category)));
+    const spent = { title: "Spent today", val: less(d.today) }, month = d.rest < 0;
+    return { title: budget ? "Your budgets today" : "To spend today", num: money(Math.abs(d.room)) + (d.kind === "over" || d.kind === "day" ? " over" : ""), rows,
+      total: { title: `For ${d.left === 1 ? "today" : `the ${d.left} days left`}`, val: money(d.pool), cls: cls(d.pool) },
+      then: month ? { rows: [spent], total: { title: d.kind === "saved" ? "Saved past what was left" : "Over this month", val: money(d.rest), cls: d.kind === "saved" ? "" : "loss" } }
+        : { rows: [{ title: "A day", sub: `${money(d.pool)} ÷ ${daysText(d.left)}`, val: money(d.share) }, spent], total: { title: d.room < 0 ? "Over for today" : "Left for today", val: money(d.room), cls: cls(d.room) } },
+      notes: ["What is left is shared evenly over the days left, and worked out again every day. Bills are set aside first, so paying one doesn't change today's figure.",
+        d.past ? `${d.mine ? money(d.mine) : "Nothing"} has come in this month so far. Until that is higher, this plans with ${d.past > 1 ? "the lowest of your last months" : "what came in last month"}, leaving out gifts and refunds.` : "",
+        budget ? "Without any income logged, only spending and bills in categories with a budget count here." : "",
+        d.later ? "Entries dated later this month already count as spent." : "",
+        old.length ? `${old.map(b => b.name).join(", ")}: due before this month and not marked paid, so not counted here.` : "",
+        data.loans.length ? "Loan payments count only if you add them as a bill." : ""] };
+  }
+
+  // ---- Worth knowing: one tip about spending, one about saving and investing. Worked out here, from your own figures ----
+  // None of them says what to buy or sell.
+  const TIPS_KEY = "myMoney.tipsSeen"; // this device only: tip -> the day it may come back
+  let tipsSeen = {};
+  try { tipsSeen = Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(TIPS_KEY)) || {}).filter(([, d]) => Number.isFinite(d))); } catch (e) {}
+  function keepTips() { try { localStorage.setItem(TIPS_KEY, JSON.stringify(tipsSeen)); } catch (e) {} }
+
+  function spendTips() {
+    const d = dayNow(), now = todayStr(), month = now.slice(0, 7), day = Number(now.slice(8)), tips = [];
+    const out = inMonthOf(month).filter(t => t.type === "expense"), other = out.filter(t => !isBill(t));
+    const total = (list, cat) => sum(list.filter(t => t.category === cat), "expense");
+    const cats = [...new Set(other.map(t => t.category))].filter(c => c !== "Health"); // never a tip to spend less on health
+    if (d.mode === "income" && d.kind === "over") {
+      const bill = [...data.bills].sort(byDue).find(b => daysTo(b.next) <= 3), top = cats.map(c => [c, total(other, c)]).sort((a, b) => b[1] - a[1])[0];
+      if (bill) tips.push({ id: "short", icon: "bill", text: `You are ${money(-d.rest)} over this month. Still to pay: ${bill.name} ${money(bill.amount)}, ${dueText(bill.next)}`, attr: 'data-goto="bills"' });
+      else if (top) tips.push({ id: "short", icon: catIcon(top[0]), text: `You are ${money(-d.rest)} over this month. Besides bills, most went to ${top[0]}, ${money(top[1])}`, attr: `data-more="cat:${esc(top[0])}"` });
+    }
+    const due = [...billDays(month).values()].flat();
+    const watch = data.budgets.filter(b => b.amount > 0).map(b => {
+      const mine = other.filter(t => t.category === b.category), past = mine.filter(t => t.date <= now), used = total(out, b.category);
+      const pace = day > 5 && new Set(past.map(t => t.date)).size > 2 ? sum(past, "expense") / day * (d.end - day) : 0;
+      return { ...b, used, varies: mine.length > 0, ends: cents(used + due.filter(x => x.category === b.category).reduce((a, x) => a + x.amount, 0) + pace) };
+    });
+    const worst = (list, f) => list.sort((a, b) => f(b) / b.amount - f(a) / a.amount)[0];
+    const over = worst(watch.filter(b => b.used > b.amount + .004), b => b.used), soon = worst(watch.filter(b => b.varies && b.ends > b.amount * 1.05), b => b.ends), near = worst(watch.filter(b => b.varies && b.used >= b.amount * .9), b => b.used);
+    const budget = (b, text) => b && tips.push({ id: "budget:" + b.category, icon: catIcon(b.category), text, attr: 'data-more="budgetsHere"' });
+    if (over) budget(over, `${over.category} is ${money(over.used - over.amount)} over its ${money(over.amount)} budget`);
+    if (near && near !== over && d.left > 1) budget(near, `${near.category} is at ${money(near.used)} of its ${money(near.amount)} budget, with ${daysText(d.left)} left`);
+    if (soon && soon !== over && soon !== near) budget(soon, `${soon.category} is heading for about ${money(soon.ends)} this month. Its budget is ${money(soon.amount)}`);
+    const { months, avg } = usualSpend();
+    if (months.length > 1 && day > 5) {
+      const up = cats.map(c => {
+        const mine = sum(other.filter(t => t.category === c && t.date <= now), "expense");
+        const usual = sum(data.tx.filter(t => t.type === "expense" && t.category === c && months.includes(t.date.slice(0, 7)) && Number(t.date.slice(8)) <= day && !isBill(t)), "expense") / months.length;
+        return { c, usual, more: mine - usual };
+      }).filter(x => x.usual > 0 && x.more > x.usual * .25 && x.more > avg * .05).sort((a, b) => b.more - a.more)[0];
+      if (up) tips.push({ id: "cat:" + up.c, icon: catIcon(up.c), text: `${up.c} is ${money(up.more)} above your usual so far this month`, attr: `data-more="cat:${esc(up.c)}"` });
+    }
+    return tips;
+  }
+
+  function moneyTips() {
+    const urgent = [], slow = [], d = dayNow(), week = Math.floor(dayNum(todayStr()) / 7);
+    const loans = data.loans.map(l => ({ l, now: loanNow(l).balance })).filter(x => x.now > 0 && !x.l.flat && x.l.rate > 0);
+    loans.filter(x => x.l.payment <= x.now * x.l.rate / 1200 + .005).forEach(({ l }) =>
+      urgent.push({ id: "loan:" + l.id, icon: "bank", text: `The payment on ${l.name} doesn't cover its interest, so what you owe keeps growing`, attr: 'data-goto="loans"' }));
+    data.holdings.filter(h => h.type === FD && daysTo(h.end) <= 14).sort((a, b) => a.end.localeCompare(b.end)).forEach(h => {
+      const n = daysTo(h.end);
+      urgent.push({ id: `fd:${h.id}:${h.end}`, icon: "bank", text: n < 0 ? `${h.name} matured on ${dateText({ date: h.end }, !sameYear(h.end))}. Collect it or renew it` : `${h.name} matures ${n ? n === 1 ? "tomorrow" : `in ${n} days` : "today"}. Decide whether to collect or renew it`, attr: `data-hold="${h.id}"` });
+    });
+
+    // Cash that is ready to use: savings, cash in Invest and deposits that have matured
+    const { avg } = usualSpend(), ready = data.holdings.filter(h => h.type === "Cash" || (h.type === FD && h.end <= todayStr()));
+    if (avg > 0 && ready.every(hasRate)) {
+      const have = net(data.tx) + ready.reduce((a, h) => a + inMain(h, h.value), 0);
+      if (have <= 0) slow.push({ id: "cushion", icon: "pig", text: `No savings logged yet. A common aim is 3 to 6 months of spending, so from ${money(avg * 3)}`, attr: 'data-goto="goals"' });
+      else if (have / avg < 3) slow.push({ id: "cushion", icon: "pig", text: `Your savings and cash cover ${lasts(have / avg).toLowerCase()} of spending. A common aim is 3 to 6 months`, attr: 'data-goto="goals"' });
+    }
+    // The same extra amount on each loan: where it saves most
+    const tenth = Math.max(0, ...loans.map(x => x.l.payment)) / 10, ten = 10 ** Math.floor(Math.log10(tenth || 1)), extra = Math.round(tenth / ten) * ten;
+    if (extra > 0 && (d.mode !== "income" || d.rest >= extra)) {
+      const best = loans.map(({ l, now }) => { const a = payoff(now, l.rate, l.payment), b = payoff(now, l.rate, l.payment + extra); return { l, saves: a && b ? a.interest - b.interest : 0 }; }).sort((a, b) => b.saves - a.saves)[0];
+      if (best && best.saves >= extra) slow.push({ id: "extra:" + best.l.id, icon: "bank", text: `Paying ${money(extra)} more a month on ${best.l.name} would save about ${money(Math.round(best.saves))} in interest`, attr: `data-loan="${best.l.id}"` });
+    }
+    // Shares of the whole are only right once everything has a value in one currency
+    const hs = data.holdings, worth = hs.every(h => !unvalued(h) && hasRate(h)) ? hs.reduce((a, h) => a + inMain(h, h.value), 0) : 0;
+    if (worth > 0) {
+      const part = (f) => pct(hs.filter(f).reduce((a, h) => a + inMain(h, h.value), 0) / worth);
+      const off = data.mix.length ? HOLD_TYPES.map(k => ({ k, is: part(h => h.type === k), aim: (data.mix.find(m => m.type === k) || { pct: 0 }).pct })).sort((a, b) => Math.abs(b.is - b.aim) - Math.abs(a.is - a.aim))[0] : null;
+      if (off && Math.abs(off.is - off.aim) > 5) slow.push({ id: "mix", icon: "pie", text: `${off.k}: ${off.is}% of your investments. Your target is ${off.aim}%`, attr: 'data-goto="invest" data-at="allocCard"' });
+      const one = hs.filter(h => h.type === "Shares" && h.ticker && !ETFS.some(x => x.ticker === h.ticker)).map(h => ({ h, is: part(x => x.ticker === h.ticker) })).sort((a, b) => b.is - a.is)[0];
+      if (one && one.is > 25) slow.push({ id: "one:" + one.h.ticker, icon: "trend", text: `${one.h.name} is ${one.is}% of your investments, so a fall in that one company would be felt`, attr: `data-hold="${one.h.id}"` });
+    }
+    // Slow ones take turns, a week each
+    return [...urgent, ...slow.map((_, i) => slow[(week + i) % slow.length])];
+  }
+
+  function tipsUi() {
+    const now = dayNum(todayStr()), fresh = (t) => !(tipsSeen[t.id] > now);
+    if (!isNow()) { $("tipCard").hidden = true; return; }
+    const tips = [spendTips().find(fresh), moneyTips().find(fresh)].filter(Boolean), asked = ["backupDue", "yearCard", "reviewCard"].some(id => !$(id).hidden);
+    const quiet = data.tx.length >= 5 && dayNow().kind !== "over" && !data.bills.some(b => daysTo(b.next) <= 0);
+    $("tipCard").hidden = !tips.length && !quiet;
+    $("tipList").innerHTML = tips.slice(0, asked ? 1 : 2).map(t => `
+      <li class="tip"><button type="button" class="item" ${t.attr}>${badge(t.icon)}<span class="info"><span class="t">${esc(t.text)}</span></span></button><button type="button" class="text-btn" data-got="${esc(t.id)}" aria-label="Got it: ${esc(t.text)}">Got it</button></li>`).join("")
+      || `<li class="empty">Nothing needs your attention today</li>`;
+  }
+  function gotTip(id) {
+    const now = dayNum(todayStr());
+    tipsSeen = Object.fromEntries(Object.entries({ ...tipsSeen, [id]: now + 7 }).filter(([, d]) => d > now));
+    keepTips();
+    tipsUi();
+    const next = $("tipCard").hidden ? $("viewTitle") : $("tipCard").querySelector("h2");
+    next.focus({ preventScroll: true });
+    toast("Hidden for a week", "Undo", () => { delete tipsSeen[id]; keepTips(); tipsUi(); next.focus({ preventScroll: true }); }, 5000);
   }
 
   // ---- Budgets: the most to spend on a category in a month ----
@@ -2224,7 +2449,8 @@
     const now = todayStr(), last = addMonths(now.slice(0, 8) + "01", -1).slice(0, 7);
     return Number(now.slice(8)) <= 7 && inMonthOf(last).length >= 3 ? last : "";
   }
-  function reviewCardUi() {
+  function reviewCardUi() { drawReviewCard(); tipsUi(); }
+  function drawReviewCard() {
     const m = reviewMonth();
     let seen = "";
     try { seen = localStorage.getItem(REVIEW_KEY) || ""; } catch (e) {}
@@ -2303,6 +2529,7 @@
   const times = (n) => `${n} ${n === 1 ? "entry" : "entries"}`;
   // Each gives the number, its name, the lines it adds up from, and what is or isn't counted
   const WHY = {
+    room: whyRoom,
     spent() {
       const list = data.tx.filter(t => t.type === "expense" && t.date.startsWith(monthKey())), total = sum(list, "expense"), p = monthPace();
       const cats = [...new Set(list.map(t => t.category))].map(c => list.filter(t => t.category === c)).sort((a, b) => sum(b, "expense") - sum(a, "expense"));
@@ -2317,14 +2544,10 @@
     },
     left() {
       const list = data.tx.filter(t => t.date.startsWith(monthKey())), income = sum(list, "income"), spent = sum(list, "expense"), saved = net(list), left = cents(income - spent - saved), over = shortBy(income, spent, saved);
-      const now = todayStr(), end = new Date(viewYear, viewMonth + 1, 0).getDate(), days = end - Number(now.slice(8)) + 1, cur = monthKey() === now.slice(0, 7);
-      const due = cur ? [...billDays(monthKey())].filter(([d]) => d >= now).flatMap(([, b]) => b) : [], owed = cents(due.reduce((a, b) => a + b.amount, 0));
       const rows = [{ title: "Income", val: money(income) }, { title: "Spent", val: signed(-spent) }];
       if (saved && !(over && saved > 0)) rows.push(saved > 0 ? { title: "Saved", val: signed(-saved) } : { title: "Taken out of savings", val: signed(-saved) });
       return { title: "Left to spend in " + monthText(monthKey() + "-01"), num: over ? money(over) + " over" : money(Math.max(0, left)), rows, total: over ? { title: "Over", val: money(-over), cls: "loss" } : { title: left < 0 ? "Saved past what was left" : "Left", val: money(left) },
-        notes: [over && saved > 0 ? `The ${money(saved)} you saved isn't in this sum, because you still have it.` : "",
-          cur && !over && left > 0 ? `${money(left)} over the ${days} ${days === 1 ? "day" : "days"} left, counting today, is about ${money(left / days)} a day.` : "",
-          due.length ? `${due.length} ${due.length === 1 ? "bill" : "bills"} still due this month, ${money(owed)}, ${due.length === 1 ? "isn't" : "aren't"} taken off yet.` : ""] };
+        notes: [over && saved > 0 ? `The ${money(saved)} you saved isn't in this sum, because you still have it.` : ""] };
     },
     savedAll() {
       const all = data.tx.filter(isSaving), parts = [...data.goals.map(g => [String(g.id), g.name]), ["", "No specific goal"]].map(([k, name]) => ({ name, list: all.filter(t => partKey(t) === k) })).filter(p => p.list.length);
@@ -2355,7 +2578,7 @@
   function openWhy(id) {
     const w = WHY[id]();
     $("whyTitle").textContent = w.title;
-    $("whyBody").innerHTML = `<div class="hero"><div class="num ${sizeOf(w.num)}">${esc(w.num)}</div></div><ul>${whyRows(w.rows, w.total)}</ul>`;
+    $("whyBody").innerHTML = `<div class="hero"><div class="num ${sizeOf(w.num)}">${esc(w.num)}</div></div><ul>${whyRows(w.rows, w.total)}</ul>${w.then ? `<ul class="again">${whyRows(w.then.rows, w.then.total)}</ul>` : ""}`;
     $("whyNote").innerHTML = w.notes.filter(Boolean).map(n => `<p>${esc(n)}</p>`).join("");
     openBg("whySheet");
     $("whySheet").querySelector(".sheet").scrollTop = 0;
@@ -2533,6 +2756,16 @@
     if (what === "review") openReview(reviewMonth() || monthKey());
     if (what === "budgets") openBudgets();
     // From a shortcut: to the card on this page once there is one, otherwise straight to making the first
+    if (what === "yesterday") {
+      dayPick = yesterdayStr();
+      viewYear = Number(dayPick.slice(0, 4)); viewMonth = Number(dayPick.slice(5, 7)) - 1;
+      actMode = "calendar"; $("search").value = ""; show("activity"); render();
+    }
+    if (what.startsWith("cat:")) {
+      const part = partsOf(inMonthOf(monthKey()).filter(t => t.type === "expense"), "expense").find(p => p.keys.includes(what.slice(4)));
+      actMode = "chart"; pieType = "expense"; piePick = part ? part.id : "";
+      $("search").value = ""; show("activity"); render();
+    }
     if (what === "budgetsHere") data.budgets.length ? goTo($("budgetCard")) : openBudgets();
     if (what === "walletsHere") data.wallets.length ? goTo($("walletCard")) : openWallet(null);
     if (what === "calc") $("openCalc").click();
@@ -2601,7 +2834,7 @@
     new Date(t.date + "T00:00").toLocaleDateString(undefined, { month: "long" }), ...nums(t.amount)])));
   const findHold = (q) => data.holdings.filter(h => matches(q, [h.name, h.type, h.ticker, curOf(h), ...nums(h.value, curOf(h)), ...(hasRate(h) ? nums(inMain(h, h.value)) : []), ...(h.type === FD ? ["bank", h.rate + "%", h.end, dateText({ date: h.end }, true)] : h.type === "Cash" ? ["bank savings"] : [])]));
   const PAGES = [
-    { icon: "home", title: "Home", sub: "Month, categories, recent entries", words: "overview spent", goto: "home" },
+    { icon: "home", title: "Home", sub: "What to spend today, tips and recent entries", words: "overview spent month today room daily report advice tips yesterday", goto: "home" },
     { icon: "list", title: "Activity", sub: "Every entry, by day", words: "transactions history pie chart breakdown", goto: "activity" },
     { icon: "flag", title: "Goals", sub: "Savings goals, deposits and safety cushion", words: "target forecast withdraw take out", goto: "goals" },
     { icon: "trend", title: "Invest", sub: "Holdings and gain or loss", words: "stocks shares funds etf fixed deposit bank savings chart worth over time maturity", goto: "invest" },
@@ -2873,6 +3106,11 @@
     const months = wholeMonths(firstWhole());
     return { months, avg: sum(data.tx.filter(t => months.includes(t.date.slice(0, 7))), "expense") / (months.length || 1) };
   }
+  // A number of months in words
+  function lasts(n) {
+    const days = Math.max(1, Math.round(n * 30.4)), tenths = Math.round(n * 10) / 10;
+    return n < .95 ? `About ${days} ${days === 1 ? "day" : "days"}` : n > 24 ? "More than 2 years" : `About ${tenths} ${tenths === 1 ? "month" : "months"}`;
+  }
   // How long the savings would last at your usual spending
   function cushionUi() {
     const saved = net(data.tx);
@@ -2884,8 +3122,7 @@
       $("cushionHow").textContent = "After a whole month of expenses, this shows how long your savings would last.";
       return;
     }
-    const n = saved / avg, days = Math.max(1, Math.round(n * 30.4)), tenths = Math.round(n * 10) / 10;
-    $("cushion").textContent = n < .95 ? `About ${days} ${days === 1 ? "day" : "days"}` : n > 24 ? "More than 2 years" : `About ${tenths} ${tenths === 1 ? "month" : "months"}`;
+    $("cushion").textContent = lasts(saved / avg);
     $("cushionHow").textContent = `How long ${money(saved)} in savings would cover your usual spending, ${money(avg)} a month (${months.length > 1 ? `average of the last ${months.length} months` : "from last month"}). A common aim is 3 to 6 months. Invest isn't counted.`;
   }
 
@@ -3981,8 +4218,9 @@
     else data.bills[i] = b;
   }
   // Adds a bill to spending on its due date, or today when paid early, and moves it to its next date
+  const billNote = (b) => b.name === b.category ? "" : b.name;
   function pay(b) {
-    const entry = { id: uid(), type: "expense", amount: b.amount, category: b.category, note: b.name === b.category ? "" : b.name, date: b.next < todayStr() ? b.next : todayStr() };
+    const entry = { id: uid(), type: "expense", amount: b.amount, category: b.category, note: billNote(b), date: b.next < todayStr() ? b.next : todayStr() };
     piePick = "";
     change(() => { data.tx.push(entry); putBill({ ...b, next: nextDue(b) }); },
       `Paid ${b.name} −${money(b.amount)}${entry.date === todayStr() ? "" : ", " + dateText(entry, !sameYear(entry.date))}. Next ${dateText({ date: nextDue(b) }, !sameYear(nextDue(b)))}`);
@@ -4756,6 +4994,8 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
   });
 
   document.querySelector("main").addEventListener("click", e => {
+    const got = e.target.closest("[data-got]");
+    if (got) return gotTip(got.dataset.got);
     const more = e.target.closest("[data-more]");
     if (more) return runMore(more.dataset.more);
     const why = e.target.closest("[data-why]");
@@ -5000,7 +5240,7 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
   render();
   if (document.documentElement.classList.contains("opening")) {
     const opened = () => { document.documentElement.classList.remove("opening"); clearTimeout(t1); clearTimeout(t2); ["pointerdown", "keydown"].forEach(n => removeEventListener(n, opened)); };
-    const t1 = setTimeout(() => { grow(); if (figures.spent.n && !document.hidden) count(figures.spent, 0); }, 740), t2 = setTimeout(opened, 1500);
+    const t1 = setTimeout(() => { grow(); if (figures.room && figures.room.n && !document.hidden) count(figures.room, 0); }, 740), t2 = setTimeout(opened, 1500);
     ["pointerdown", "keydown"].forEach(n => addEventListener(n, opened));
   }
   if (needsStamp()) save();
@@ -5027,6 +5267,7 @@ AOR|iShares Core 60/40 Balanced Allocation ETF`.trim().split("\n").map(l => l.sp
     render();
   }
   document.addEventListener("visibilitychange", wake);
+  setInterval(() => { if (todayStr() !== today) wake(); }, 30000); // left open past midnight
   ["focus", "pageshow"].forEach(n => addEventListener(n, wake));
 
   // ---- Install and offline (only when the app runs from its own website, e.g. GitHub Pages) ----

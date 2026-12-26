@@ -2,6 +2,15 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.25.0
+- Home opens with what you can spend today. It starts from your income, sets aside what you saved and this month's bills, and shares the rest over the days left. Tap it to see the sum
+- Paid late in the month? Until this month's income is higher, it plans with the lowest of your last three months, and says so. Gifts and refunds aren't counted in those, and nothing is assumed after a month without income
+- Marking a bill of this month paid doesn't change today's figure, because it was already set aside
+- Without income, it uses your budgets. Without either, it shows what you spent today
+- Under it: spent and saved this month, what is left after bills, and yesterday next to a usual day. Tap Yesterday to see its entries. This card takes the place of Left to spend, and the comparison with last month is now behind the i next to Spent this month. Other months look as before
+- Worth knowing: up to two tips a day, one about spending and one about saving or investing, such as a budget about to run over, a fixed deposit about to mature or a share of investments away from your target. Tap one to open its page, or Got it to hide it for a week. They are worked out on your device, nothing is sent, and none says what to buy or sell
+- Home moves on to the new day when it is left open past midnight
+
 ## 1.24.1
 - On phones with a home bar, the Save button no longer covers the button below it: Add dividend, Mark paid, Skip this time, Mark settled and the Delete buttons
 - Add dividend is easier to find: under the price on the page of a stock, and above Save in Edit holding
