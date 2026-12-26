@@ -2,6 +2,15 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.27.0
+- AI advice on Home: up to three things worth doing about your spending and investing, each with the figures it rests on and what it saves. Turn it on in Settings with your own free Groq key. It uses GPT-OSS 120B, an open model
+- It can write once a day when you first open the app, or only when you ask. You can also ask a question of your own
+- Your real amounts stay on your device. They are sent as units, with a usual month as 1,000, and turned back into money here. Names, notes, people and wallets are never sent, health spending only shows as Private, and Settings shows the text sent last
+- Points without one of your figures behind them, or with an amount the AI made up, are left out. So is any that says to buy or sell shares you hold in one company
+- The key and the last advice stay on the device and are never part of a backup
+- Copying your figures for the Gemini app still works, with or without a key
+- With very large text on a small phone, the status next to each part of Settings moves to its own line instead of squeezing into single letters
+
 ## 1.26.0
 - Ask Gemini, on Home and in Invest: copies your real figures with a strict set of questions, then opens Gemini for you to paste them. It works with the Gemini plan you already have, no key needed
 - Choose spending, investing or both, and add a question of your own. The questions ask for the figure behind each point, one thing to do and what it saves, and tell Gemini to say so when nothing is worth changing
