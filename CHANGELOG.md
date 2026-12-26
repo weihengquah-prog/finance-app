@@ -2,6 +2,13 @@
 
 Every update gets a version number, an entry here and a git tag (`v1.2.0`). The app shows its version at the bottom of the screen. Raise `CACHE` in `sw.js` to the same number.
 
+## 1.26.0
+- Ask Gemini, on Home and in Invest: copies your real figures with a strict set of questions, then opens Gemini for you to paste them. It works with the Gemini plan you already have, no key needed
+- Choose spending, investing or both, and add a question of your own. The questions ask for the figure behind each point, one thing to do and what it saves, and tell Gemini to say so when nothing is worth changing
+- Spending covers each category against your usual by the same day, your largest entries, bills and what is left. Investing covers each holding's share, gain and dividends, your target mix and currencies, next to your savings, goals and loans
+- You see the text before it is copied. The app itself sends nothing to Google. Names of bills, goals, loans and holdings, and notes on entries, only go in if you turn them on. People and wallets never do, and health spending only shows as Private
+- With amounts hidden, the text on screen is hidden too. The copy still has the amounts
+
 ## 1.25.0
 - Home opens with what you can spend today. It starts from your income, sets aside what you saved and this month's bills, and shares the rest over the days left. Tap it to see the sum
 - Paid late in the month? Until this month's income is higher, it plans with the lowest of your last three months, and says so. Gifts and refunds aren't counted in those, and nothing is assumed after a month without income
